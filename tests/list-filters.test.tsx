@@ -512,7 +512,7 @@ it("filters My events by this Officer's active attendee or volunteer signup", as
   );
   expect(html).toContain('aria-label="Event quick views"');
   expect(html).toContain('aria-current="page" class=');
-  expect(html).toContain(">My events</a>");
+  expect(html).toContain(">My events</span></a>");
   expect(html).toContain("/events?period=-1&amp;q=workshop&amp;branch=3");
 });
 
@@ -540,7 +540,7 @@ it("filters Assigned to me by the active assignment and preserves other Task fil
   has(listQuery, "order", "created_at", { ascending: false });
 
   expect(html).toContain('aria-current="page" class=');
-  expect(html).toContain(">Assigned to me</a>");
+  expect(html).toContain(">Assigned to me</span></a>");
   expect(html).toContain(
     "/tasks?period=-1&amp;q=Mock&amp;view=all&amp;status=open&amp;branch=2&amp;scope=mine&amp;sort=newest",
   );

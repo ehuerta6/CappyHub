@@ -35,9 +35,9 @@ it("surfaces the remaining administration areas and their current destinations",
   );
   expect(html).not.toContain("Update the participation points rate");
   expect(html).toContain('href="/points"');
-  expect(html).not.toContain("System log");
-  expect(html).not.toContain('href="/system-log"');
-  expect(html.match(/<a\b/g)).toHaveLength(4);
+  expect(html).toContain("System log");
+  expect(html).toContain('href="/system-log"');
+  expect(html.match(/<a\b/g)).toHaveLength(5);
   expect(html).toContain('aria-label="Administration areas"');
   expect(html).toContain("focus-visible:outline-2");
   expect(html).toContain("hover:bg-hover");

@@ -81,7 +81,7 @@ export default function CappyEasterEggs() {
         <p className="m-0 font-semibold text-foreground">
           Offline — no wifi, only vibes
         </p>
-        <p className="m-0 text-[11px] leading-4 text-muted">
+        <p className="m-0 text-xs leading-4 text-muted">
           Reconnect and retry any changes you attempted offline.
         </p>
       </div>

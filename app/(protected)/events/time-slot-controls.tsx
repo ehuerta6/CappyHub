@@ -49,6 +49,8 @@ function SingleSelectionAction({
   useEffect(() => {
     if (state.success) emitToast(state.success, "success");
   }, [state.success]);
+  const pendingLabel =
+    mode === "join_all" || mode === "join_selected" ? "Joined" : "Removed";
   return (
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <AcademicPeriodWriteContextField />
@@ -64,9 +66,10 @@ function SingleSelectionAction({
       <button
         type="submit"
         disabled={pending || disabled}
-        className={`button-secondary px-3 py-1.5 ${destructive ? "button-danger" : ""}`}
+        aria-busy={pending}
+        className={`button-secondary px-3 py-1.5 transition-opacity ${destructive ? "button-danger" : ""} ${pending ? "opacity-80" : ""}`}
       >
-        {pending ? "Saving…" : label}
+        {pending ? pendingLabel : label}
       </button>
       <ActionFeedback state={state} />
     </form>

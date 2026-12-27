@@ -458,7 +458,7 @@ export default function TimeSlotsEditor({
                 totalMinutes !== null &&
                 eventFrom !== null && (
                   <div className="space-y-1.5 rounded-md border border-border bg-surface-muted/30 p-3">
-                    <div className="flex items-center justify-between text-[11px] font-medium tabular-nums text-muted">
+                    <div className="flex items-center justify-between text-xs font-medium tabular-nums text-muted">
                       <span>{eventStart}</span>
                       <span>Timeline preview</span>
                       <span>{eventEnd}</span>

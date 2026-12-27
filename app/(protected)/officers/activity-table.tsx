@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { Route } from "next";
-import { ArrowUpRight, CheckCircle2, Clock, Info } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarCheck2,
+  CheckCircle2,
+  Clock,
+  Info,
+} from "lucide-react";
 import {
   Badge,
   BranchBadges,
@@ -143,64 +149,69 @@ export default function OfficerActivityTable({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <dl
         aria-label="Activity summary"
         className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Task completion ({periodLabel})
+          <dt className="mt-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <CheckCircle2
+              size={14}
+              aria-hidden="true"
+              className="text-subtle"
+            />
+            <span>Task completion ({periodLabel})</span>
           </dt>
-          <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {averageCompletion === null
-                ? "No Tasks due"
-                : `${averageCompletion}% avg`}
-            </span>
-            <span className="text-xs tabular-nums text-muted">
-              {officersWithDueTasks.length} of {rows.length} officers with due
-              Tasks
-            </span>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+            {averageCompletion === null
+              ? "No Tasks due"
+              : `${averageCompletion}% avg`}
           </dd>
+          <p className="m-0 mt-0.5 text-xs tabular-nums text-muted">
+            {officersWithDueTasks.length} of {rows.length} officers with due
+            Tasks
+          </p>
         </div>
 
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Pending task approvals
+          <dt className="mt-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <Clock size={14} aria-hidden="true" className="text-subtle" />
+            <span>Pending task approvals</span>
           </dt>
-          <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span
-              className={`text-xl font-semibold tabular-nums ${
-                totalPendingApprovals > 0 ? "text-warning" : "text-foreground"
-              }`}
-            >
-              {totalPendingApprovals}
-            </span>
-            <span className="text-xs text-muted">
-              {totalPendingApprovals === 0
-                ? "All submitted work reviewed"
-                : "Excluded from % until approved"}
-            </span>
+          <dd
+            className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${
+              totalPendingApprovals > 0 ? "text-warning" : "text-foreground"
+            }`}
+          >
+            {totalPendingApprovals}
           </dd>
+          <p className="m-0 mt-0.5 text-xs text-muted">
+            {totalPendingApprovals === 0
+              ? "All submitted work reviewed"
+              : "Excluded from % until approved"}
+          </p>
         </div>
 
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Recorded event signups
+          <dt className="mt-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <CalendarCheck2
+              size={14}
+              aria-hidden="true"
+              className="text-subtle"
+            />
+            <span>Recorded event signups</span>
           </dt>
-          <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="text-xl font-semibold tabular-nums text-foreground">
-              {totalRecordedSignups}
-            </span>
-            <span className="text-xs tabular-nums text-muted">
-              {totalVolunteerSignups} Volunteer · {totalAttendSignups} Attend
-            </span>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+            {totalRecordedSignups}
           </dd>
+          <p className="m-0 mt-0.5 text-xs tabular-nums text-muted">
+            {totalVolunteerSignups} Volunteer · {totalAttendSignups} Attend
+          </p>
         </div>
       </dl>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
@@ -268,14 +279,6 @@ export default function OfficerActivityTable({
         </div>
       </div>
 
-      <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-        <Info size={13} aria-hidden="true" className="shrink-0 text-subtle" />
-        <span>
-          Task % counts approved completions on due Tasks only. Event counts
-          reflect recorded signups, not verified attendance.
-        </span>
-      </p>
-
       {sortedRows.length === 0 ? (
         <div role="status">
           <InlineEmpty>No officers match this activity filter.</InlineEmpty>
@@ -291,6 +294,7 @@ export default function OfficerActivityTable({
             <thead>
               <tr>
                 <th scope="col">Officer</th>
+                <th scope="col">Branch</th>
                 <th scope="col">Task completion</th>
                 <th scope="col">Recorded events</th>
                 <th scope="col" className="text-right">
@@ -305,106 +309,89 @@ export default function OfficerActivityTable({
                 const pct = activity.taskCompletionPercent;
                 return (
                   <tr key={row.id}>
-                    <td>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <OfficerAvatar
-                            officerId={row.id}
-                            name={row.name}
-                            size="xs"
-                          />
-                          <IntentLink
-                            href={row.profileHref as Route}
-                            className="font-semibold text-foreground hover:text-brand hover:underline underline-offset-3"
-                          >
-                            {row.name}
-                          </IntentLink>
-                          <span className="text-xs text-muted">
-                            {row.positionName}
-                          </span>
-                          {row.status !== "active" && (
-                            <StatusBadge status={row.status} />
-                          )}
-                        </div>
-                        {row.branches.length > 0 && (
-                          <BranchBadges branches={row.branches} />
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <OfficerAvatar
+                          officerId={row.id}
+                          name={row.name}
+                          size="xs"
+                        />
+                        <IntentLink
+                          href={row.profileHref as Route}
+                          className="text-sm font-medium text-foreground hover:text-brand hover:underline underline-offset-3"
+                        >
+                          {row.name}
+                        </IntentLink>
+                        <span className="text-xs text-muted">
+                          {row.positionName}
+                        </span>
+                        {row.status !== "active" && (
+                          <StatusBadge status={row.status} />
                         )}
                       </div>
                     </td>
 
                     <td>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {pct === null ? (
-                            <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-muted">
-                              {completionLabel}
-                            </span>
-                          ) : (
-                            <>
-                              <Badge tone={completionTone(pct)}>
-                                <span className="inline-flex items-center gap-1 tabular-nums">
-                                  {pct >= 100 && (
-                                    <CheckCircle2
-                                      size={11}
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  {completionLabel}
-                                </span>
-                              </Badge>
-                              <span className="text-xs tabular-nums text-secondary">
-                                {activity.completedDueTasksCount} of{" "}
-                                {activity.dueTasksCount} due
-                              </span>
-                            </>
-                          )}
-                        </div>
-                        {(activity.pendingApprovalTasksCount > 0 ||
-                          activity.upcomingTasksCount > 0) && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            {activity.pendingApprovalTasksCount > 0 && (
-                              <span className="inline-flex items-center gap-1 font-medium text-warning">
-                                <Clock size={11} aria-hidden="true" />
-                                {activity.pendingApprovalTasksCount} pending
-                                approval
-                              </span>
-                            )}
-                            {activity.upcomingTasksCount > 0 && (
-                              <span className="tabular-nums text-muted">
-                                {activity.upcomingTasksCount} upcoming
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-
-                    <td>
-                      {activity.totalRecordedEventsCount === 0 ? (
-                        <span className="text-xs text-muted">No signups</span>
+                      {row.branches.length > 0 ? (
+                        <BranchBadges branches={row.branches} />
                       ) : (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm font-semibold tabular-nums text-foreground">
-                            {activity.totalRecordedEventsCount}{" "}
-                            <span className="text-xs font-normal text-muted">
-                              {activity.totalRecordedEventsCount === 1
-                                ? "event"
-                                : "events"}
-                            </span>
+                        <span className="text-xs text-subtle">—</span>
+                      )}
+                    </td>
+
+                    <td>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {pct === null ? (
+                          <span className="text-xs text-muted">
+                            {completionLabel}
                           </span>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge tone="blue">
-                              {activity.volunteerEventsCount} Volunteer
+                        ) : (
+                          <>
+                            <Badge tone={completionTone(pct)}>
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                {pct >= 100 && (
+                                  <CheckCircle2 size={11} aria-hidden="true" />
+                                )}
+                                {completionLabel}
+                              </span>
                             </Badge>
-                            <Badge tone="neutral">
-                              {activity.attendEventsCount} Attend
-                            </Badge>
-                          </div>
+                            <span className="text-xs tabular-nums text-secondary">
+                              {activity.completedDueTasksCount}/
+                              {activity.dueTasksCount} due
+                            </span>
+                          </>
+                        )}
+                        {activity.pendingApprovalTasksCount > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-warning">
+                            <Clock size={11} aria-hidden="true" />
+                            {activity.pendingApprovalTasksCount} pending
+                          </span>
+                        )}
+                        {activity.upcomingTasksCount > 0 && (
+                          <span className="text-xs tabular-nums text-muted">
+                            · {activity.upcomingTasksCount} upcoming
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="whitespace-nowrap">
+                      {activity.totalRecordedEventsCount === 0 ? (
+                        <span className="text-xs text-subtle">No signups</span>
+                      ) : (
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-sm font-semibold tabular-nums text-foreground">
+                            {activity.totalRecordedEventsCount}
+                          </span>
+                          <span className="text-xs tabular-nums text-muted">
+                            {activity.volunteerEventsCount} Volunteer ·{" "}
+                            {activity.attendEventsCount} Attend
+                          </span>
                         </div>
                       )}
                     </td>
 
-                    <td className="text-right">
+                    <td className="whitespace-nowrap text-right">
                       <IntentLink
                         href={row.profileHref as Route}
                         className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline underline-offset-3"
@@ -421,6 +408,14 @@ export default function OfficerActivityTable({
           </table>
         </div>
       )}
+
+      <p className="m-0 inline-flex items-center gap-1.5 text-xs text-muted">
+        <Info size={13} aria-hidden="true" className="shrink-0 text-subtle" />
+        <span>
+          Task % counts approved completions on due Tasks only. Event counts
+          reflect recorded signups, not verified attendance.
+        </span>
+      </p>
     </div>
   );
 }

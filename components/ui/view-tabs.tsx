@@ -5,6 +5,7 @@ import type { Route } from "next";
 export type ViewTabItem = {
   key: string;
   label: string;
+  icon?: ReactNode;
   href: Route;
   active: boolean;
 };
@@ -31,13 +32,21 @@ export function ViewTabs({
           key={item.key}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
-          className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+          className={`inline-flex min-h-10 items-center gap-1.5 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
             item.active
               ? "border-brand text-brand"
               : "border-transparent text-secondary hover:text-foreground"
           }`}
         >
-          {item.label}
+          {item.icon && (
+            <span
+              aria-hidden="true"
+              className={item.active ? "text-brand" : "text-subtle"}
+            >
+              {item.icon}
+            </span>
+          )}
+          <span>{item.label}</span>
         </Link>
       ))}
     </nav>

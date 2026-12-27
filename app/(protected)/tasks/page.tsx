@@ -1,4 +1,13 @@
 import {
+  AlertCircle,
+  CheckSquare,
+  ClipboardCheck,
+  GitBranch,
+  Kanban,
+  List,
+  User,
+} from "lucide-react";
+import {
   getAuthorizationContext,
   canSeeAllBranches,
   isLead,
@@ -503,7 +512,7 @@ export default async function TasksPage({
                         (() => {
                           const cue = formatRelativeDayCue(task.due_date);
                           return cue ? (
-                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-muted">
                               {cue}
                             </span>
                           ) : null;
@@ -591,7 +600,8 @@ export default async function TasksPage({
                 className="segmented-control__item"
                 data-tone="surface"
               >
-                List
+                <List size={13} aria-hidden="true" />
+                <span>List</span>
               </Link>
               <Link
                 href={layoutHref("board")}
@@ -599,7 +609,8 @@ export default async function TasksPage({
                 className="segmented-control__item"
                 data-tone="surface"
               >
-                Board
+                <Kanban size={13} aria-hidden="true" />
+                <span>Board</span>
               </Link>
             </div>
             <ExportCsvButton
@@ -638,8 +649,16 @@ export default async function TasksPage({
         items={[
           ...(isBoardLayout
             ? [
-                { scope: "mine" as const, label: "My board" },
-                { scope: "all" as const, label: "All club" },
+                {
+                  scope: "mine" as const,
+                  label: "My board",
+                  icon: <User size={14} aria-hidden="true" />,
+                },
+                {
+                  scope: "all" as const,
+                  label: "All club",
+                  icon: <CheckSquare size={14} aria-hidden="true" />,
+                },
                 ...(hasOwnBranches
                   ? [
                       {
@@ -648,13 +667,22 @@ export default async function TasksPage({
                           actor.branchIds.length === 1
                             ? "My branch"
                             : "My branches",
+                        icon: <GitBranch size={14} aria-hidden="true" />,
                       },
                     ]
                   : []),
               ]
             : [
-                { scope: "all" as const, label: "All tasks" },
-                { scope: "mine" as const, label: "Assigned to me" },
+                {
+                  scope: "all" as const,
+                  label: "All tasks",
+                  icon: <CheckSquare size={14} aria-hidden="true" />,
+                },
+                {
+                  scope: "mine" as const,
+                  label: "Assigned to me",
+                  icon: <User size={14} aria-hidden="true" />,
+                },
                 ...(hasOwnBranches
                   ? [
                       {
@@ -663,13 +691,15 @@ export default async function TasksPage({
                           actor.branchIds.length === 1
                             ? "My branch"
                             : "My branches",
+                        icon: <GitBranch size={14} aria-hidden="true" />,
                       },
                     ]
                   : []),
               ]
-          ).map(({ scope: itemScope, label }) => ({
+          ).map(({ scope: itemScope, label, icon }) => ({
             key: itemScope,
             label,
+            icon,
             href: quickViewHref(itemScope),
             active:
               effectiveScope === itemScope &&
@@ -679,6 +709,7 @@ export default async function TasksPage({
           {
             key: "overdue",
             label: `Overdue${overdueQuickCount > 0 ? ` (${overdueQuickCount})` : ""}`,
+            icon: <AlertCircle size={14} aria-hidden="true" />,
             href: quickViewHref("all", "overdue"),
             active: status === "overdue",
           },
@@ -687,6 +718,7 @@ export default async function TasksPage({
                 {
                   key: "needs_approval",
                   label: `Needs approval${needsApprovalQuickCount > 0 ? ` (${needsApprovalQuickCount})` : ""}`,
+                  icon: <ClipboardCheck size={14} aria-hidden="true" />,
                   href: quickViewHref(
                     canSeeAllBranches(actor) ? "all" : "branch",
                     "needs_approval",

@@ -1,3 +1,11 @@
+import {
+  Award,
+  Briefcase,
+  GitBranch,
+  History,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { getAuthorizationContext, canManagePoints } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import type { Route } from "next";
@@ -324,6 +332,15 @@ export default async function PointsPage({
               ? "Points by position"
               : "Officer ranking"
         }
+        icon={
+          view === "branch" ? (
+            <GitBranch size={15} aria-hidden="true" />
+          ) : view === "position" ? (
+            <Briefcase size={15} aria-hidden="true" />
+          ) : (
+            <Trophy size={15} aria-hidden="true" />
+          )
+        }
         description={
           selectedPeriod
             ? `${overviewData.totals.count ?? 0} active officer${overviewData.totals.count === 1 ? "" : "s"} · ${selectedPeriod.name}`
@@ -428,24 +445,28 @@ export default async function PointsPage({
           {
             key: "overview",
             label: "Overview",
+            icon: <Trophy size={14} aria-hidden="true" />,
             href: withPeriodParam("/points", periodQuery),
             active: view === "overview",
           },
           {
             key: "branch",
             label: "By branch",
+            icon: <GitBranch size={14} aria-hidden="true" />,
             href: withPeriodParam("/points?view=branch", periodQuery),
             active: view === "branch",
           },
           {
             key: "position",
             label: "By position",
+            icon: <Briefcase size={14} aria-hidden="true" />,
             href: withPeriodParam("/points?view=position", periodQuery),
             active: view === "position",
           },
           {
             key: "history",
             label: "History",
+            icon: <History size={14} aria-hidden="true" />,
             href: withPeriodParam("/points?view=history", periodQuery),
             active: view === "history",
           },
@@ -457,6 +478,7 @@ export default async function PointsPage({
         <section className="min-w-0 space-y-4">
           <SectionHeading
             title="Point history"
+            icon={<History size={15} aria-hidden="true" />}
             description="Search by Officer, reason, Event, or Task. Filter by award type, date range, and history status."
             action={
               <ExportCsvButton
@@ -477,41 +499,101 @@ export default async function PointsPage({
             hasActiveFilters={currentFilterSearch.size > 1}
             period={params.period}
           />
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
-            <span className="tabular-nums">
-              {historyData!.rows.length}
-              {historyData!.truncated ? "+" : ""}{" "}
-              {historyData!.rows.length === 1 ? "transaction" : "transactions"}
-            </span>
-            {historyData!.rows.length > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Filtered net:{" "}
-                  <PointValue
-                    value={
-                      Math.round(
-                        historyData!.rows.reduce(
-                          (sum, row) => sum + Number(row.points ?? 0),
-                          0,
-                        ) * 100,
-                      ) / 100
-                    }
-                  />{" "}
-                  pts
-                </span>
-              </>
-            )}
-            {historyData!.truncated && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Showing latest {HISTORY_ROW_LIMIT}. Narrow filters to view
-                  older entries.
-                </span>
-              </>
-            )}
-          </div>
+          {(() => {
+            const rows = historyData!.rows;
+            const filteredNet =
+              Math.round(
+                rows.reduce((sum, row) => sum + Number(row.points ?? 0), 0) *
+                  100,
+              ) / 100;
+            const positiveSum =
+              Math.round(
+                rows.reduce(
+                  (sum, row) => sum + Math.max(0, Number(row.points ?? 0)),
+                  0,
+                ) * 100,
+              ) / 100;
+            const negativeSum =
+              Math.round(
+                rows.reduce(
+                  (sum, row) => sum + Math.min(0, Number(row.points ?? 0)),
+                  0,
+                ) * 100,
+              ) / 100;
+            const uniqueOfficers = new Set(
+              rows
+                .map((row) => row.officer_id)
+                .filter((id): id is number => id != null),
+            ).size;
+            const removedCount = rows.filter((row) =>
+              Boolean(row.removed_at),
+            ).length;
+            return (
+              <div
+                aria-label="Point history summary"
+                className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+              >
+                <div className="px-4 py-3.5">
+                  <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                    <History
+                      size={14}
+                      aria-hidden="true"
+                      className="text-subtle"
+                    />
+                    <span>Transactions</span>
+                  </p>
+                  <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+                    {rows.length}
+                    {historyData!.truncated ? "+" : ""}
+                  </p>
+                  <p className="m-0 mt-0.5 text-xs text-muted">
+                    {historyData!.truncated
+                      ? `Showing latest ${HISTORY_ROW_LIMIT}`
+                      : removedCount > 0
+                        ? `${removedCount} removed`
+                        : "Matching current filters"}
+                  </p>
+                </div>
+                <div className="px-4 py-3.5">
+                  <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                    <Award
+                      size={14}
+                      aria-hidden="true"
+                      className="text-subtle"
+                    />
+                    <span>Filtered net</span>
+                  </p>
+                  <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                    <PointValue value={filteredNet} />{" "}
+                    <span className="text-sm font-medium text-muted">pts</span>
+                  </p>
+                  <p className="m-0 mt-0.5 text-xs tabular-nums text-muted">
+                    {rows.length > 0
+                      ? `+${positiveSum} earned${negativeSum < 0 ? ` · ${negativeSum} deducted` : ""}`
+                      : "No transactions in view"}
+                  </p>
+                </div>
+                <div className="px-4 py-3.5">
+                  <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                    <Users
+                      size={14}
+                      aria-hidden="true"
+                      className="text-subtle"
+                    />
+                    <span>Officers</span>
+                  </p>
+                  <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+                    {uniqueOfficers}
+                  </p>
+                  <p className="m-0 mt-0.5 text-xs text-muted">
+                    {uniqueOfficers === 1
+                      ? "officer in results"
+                      : "officers in results"}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
           <HistoryTable
             returnTo={historyReturnTo}
             transactions={historyData!.rows}

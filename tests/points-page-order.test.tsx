@@ -264,7 +264,9 @@ it("defaults to the Overview view and shows read-only rate to non-admins", async
     await PointsPage({ searchParams: Promise.resolve({}) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>Overview<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?Overview[\s\S]*?<\/a>/,
+  );
   expect(html).not.toContain("Point history filters");
   expect(html).toContain(
     "Event participation earns 2 Points per hour for Volunteers and 1 for Attendees.",
@@ -301,7 +303,9 @@ it("shows History when explicitly selected", async () => {
     await PointsPage({ searchParams: Promise.resolve({ view: "history" }) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>History<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?History[\s\S]*?<\/a>/,
+  );
   expect(queriedTables).not.toContain("events");
   expect(html).toContain("Point history filters");
   expect(html).toContain("Point history");
@@ -322,7 +326,9 @@ it("keeps an explicit Overview selection even when old filters are present", asy
     }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>Overview<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?Overview[\s\S]*?<\/a>/,
+  );
   expect(html).not.toContain("Point history filters");
 });
 
@@ -340,7 +346,9 @@ it.each([
     await PointsPage({ searchParams: Promise.resolve(searchParams) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>History<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?History[\s\S]*?<\/a>/,
+  );
   if ("event" in searchParams) {
     expect(queriedTables).not.toContain("events");
     expect(html).not.toContain('placeholder="Search Events"');

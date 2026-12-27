@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Link2, Mail } from "lucide-react";
+import { Check, ClipboardList, Copy, Link2, Mail } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
+import { formatEventDetailsText } from "@/lib/event-summary";
 
 export function CopyTextButton({
   value,
@@ -125,6 +126,76 @@ export function CopyEmailsButton({
         <Mail aria-hidden="true" size={14} />
       )}
       <span>{copied ? "Copied" : `${label} (${uniqueEmails.length})`}</span>
+    </button>
+  );
+}
+
+export function CopyEventDetailsButton({
+  name,
+  eventType,
+  startsAt,
+  endsAt,
+  location,
+  pointsLabel,
+  eventPath,
+  checkinPath,
+  label = "Copy details",
+}: {
+  name: string;
+  eventType?: string | null;
+  startsAt: string;
+  endsAt: string;
+  location?: string | null;
+  pointsLabel?: string | null;
+  eventPath: string;
+  checkinPath?: string | null;
+  label?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const canonicalUrl = origin
+        ? new URL(eventPath, origin).toString()
+        : eventPath;
+      const checkinUrl =
+        checkinPath && origin
+          ? new URL(checkinPath, origin).toString()
+          : (checkinPath ?? null);
+      const summary = formatEventDetailsText({
+        name,
+        eventType,
+        startsAt,
+        endsAt,
+        location,
+        pointsLabel,
+        canonicalUrl,
+        checkinUrl,
+      });
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      emitToast("Event details copied", "success");
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      emitToast("Could not copy event details", "error");
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={label}
+      className="button-secondary inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium lg:min-h-0"
+    >
+      {copied ? (
+        <Check aria-hidden="true" size={14} className="text-success" />
+      ) : (
+        <ClipboardList aria-hidden="true" size={14} />
+      )}
+      <span>{copied ? "Copied" : label}</span>
     </button>
   );
 }

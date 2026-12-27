@@ -2,13 +2,21 @@ import {
   getAuthorizationContext,
   canManageOfficers,
   isAdmin,
-  isLead,
 } from "@/lib/authorization";
 import { withReturnTo } from "@/lib/return-context";
 import Link from "next/link";
 import { IntentLink } from "@/components/ui/intent-link";
 import type { Route } from "next";
-import { ArrowUpRight, GraduationCap, Mail, Pencil } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  GitBranch,
+  GraduationCap,
+  Mail,
+  Pencil,
+  Users,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { CopyEmailsButton, CopyTextButton } from "@/components/ui/copy-button";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
@@ -66,7 +74,7 @@ export default async function OfficersPage({
     warnings: warningFilter,
   } = filters;
   const admin = isAdmin(actor);
-  const showBranchScope = isLead(actor) && actor.branchIds.length > 0;
+  const showBranchScope = actor.branchIds.length > 0;
   const effectiveScope = scope === "branch" && !showBranchScope ? "all" : scope;
   const effectiveWarningFilter = admin ? warningFilter : undefined;
   const selectedPeriod = periodSelection.period;
@@ -269,6 +277,7 @@ export default async function OfficersPage({
           {
             key: "all",
             label: "All officers",
+            icon: <Users size={14} aria-hidden="true" />,
             href: quickViewHref("all", undefined, "directory"),
             active:
               view === "directory" &&
@@ -278,6 +287,7 @@ export default async function OfficersPage({
           {
             key: "activity",
             label: "Activity",
+            icon: <Activity size={14} aria-hidden="true" />,
             href: quickViewHref("all", undefined, "activity"),
             active: view === "activity",
           },
@@ -287,6 +297,7 @@ export default async function OfficersPage({
                   key: "branch",
                   label:
                     actor.branchIds.length === 1 ? "My branch" : "My branches",
+                  icon: <GitBranch size={14} aria-hidden="true" />,
                   href: quickViewHref("branch", undefined, "directory"),
                   active:
                     view === "directory" &&
@@ -300,6 +311,7 @@ export default async function OfficersPage({
                 {
                   key: "review",
                   label: `3+ warnings${reviewOfficerCount > 0 ? ` (${reviewOfficerCount})` : ""}`,
+                  icon: <AlertTriangle size={14} aria-hidden="true" />,
                   href: quickViewHref("all", "review", "directory"),
                   active:
                     view === "directory" && effectiveWarningFilter === "review",
@@ -418,6 +430,13 @@ export default async function OfficersPage({
 
       <SectionHeading
         title={view === "activity" ? "Officer activity" : "Directory"}
+        icon={
+          view === "activity" ? (
+            <Activity size={15} aria-hidden="true" />
+          ) : (
+            <Users size={15} aria-hidden="true" />
+          )
+        }
         description={`${officerCount} officer${officerCount === 1 ? "" : "s"}`}
       />
 

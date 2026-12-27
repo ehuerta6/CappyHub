@@ -20,7 +20,7 @@
 - Do not silently include additional work discovered while implementing an Issue. Surface it separately.
 - The frontend uses Next.js, React, TypeScript, and Tailwind CSS. The backend uses Supabase/PostgreSQL.
 - Inspect the repository and `package.json` before assuming framework versions, APIs, dependencies, scripts, or conventions.
-- For UI work, [`docs/design.md`](docs/design.md) is the stable entry point and [`docs/design/`](docs/design/) contains the visual and interaction references. Product requirements and permissions always outrank design recommendations.
+- For all UI/UX work, following Cappy Hub's design system standards in [`docs/design.md`](docs/design.md) and [`docs/design/`](docs/design/) is **mandatory**: reuse existing primitives, the typography scale, semantic color tokens, iconography, filter bar alignment, and `.segmented-control` patterns before introducing custom styles. Product requirements and permissions always outrank design recommendations.
 
 ## Database and security
 
@@ -100,10 +100,18 @@ Project-specific requirements, repository documentation, and explicit user decis
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

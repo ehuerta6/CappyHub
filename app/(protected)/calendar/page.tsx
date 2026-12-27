@@ -1,6 +1,14 @@
 import Link from "next/link";
 import type { Route } from "next";
 import {
+  Calendar,
+  CalendarDays,
+  Clock,
+  GitBranch,
+  List,
+  User,
+} from "lucide-react";
+import {
   ActionLink,
   Badge,
   PageHeader,
@@ -287,12 +295,14 @@ export default async function CalendarPage({
               {
                 key: "all",
                 label: "All club",
+                icon: <CalendarDays size={14} aria-hidden="true" />,
                 href: calendarHref("all", layout),
                 active: scope === "all",
               },
               {
                 key: "mine",
                 label: "My schedule",
+                icon: <User size={14} aria-hidden="true" />,
                 href: calendarHref("mine", layout),
                 active: scope === "mine",
               },
@@ -304,6 +314,7 @@ export default async function CalendarPage({
                         actor.branchIds.length === 1
                           ? "My branch"
                           : "My branches",
+                      icon: <GitBranch size={14} aria-hidden="true" />,
                       href: calendarHref("branch", layout),
                       active: scope === "branch",
                     },
@@ -321,9 +332,21 @@ export default async function CalendarPage({
         >
           {(
             [
-              { value: "month", label: "Month" },
-              { value: "agenda", label: "Agenda" },
-              { value: "timeline", label: "Timeline" },
+              {
+                value: "month",
+                label: "Month",
+                icon: <Calendar size={13} aria-hidden="true" />,
+              },
+              {
+                value: "agenda",
+                label: "Agenda",
+                icon: <List size={13} aria-hidden="true" />,
+              },
+              {
+                value: "timeline",
+                label: "Timeline",
+                icon: <Clock size={13} aria-hidden="true" />,
+              },
             ] as const
           ).map((item) => (
             <Link
@@ -333,7 +356,8 @@ export default async function CalendarPage({
               className="segmented-control__item"
               data-tone="surface"
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
             </Link>
           ))}
         </div>

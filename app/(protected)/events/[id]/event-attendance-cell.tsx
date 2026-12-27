@@ -29,16 +29,26 @@ export default function EventAttendanceCell({
 }) {
   const router = useRouter();
   const [busyTarget, setBusyTarget] = useState<AttendanceTarget | null>(null);
+  const [optimistic, setOptimistic] = useState<{
+    baseKey: string;
+    target: AttendanceTarget;
+  } | null>(null);
   const [error, setError] = useState("");
 
-  const state: AttendanceTarget = checkedInAt
+  const baseKey = `${checkedInAt ?? ""}|${absentAt ?? ""}|${String(pending)}`;
+  const serverState: AttendanceTarget = checkedInAt
     ? "checked_in"
     : absentAt || !pending
       ? "absent"
       : "pending";
+  const state: AttendanceTarget =
+    optimistic && optimistic.baseKey === baseKey
+      ? optimistic.target
+      : serverState;
 
   async function setStatus(target: AttendanceTarget) {
-    if (busyTarget !== null) return;
+    if (busyTarget !== null || target === state) return;
+    setOptimistic({ baseKey, target });
     setBusyTarget(target);
     setError("");
     const { error: rpcError } = await createClient().rpc(
@@ -54,6 +64,7 @@ export default function EventAttendanceCell({
     );
     setBusyTarget(null);
     if (rpcError) {
+      setOptimistic(null);
       setError("Could not save attendance.");
     } else {
       emitToast(
@@ -92,7 +103,8 @@ export default function EventAttendanceCell({
           <div
             role="group"
             aria-label="Attendance status"
-            className="segmented-control"
+            aria-busy={busyTarget !== null}
+            className={`segmented-control transition-opacity ${busyTarget !== null ? "opacity-85" : ""}`}
           >
             {options.map(({ target, label, tone }) => {
               const active = state === target;
@@ -107,7 +119,7 @@ export default function EventAttendanceCell({
                   className="segmented-control__item"
                   data-tone={tone}
                 >
-                  {busyTarget === target ? "Saving…" : label}
+                  {label}
                 </button>
               );
             })}
@@ -135,7 +147,7 @@ export default function EventAttendanceCell({
           </Badge>
         )}
 
-        {checkedInAt && (
+        {state === "checked_in" && checkedInAt && (
           <span className="text-xs tabular-nums text-muted">
             {formatDateTime(checkedInAt)}
           </span>

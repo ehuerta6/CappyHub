@@ -7,6 +7,7 @@ import {
   Award,
   CalendarDays,
   CheckSquare,
+  ClipboardCheck,
   Users,
 } from "lucide-react";
 import {
@@ -41,10 +42,15 @@ import { CappyEmptyState, CappyMascot } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { TopRankPill } from "@/components/points/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
+import { currentDenverWeek } from "@/lib/current-denver-week";
 import { SelfSignupForm } from "./events/event-controls";
 import { TaskSelfCompletionForm } from "./tasks/task-action-form";
 import { loadDashboardActionItems } from "./dashboard-action-items";
 import { DASHBOARD_PREVIEW_LIMIT } from "./dashboard-limits";
+import {
+  DashboardTodayBanner,
+  type TodayEventItem,
+} from "./dashboard-today-banner";
 import {
   academicPeriodForDate,
   getAcademicPeriodData,
@@ -276,6 +282,9 @@ export default async function DashboardPage({
       query = query.in("branch_id", officer.branchIds);
     return query;
   };
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const { today } = currentDenverWeek(now);
   let upcomingEventsQuery = supabase
     .from("events")
     .select(
@@ -287,9 +296,24 @@ export default async function DashboardPage({
     .is("signups.removed_at", null)
     .neq("status", "cancelled")
     .is("deleted_at", null)
-    .gt("starts_at", new Date().toISOString());
+    .gt("starts_at", nowIso);
+  let todayEventsQuery = supabase
+    .from("events")
+    .select(
+      "id,name,starts_at,ends_at,location,checkin_token,max_volunteers,event_types(name,color),my_signup:event_officers!left(officer_id,removed_at),signups:event_officers(count)",
+    )
+    .eq("event_date", today)
+    .eq("my_signup.officer_id", officer.id)
+    .is("my_signup.removed_at", null)
+    .is("signups.removed_at", null)
+    .neq("status", "cancelled")
+    .is("deleted_at", null)
+    .gte("ends_at", nowIso);
   if (selectedPeriod) {
     upcomingEventsQuery = upcomingEventsQuery
+      .gte("event_date", selectedPeriod.starts_on)
+      .lte("event_date", selectedPeriod.ends_on);
+    todayEventsQuery = todayEventsQuery
       .gte("event_date", selectedPeriod.starts_on)
       .lte("event_date", selectedPeriod.ends_on);
   }
@@ -302,6 +326,7 @@ export default async function DashboardPage({
     actionItems,
     pendingApprovalTasksResult,
     calendarFailuresResult,
+    todayEventsResult,
   ] = await Promise.all([
     selectedPeriod
       ? supabase
@@ -341,6 +366,7 @@ export default async function DashboardPage({
           .select("event_id,event:events(id,name,event_date,deleted_at)")
           .limit(5)
       : Promise.resolve({ data: [], error: null }),
+    todayEventsQuery.order("starts_at").order("id").limit(4),
   ]);
   const pendingApprovalTasks =
     pendingApprovalTasksResult.error || !pendingApprovalTasksResult.data
@@ -350,6 +376,30 @@ export default async function DashboardPage({
     calendarFailuresResult.error || !calendarFailuresResult.data
       ? []
       : calendarFailuresResult.data.filter((failure) => failure.event);
+  const todayEvents: TodayEventItem[] =
+    todayEventsResult.error || !todayEventsResult.data
+      ? []
+      : todayEventsResult.data.map((event) => {
+          const confirmed = event.signups?.[0]?.count;
+          const mySignups = Array.isArray(event.my_signup)
+            ? event.my_signup
+            : event.my_signup
+              ? [event.my_signup]
+              : [];
+          return {
+            id: event.id,
+            name: event.name,
+            startsAt: event.starts_at,
+            endsAt: event.ends_at,
+            location: event.location,
+            checkinToken: event.checkin_token,
+            attendanceEnabled: Boolean(event.checkin_token),
+            maxVolunteers: event.max_volunteers,
+            confirmedCount: confirmed == null ? null : Number(confirmed),
+            isSignedUp: mySignups.length > 0,
+            eventType: event.event_types,
+          };
+        });
   if (periodPoints?.error) throw new Error("Failed to load period Points");
   const currentPeriodPoints: number | null = periodPoints
     ? periodPoints.data.net_points
@@ -410,7 +460,7 @@ export default async function DashboardPage({
                   {selectedPeriod &&
                     myPeriodPoints !== null &&
                     (total.data.total_points ?? 0) !== myPeriodPoints && (
-                      <span className="text-[11px] text-muted">
+                      <span className="text-xs text-muted">
                         All-time: {displayPoints(total.data.total_points ?? 0)}
                       </span>
                     )}
@@ -466,39 +516,40 @@ export default async function DashboardPage({
           : "No current period. Dashboard activity is unfiltered."}
       </p>
 
+      <DashboardTodayBanner
+        events={todayEvents}
+        periodHref={periodHref}
+        nowMs={now.getTime()}
+      />
+
       {(canReviewBranch || canReviewCalendar) &&
         (pendingApprovalTasks.length > 0 ||
           calendarSyncFailures.length > 0) && (
           <section
-            className="rounded-lg border border-warning-border bg-surface p-4"
+            className={`${styles.panel} ${styles.actionsPanel}`}
             aria-labelledby="manager-review-title"
           >
-            <div className="mb-1 flex items-center gap-2.5">
-              <CappyMascot scene="megaphone" height={34} />
-              <div className="min-w-0 flex-1">
-                <SectionHeading
-                  title="Needs your review"
-                  id="manager-review-title"
-                  action={
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      {pendingApprovalTasks.length > 0 && (
-                        <Link
-                          href={"/tasks?status=needs_approval" as Route}
-                          className={styles.textLink}
-                        >
-                          Review approvals
-                        </Link>
-                      )}
-                      {calendarSyncFailures.length > 0 && (
-                        <Link href="/events" className={styles.textLink}>
-                          Calendar recovery
-                        </Link>
-                      )}
-                    </div>
-                  }
-                />
-              </div>
-            </div>
+            <SectionHeading
+              title="Needs your review"
+              id="manager-review-title"
+              action={
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {pendingApprovalTasks.length > 0 && (
+                    <Link
+                      href={"/tasks?status=needs_approval" as Route}
+                      className={styles.textLink}
+                    >
+                      Review approvals
+                    </Link>
+                  )}
+                  {calendarSyncFailures.length > 0 && (
+                    <Link href="/events" className={styles.textLink}>
+                      Calendar recovery
+                    </Link>
+                  )}
+                </div>
+              }
+            />
             <ul className={styles.actionList}>
               {pendingApprovalTasks.map((task) => {
                 const pendingCount = task.task_officer_assignments.filter(
@@ -517,24 +568,35 @@ export default async function DashboardPage({
                 return (
                   <li key={`review-task-${task.id}`}>
                     <Link href={taskHref as Route} className={styles.actionRow}>
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <Badge tone="amber">
-                          {pendingCount} pending approval
-                        </Badge>
-                        <span className={styles.actionTitle}>{task.title}</span>
-                        {typeof task.points === "number" &&
-                          Number.isFinite(task.points) &&
-                          task.points > 0 && (
-                            <span
-                              aria-label={`${formatPointsAria(task.points)} on completion`}
-                              className="shrink-0 text-xs font-medium tabular-nums text-success"
-                            >
-                              {formatPoints(task.points)}
-                            </span>
-                          )}
+                      <span className="flex min-w-0 items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-warning-border bg-warning-bg text-warning"
+                        >
+                          <ClipboardCheck size={13} />
+                        </span>
+                        <span className={styles.actionMain}>
+                          <span className={styles.actionTitle}>
+                            {task.title}
+                          </span>
+                          <span className={styles.actionMeta}>
+                            <span>{pendingCount} pending approval</span>
+                            {typeof task.points === "number" &&
+                              Number.isFinite(task.points) &&
+                              task.points > 0 && (
+                                <span
+                                  aria-label={`${formatPointsAria(task.points)} on completion`}
+                                  className="font-medium tabular-nums text-success"
+                                >
+                                  {" · "}
+                                  {formatPoints(task.points)}
+                                </span>
+                              )}
+                          </span>
+                        </span>
                       </span>
-                      <span className="shrink-0 text-xs font-medium text-brand">
-                        Review →
+                      <span className="flex shrink-0 items-center gap-2">
+                        <Badge tone="amber">Review →</Badge>
                       </span>
                     </Link>
                   </li>
@@ -552,14 +614,24 @@ export default async function DashboardPage({
                       href={failureHref as Route}
                       className={styles.actionRow}
                     >
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <Badge tone="red">Calendar sync failed</Badge>
-                        <span className={styles.actionTitle}>
-                          {failure.event!.name}
+                      <span className="flex min-w-0 items-start gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-danger-border bg-danger-bg text-danger"
+                        >
+                          <AlertTriangle size={13} />
+                        </span>
+                        <span className={styles.actionMain}>
+                          <span className={styles.actionTitle}>
+                            {failure.event!.name}
+                          </span>
+                          <span className={styles.actionMeta}>
+                            <span>Calendar sync failed</span>
+                          </span>
                         </span>
                       </span>
-                      <span className="shrink-0 text-xs font-medium text-brand">
-                        Retry →
+                      <span className="flex shrink-0 items-center gap-2">
+                        <Badge tone="red">Retry →</Badge>
                       </span>
                     </Link>
                   </li>
