@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  startTransition,
   useEffect,
   useRef,
   useState,
@@ -24,7 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   formatDateTime,
   formatNotificationDestination,
@@ -108,7 +107,6 @@ export default function SiteNavigation({
   recentNotifications ??= [];
   unreadNotificationCount ??= 0;
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const periodQuery = searchParams.get("period");
   const withPeriod = (href: Route): Route => withPeriodParam(href, periodQuery);
@@ -236,7 +234,6 @@ export default function SiteNavigation({
         return;
       }
       emitToast("All notifications marked as read");
-      startTransition(() => router.refresh());
     } catch {
       setBulkReadRevision(previousRevision);
       setBulkReadError("Could not mark notifications as read");

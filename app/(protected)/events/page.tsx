@@ -12,6 +12,7 @@ import {
 } from "@/lib/authorization";
 import { listReturnUrl, withReturnTo } from "@/lib/return-context";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Route } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { ViewTabs } from "@/components/ui/view-tabs";
@@ -84,14 +85,14 @@ export default async function EventsPage({
   const deletedLead =
     status === "deleted" && isLead(actor) && !canSeeAllBranches(actor);
   const eventSelection =
-    "id,name,event_date,starts_at,ends_at,status,deleted_at,delete_points_suspended,max_volunteers,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),event_types(name,color),event_branches(branch_id,branches(name,color)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),event_officers(officer_id,removed_at,participation_type),my_signup:event_officers(officer_id,removed_at,participation_type)" as const;
-  const buildEventQuery = (includeFilters: boolean, countOnly = false) => {
+    "id,name,event_date,starts_at,ends_at,status,deleted_at,delete_points_suspended,max_volunteers,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),event_types(name,color),event_branches(branch_id,branches(name,color)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),signups:event_officers(count),my_signup:event_officers(officer_id,removed_at,participation_type)" as const;
+  const buildEventQuery = (includeFilters: boolean, probe = false) => {
     let query = supabase
       .from("events")
-      .select(
-        eventSelection,
-        countOnly ? { count: "exact", head: true } : undefined,
-      );
+      .select(eventSelection)
+      .eq("my_signup.officer_id", actor.id)
+      .is("my_signup.removed_at", null)
+      .is("signups.removed_at", null);
     query =
       status === "deleted"
         ? query.not("deleted_at", "is", null)
@@ -124,8 +125,6 @@ export default async function EventsPage({
     if (includeFilters) {
       if (effectiveScope === "mine")
         query = query
-          .eq("my_signup.officer_id", actor.id)
-          .is("my_signup.removed_at", null)
           .not("my_signup", "is", null)
           .in("my_signup.participation_type", ["attendee", "volunteer"]);
       if (effectiveScope === "branch")
@@ -142,32 +141,31 @@ export default async function EventsPage({
           .eq("filter_branch.branch_id", branchId)
           .not("filter_branch", "is", null);
     }
-    if (!countOnly)
-      query =
-        status === "past"
+    if (probe) return query.limit(1);
+
+    query =
+      status === "past"
+        ? query
+            .order("ends_at", { ascending: false })
+            .order("id", { ascending: false })
+        : status === "cancelled" || status === "deleted"
           ? query
-              .order("ends_at", { ascending: false })
+              .order("event_date", { ascending: false })
+              .order("starts_at", { ascending: false })
               .order("id", { ascending: false })
-          : status === "cancelled" || status === "deleted"
-            ? query
-                .order("event_date", { ascending: false })
-                .order("starts_at", { ascending: false })
-                .order("id", { ascending: false })
-            : query
-                .order("starts_at", { ascending: true })
-                .order("id", { ascending: true });
+          : query
+              .order("starts_at", { ascending: true })
+              .order("id", { ascending: true });
     return query;
   };
 
   const [
     pageEventsResult,
-    baseCount,
     eventTypesResult,
     branchesResult,
     calendarFailuresResult,
   ] = await Promise.all([
     buildEventQuery(true),
-    buildEventQuery(false, true),
     supabase.from("event_types").select("id,name").order("name"),
     supabase.from("branches").select("id,name").order("name"),
     supabase
@@ -179,33 +177,17 @@ export default async function EventsPage({
       .order("failed_at", { ascending: true })
       .order("event_id", { ascending: true }),
   ]);
-  if (
-    pageEventsResult.error ||
-    baseCount.error ||
-    eventTypesResult.error ||
-    branchesResult.error
-  )
+  if (pageEventsResult.error || eventTypesResult.error || branchesResult.error)
     throw new Error("Failed to load events");
   if (calendarFailuresResult.error)
     throw new Error("Failed to load Calendar recovery items");
 
   const pageEvents = pageEventsResult.data ?? [];
   const totalCount = pageEvents.length;
-  const eventIds = pageEvents.map((event) => event.id);
-  const signupCounts = eventIds.length
-    ? await supabase.rpc("event_signup_counts").in("event_id", eventIds)
-    : { data: [], error: null };
-  if (signupCounts.error) throw new Error("Failed to load event signup counts");
-  const counts = new Map(
-    (signupCounts.data ?? []).map((row) => [row.event_id, row]),
-  );
-  const events = (pageEvents as EventListItem[]).map((event) => ({
+  const events = pageEvents.map((event) => ({
     ...event,
-    confirmed_count: Number(
-      counts.get(event.id)?.confirmed_count ??
-        event.event_officers.filter(({ removed_at }) => removed_at == null)
-          .length,
-    ),
+    event_officers: event.my_signup,
+    confirmed_count: event.signups[0]?.count ?? 0,
   }));
   const calendarFailures = (calendarFailuresResult.data ?? []).filter(
     (failure) =>
@@ -234,15 +216,17 @@ export default async function EventsPage({
   const hasFilters = Boolean(
     search || status || typeId || branchId || effectiveScope !== "all",
   );
-  const filteredToNothing =
+  const checkBaseline =
     totalCount === 0 &&
-    (baseCount.count ?? 0) > 0 &&
     Boolean(
       search ||
       typeId !== undefined ||
       branchId !== undefined ||
       effectiveScope !== "all",
     );
+  const baseline = checkBaseline ? await buildEventQuery(false, true) : null;
+  if (baseline?.error) throw new Error("Failed to load events");
+  const filteredToNothing = Boolean(baseline?.data?.length);
   const emptyMessage = filteredToNothing
     ? "No events match these filters."
     : status === "past"
@@ -553,7 +537,7 @@ export default async function EventsPage({
                       {section.events.map((event) => (
                         <tr key={event.id}>
                           <td className="min-w-0">
-                            <Link
+                            <IntentLink
                               href={withReturnTo(
                                 `/events/${event.id}`,
                                 returnTo,
@@ -561,7 +545,7 @@ export default async function EventsPage({
                               className="break-words"
                             >
                               {event.name}
-                            </Link>
+                            </IntentLink>
                           </td>
                           <td className="whitespace-nowrap">
                             <span className="inline-flex flex-wrap items-center gap-1.5">

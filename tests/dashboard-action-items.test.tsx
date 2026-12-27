@@ -159,6 +159,7 @@ const mockFetch = async (input: RequestInfo | URL) => {
           ends_at,
           max_volunteers,
           active_signup: [],
+          signups: [{ count: 0 }],
         }),
       ),
     );

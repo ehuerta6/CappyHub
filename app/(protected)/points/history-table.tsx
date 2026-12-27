@@ -1,5 +1,5 @@
 import { withReturnTo } from "@/lib/return-context";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Tables } from "@/lib/database.types";
 import { formatCalendarDate, formatDate } from "@/lib/presentation";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
@@ -15,11 +15,34 @@ import PointActions, {
 } from "./point-actions";
 import { PointHistoryAmount, PointHistoryState } from "./point-history-state";
 
+type HistoryRow = Pick<
+  Tables<"point_history">,
+  | "activity_date"
+  | "award_type"
+  | "created_by"
+  | "created_by_name"
+  | "event_id"
+  | "event_name"
+  | "id"
+  | "officer_id"
+  | "officer_name"
+  | "participation_attendance_withdrawn"
+  | "participation_schedule_suspended"
+  | "participation_superseded_at"
+  | "points"
+  | "premature_confirmation_available"
+  | "reason"
+  | "removed_at"
+  | "removed_by_name"
+  | "task_id"
+  | "task_title"
+>;
+
 function OfficerLink({
   transaction,
   returnTo,
 }: {
-  transaction: Tables<"point_history">;
+  transaction: HistoryRow;
   returnTo?: string;
 }) {
   if (!transaction.officer_id) return transaction.officer_name;
@@ -30,11 +53,11 @@ function OfficerLink({
         name={transaction.officer_name ?? "Officer"}
         size="xs"
       />
-      <Link
+      <IntentLink
         href={withReturnTo(`/officers/${transaction.officer_id}`, returnTo)}
       >
         {transaction.officer_name}
-      </Link>
+      </IntentLink>
     </span>
   );
 }
@@ -43,31 +66,31 @@ function TransactionSource({
   transaction,
   returnTo,
 }: {
-  transaction: Tables<"point_history">;
+  transaction: HistoryRow;
   returnTo?: string;
 }) {
   if (transaction.event_id)
     return (
-      <Link
+      <IntentLink
         href={withReturnTo(`/events/${transaction.event_id}`, returnTo)}
         className="break-words"
       >
         {transaction.event_name}
-      </Link>
+      </IntentLink>
     );
   if (transaction.task_id)
     return (
-      <Link
+      <IntentLink
         href={withReturnTo(`/tasks/${transaction.task_id}`, returnTo)}
         className="break-words"
       >
         {transaction.task_title}
-      </Link>
+      </IntentLink>
     );
   return "—";
 }
 
-function actorName(transaction: Tables<"point_history">) {
+function actorName(transaction: HistoryRow) {
   return (
     transaction.created_by_name ??
     (transaction.created_by ? "Unlinked account" : "System")
@@ -83,7 +106,7 @@ export default function HistoryTable({
   hasFilters = false,
 }: {
   returnTo?: string;
-  transactions: Tables<"point_history">[];
+  transactions: HistoryRow[];
   isAdmin: boolean;
   canMutate?: boolean;
   emptyMessage: string;

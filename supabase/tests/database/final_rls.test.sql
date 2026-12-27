@@ -160,6 +160,8 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.set_notification_read_status(bigint,boolean)'::regprocedure,
       'public.mark_notification_opened(bigint)'::regprocedure,
       'public.mark_notifications_reviewed(text,bigint)'::regprocedure,
+      'public.review_page_notifications(text,bigint)'::regprocedure,
+      'public.officer_activity_counts(bigint[],date,date,date)'::regprocedure,
       'public.mark_all_notifications_read()'::regprocedure,
       'public.void_warning(bigint)'::regprocedure,
       'public.remove_event(bigint)'::regprocedure,

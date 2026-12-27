@@ -2487,6 +2487,23 @@ export type Database = {
         };
         Returns: number;
       };
+      officer_activity_counts: {
+        Args: {
+          p_end?: string;
+          p_officer_ids: number[];
+          p_start?: string;
+          p_today: string;
+        };
+        Returns: {
+          attendee: number;
+          completed: number;
+          due: number;
+          officer_id: number;
+          pending: number;
+          upcoming: number;
+          volunteer: number;
+        }[];
+      };
       qr_change_event_signup: {
         Args: {
           p_participation_type: string;
@@ -2573,6 +2590,10 @@ export type Database = {
       restore_task: { Args: { p_task_id: number }; Returns: undefined };
       restore_task_type: { Args: { p_id: number }; Returns: undefined };
       restore_warning: { Args: { p_warning_id: number }; Returns: undefined };
+      review_page_notifications: {
+        Args: { p_entity_id: number; p_entity_type: string };
+        Returns: number;
+      };
       save_academic_period: {
         Args: {
           p_ends_on: string;

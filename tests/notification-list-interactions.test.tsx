@@ -71,7 +71,7 @@ it("updates read state after success and keeps it on screen after failure", asyn
       ?.click();
   });
   expect(setNotificationReadStatus).toHaveBeenNthCalledWith(1, 41, true);
-  expect(routerRefresh).toHaveBeenCalledOnce();
+  expect(routerRefresh).not.toHaveBeenCalled();
   expect(container.textContent).toContain("Mark as unread");
   expect(container.textContent).not.toContain("Unread");
 
@@ -146,5 +146,5 @@ it("keeps the inbox unchanged on bulk-read failure and updates it after success"
   expect(markAllNotificationsRead).toHaveBeenCalledTimes(2);
   expect(container.textContent).not.toContain("Unread");
   expect(container.textContent).not.toContain("Mark all as read");
-  expect(routerRefresh).toHaveBeenCalledOnce();
+  expect(routerRefresh).not.toHaveBeenCalled();
 });

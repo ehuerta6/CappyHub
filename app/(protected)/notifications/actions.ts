@@ -36,12 +36,15 @@ export async function reviewNotificationsForCurrentPage(
   if (!Number.isSafeInteger(entityId) || entityId < 0)
     throw new Error("Invalid notification target");
   const supabase = await createClient();
-  const { error } = await supabase.rpc("mark_notifications_reviewed", {
-    p_entity_type: entityType,
-    p_entity_id: entityId,
-  });
+  const { data: changed, error } = await supabase.rpc(
+    "review_page_notifications",
+    {
+      p_entity_type: entityType,
+      p_entity_id: entityId,
+    },
+  );
   if (error) throw new Error("Could not update notification review state");
-  revalidateNotificationPaths();
+  if (changed) revalidateNotificationPaths();
 }
 
 export async function setNotificationReadStatus(

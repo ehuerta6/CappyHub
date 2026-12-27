@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { reviewNotificationsForCurrentPage } from "@/app/(protected)/notifications/actions";
 
 export default function NotificationReviewTracker() {
   const pathname = usePathname();
-  const router = useRouter();
   const lastReviewedPath = useRef<string | null>(null);
 
   useEffect(() => {
@@ -23,17 +22,13 @@ export default function NotificationReviewTracker() {
 
     lastReviewedPath.current = pathname;
     let active = true;
-    void reviewNotificationsForCurrentPage(target[0], target[1])
-      .then(() => {
-        if (active) router.refresh();
-      })
-      .catch(() => {
-        if (active) lastReviewedPath.current = null;
-      });
+    void reviewNotificationsForCurrentPage(target[0], target[1]).catch(() => {
+      if (active) lastReviewedPath.current = null;
+    });
     return () => {
       active = false;
     };
-  }, [pathname, router]);
+  }, [pathname]);
 
   return null;
 }
