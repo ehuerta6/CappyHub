@@ -58,6 +58,8 @@ export function categorizeAuditEntry(
   const a = action.toLowerCase();
   const e = entityType.toLowerCase();
 
+  if (["event_type", "event_location", "task_type"].includes(e))
+    return "catalogs";
   if (a.startsWith("warning") || e.includes("warning")) return "warnings";
   if (a.startsWith("point") || e.includes("point")) return "points";
   if (a.startsWith("event") || e.includes("event") || e.includes("time_slot"))
@@ -369,14 +371,15 @@ export function extractAuditDiffs(details: unknown): AuditDiffEntry[] {
   return diffs;
 }
 
-/** Extract flat metadata fields from `details` (excluding `before`/`after` objects). */
+/** Keep snapshots in metadata when they cannot be rendered as field changes. */
 export function extractAuditMetadata(details: unknown): AuditDetailEntry[] {
   const record = asRecord(details);
   if (!record) return [];
 
+  const comparable = asRecord(record.before) && asRecord(record.after);
   const entries: AuditDetailEntry[] = [];
   for (const [key, value] of Object.entries(record)) {
-    if (key === "before" || key === "after") continue;
+    if (comparable && (key === "before" || key === "after")) continue;
     if (value === null || value === undefined || value === "") continue;
     entries.push({
       key,

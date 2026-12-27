@@ -62,7 +62,7 @@ type AdminMetrics = {
   activeOfficersCount: number;
   officersNeedingReview: number;
   calendarFailureCount: number;
-  auditLogsLast24h: number;
+  auditLogsLast24h: number | null;
 };
 
 async function loadAdminMetrics(): Promise<AdminMetrics | null> {
@@ -117,7 +117,7 @@ async function loadAdminMetrics(): Promise<AdminMetrics | null> {
       activeOfficersCount: officersResult.count ?? 0,
       officersNeedingReview,
       calendarFailureCount: calendarFailuresResult.count ?? 0,
-      auditLogsLast24h: auditLogsResult.count ?? 0,
+      auditLogsLast24h: auditLogsResult.error ? null : auditLogsResult.count,
     };
   } catch {
     return null;
@@ -205,7 +205,9 @@ export default async function AdminPage({
                     )}
                     {metrics && area.key === "system-log" && (
                       <Badge tone="neutral">
-                        {metrics.auditLogsLast24h} in 24h
+                        {metrics.auditLogsLast24h == null
+                          ? "24h count unavailable"
+                          : `${metrics.auditLogsLast24h} in 24h`}
                       </Badge>
                     )}
                   </div>

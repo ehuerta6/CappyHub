@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowRight, MapPin, QrCode, Users } from "lucide-react";
@@ -23,11 +26,11 @@ function formatCountdownLabel(startsAt: string, endsAt: string, nowMs: number) {
   const startMs = new Date(startsAt).getTime();
   const endMs = new Date(endsAt).getTime();
 
-  if (nowMs >= startMs && nowMs <= endMs) {
+  if (nowMs >= startMs && nowMs < endMs) {
     return { isLive: true, label: "Live now" };
   }
 
-  const diffMinutes = Math.max(1, Math.round((startMs - nowMs) / 60_000));
+  const diffMinutes = Math.max(1, Math.ceil((startMs - nowMs) / 60_000));
   if (diffMinutes < 60) {
     return { isLive: false, label: `Today · Starts in ${diffMinutes}m` };
   }
@@ -44,14 +47,43 @@ function formatCountdownLabel(startsAt: string, endsAt: string, nowMs: number) {
 }
 
 export function DashboardTodayBanner({
-  events,
+  events: scheduled,
   periodHref,
-  nowMs,
+  nowMs: initialNow,
 }: {
   events: TodayEventItem[];
   periodHref: string;
   nowMs: number;
 }) {
+  const [nowMs, setNowMs] = useState(initialNow);
+  useEffect(() => {
+    if (!scheduled.length) return;
+    let timer: number;
+    function tick() {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      setNowMs(now);
+      let delay = Infinity;
+      for (const event of scheduled) {
+        const untilStart = Date.parse(event.startsAt) - now;
+        const untilEnd = Date.parse(event.endsAt) - now;
+        if (untilEnd <= 0) continue;
+        // Wake only when a displayed minute or live status changes.
+        delay = Math.min(
+          delay,
+          untilStart > 0 ? untilStart % 60_000 || 60_000 : untilEnd,
+        );
+      }
+      if (Number.isFinite(delay)) timer = window.setTimeout(tick, delay);
+    }
+    timer = window.setTimeout(tick, 0);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [scheduled]);
+  const events = scheduled.filter((event) => Date.parse(event.endsAt) > nowMs);
   if (events.length === 0) return null;
 
   return (

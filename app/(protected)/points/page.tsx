@@ -561,7 +561,11 @@ export default async function PointsPage({
                       aria-hidden="true"
                       className="text-subtle"
                     />
-                    <span>Filtered net</span>
+                    <span>
+                      {historyData!.truncated
+                        ? `Net in latest ${HISTORY_ROW_LIMIT}`
+                        : "Filtered net"}
+                    </span>
                   </p>
                   <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                     <PointValue value={filteredNet} />{" "}
@@ -580,7 +584,11 @@ export default async function PointsPage({
                       aria-hidden="true"
                       className="text-subtle"
                     />
-                    <span>Officers</span>
+                    <span>
+                      {historyData!.truncated
+                        ? `Officers in latest ${HISTORY_ROW_LIMIT}`
+                        : "Officers"}
+                    </span>
                   </p>
                   <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                     {uniqueOfficers}

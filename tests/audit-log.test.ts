@@ -168,3 +168,20 @@ describe("lib/audit-log", () => {
     expect(matchesAuditSearch(row, "unrelated")).toBe(false);
   });
 });
+
+it.each(["event_type", "event_location", "task_type"])(
+  "groups %s changes with catalogs",
+  (entity) => {
+    expect(categorizeAuditEntry(entity + ".created", entity)).toBe("catalogs");
+  },
+);
+
+it("keeps deletion, creation and list snapshots visible", () => {
+  expect(
+    extractAuditMetadata({ before: { phrase: "Hello" }, after: null }),
+  ).toEqual([{ key: "before", label: "Before", value: '{"phrase":"Hello"}' }]);
+  expect(extractAuditMetadata({ after: { id: 1 } })[0].value).toBe('{"id":1}');
+  expect(
+    extractAuditMetadata({ before: [1], after: [2] }).map((item) => item.value),
+  ).toEqual(["[1]", "[2]"]);
+});

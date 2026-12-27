@@ -48,6 +48,7 @@ export default async function SystemLogPage() {
     throw new Error("Failed to load system log");
   }
 
+  const total = totalResult.error ? null : totalResult.count;
   const rawRows = entriesResult.data ?? [];
 
   // Enrich entity names in one batched query per table so rows show real
@@ -200,7 +201,9 @@ export default async function SystemLogPage() {
               <span>Last 24 hours</span>
             </p>
             <p className="mt-1 mb-0 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-              {last24hResult.count ?? 0}
+              {last24hResult.error
+                ? "Unavailable"
+                : (last24hResult.count ?? "Unavailable")}
             </p>
           </div>
           <div className="px-4 py-3.5">
@@ -209,7 +212,9 @@ export default async function SystemLogPage() {
               <span>Last 7 days</span>
             </p>
             <p className="mt-1 mb-0 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-              {last7dResult.count ?? 0}
+              {last7dResult.error
+                ? "Unavailable"
+                : (last7dResult.count ?? "Unavailable")}
             </p>
           </div>
           <div className="px-4 py-3.5">
@@ -223,9 +228,9 @@ export default async function SystemLogPage() {
             </p>
             <p className="mt-1 mb-0 flex items-baseline gap-2">
               <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
-                {totalResult.count ?? entries.length}
+                {total ?? "Unavailable"}
               </span>
-              {(totalResult.count ?? entries.length) > entries.length && (
+              {total != null && total > entries.length && (
                 <span className="text-xs text-muted">
                   Showing latest {entries.length}
                 </span>

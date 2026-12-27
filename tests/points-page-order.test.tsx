@@ -377,3 +377,16 @@ it("shows an empty ranking as its first and only page", async () => {
     "No active Officers have earned Points in this period yet.",
   );
 });
+
+it("labels partial metrics when History has more than 500 transactions", async () => {
+  totalRows.value = Array.from({ length: 501 }, (_, id) => ({
+    id: id + 1,
+    name: "Officer " + id,
+    total_points: 1,
+  }));
+  const html = renderToStaticMarkup(
+    await PointsPage({ searchParams: Promise.resolve({ view: "history" }) }),
+  );
+  expect(html).toContain("Net in latest 500");
+  expect(html).toContain("Officers in latest 500");
+});

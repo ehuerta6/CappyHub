@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
@@ -28,54 +28,48 @@ export default function EventAttendanceCell({
   pending: boolean;
 }) {
   const router = useRouter();
-  const [busyTarget, setBusyTarget] = useState<AttendanceTarget | null>(null);
-  const [optimistic, setOptimistic] = useState<{
-    baseKey: string;
-    target: AttendanceTarget;
-  } | null>(null);
+  const [, startTransition] = useTransition();
+  const [busyTarget, setBusyTarget] = useOptimistic<AttendanceTarget | null>(
+    null,
+  );
   const [error, setError] = useState("");
 
-  const baseKey = `${checkedInAt ?? ""}|${absentAt ?? ""}|${String(pending)}`;
   const serverState: AttendanceTarget = checkedInAt
     ? "checked_in"
     : absentAt || !pending
       ? "absent"
       : "pending";
-  const state: AttendanceTarget =
-    optimistic && optimistic.baseKey === baseKey
-      ? optimistic.target
-      : serverState;
+  const state = busyTarget ?? serverState;
 
-  async function setStatus(target: AttendanceTarget) {
+  function setStatus(target: AttendanceTarget) {
     if (busyTarget !== null || target === state) return;
-    setOptimistic({ baseKey, target });
-    setBusyTarget(target);
-    setError("");
-    const { error: rpcError } = await createClient().rpc(
-      "set_event_attendance",
-      {
-        p_event_id: eventId,
-        p_officer_id: officerId,
-        ...(target === "pending"
-          ? {}
-          : { p_checked_in: target === "checked_in" }),
-        ...(slotId === null ? {} : { p_slot_id: slotId }),
-      },
-    );
-    setBusyTarget(null);
-    if (rpcError) {
-      setOptimistic(null);
-      setError("Could not save attendance.");
-    } else {
-      emitToast(
-        target === "checked_in"
-          ? "Marked checked in"
-          : target === "absent"
-            ? "Marked absent"
-            : "Marked pending",
+    startTransition(async () => {
+      setBusyTarget(target);
+      setError("");
+      const { error: rpcError } = await createClient().rpc(
+        "set_event_attendance",
+        {
+          p_event_id: eventId,
+          p_officer_id: officerId,
+          ...(target === "pending"
+            ? {}
+            : { p_checked_in: target === "checked_in" }),
+          ...(slotId === null ? {} : { p_slot_id: slotId }),
+        },
       );
-      router.refresh();
-    }
+      if (rpcError) {
+        setError("Could not save attendance.");
+      } else {
+        emitToast(
+          target === "checked_in"
+            ? "Marked checked in"
+            : target === "absent"
+              ? "Marked absent"
+              : "Marked pending",
+        );
+        startTransition(() => router.refresh());
+      }
+    });
   }
 
   const options: {

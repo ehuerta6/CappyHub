@@ -58,11 +58,7 @@ export default async function CheckInOpenGraphImage({
   const scheduleLabel = validEvent
     ? `${formatEventSchedule(validEvent.starts_at, validEvent.ends_at)} MT`
     : "Scan or open link to check in";
-  const statusPill = validEvent
-    ? validEvent.attendance_enabled && validEvent.period_writable
-      ? "CHECK-IN READY"
-      : "CHECK-IN CLOSED"
-    : "CAPPY HUB";
+  const statusPill = validEvent ? "EVENT CHECK-IN" : "CAPPY HUB";
 
   return new ImageResponse(
     <div
