@@ -103,6 +103,8 @@ Before creating GitHub Issues, show:
 
 Ask for approval when the user has not already explicitly authorized creating the issues.
 
+Follow Cappy Hub's issue form and title conventions. Otherwise use `Area: Action + description`, reuse the specification's terms, and let GitHub assign the issue number.
+
 ### 7. Create GitHub Issues
 
 Create blockers before dependent issues so dependency references can use real issue numbers.
@@ -173,4 +175,4 @@ The breakdown is complete when:
 - no issue requires unresolved product decisions;
 - each issue can be understood by a fresh implementation agent.
 
-The resulting issues are ready for `implement-issue`. For Cappy Hub, after issue scope/status is approved, use `.agents/skills/cappy-knowledge/SKILL.md` to update the catalog or relevant slice when this introduces or materially changes a meaningful capability; GitHub remains the owner of active work and history.
+The resulting issues are ready for `implement-issue`. Creating or approving Issues does not update Cappy Hub's capability catalog. Keep planned behavior in the spec and Issues; after implementation ships on `main`, use `.agents/skills/cappy-knowledge/SKILL.md` to update the affected catalog entry or slice when a meaningful capability changed. GitHub remains the owner of active work and history.
