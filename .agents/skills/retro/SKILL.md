@@ -111,20 +111,20 @@ Use:
 
 A retro recommendation is not automatically adopted.
 
-### 5. Route reusable AI-ToolKit findings
+### 5. Route reusable workflow findings
 
-Assess whether an evidence-backed finding belongs in canonical [`ehuerta6/AI-ToolKit`](https://github.com/ehuerta6/AI-ToolKit) or only in Cappy Hub. A finding qualifies for AI-ToolKit when actual work shows that reusable AI-ToolKit configuration caused or materially contributed to the friction and there is a plausible benefit beyond this project. Product behavior, architecture, local conventions, and one-off mistakes stay in Cappy Hub. Mark untested benefit as a hypothesis.
+Assess whether an evidence-backed finding belongs in the canonical shared workflow catalog or only in Cappy Hub. A finding qualifies for the shared catalog when actual work shows that reusable workflow configuration caused or materially contributed to the friction and there is a plausible benefit beyond this project. Product behavior, architecture, local conventions, and one-off mistakes stay in Cappy Hub. Mark untested benefit as a hypothesis.
 
-Before creating an Issue, search open and closed AI-ToolKit Issues. Add evidence to an existing Issue when the scope matches; create a new focused Issue only for a distinct, evidence-backed candidate with no existing owner. In the Issue or comment, concisely include:
+Before creating an Issue, identify the configured canonical repository for shared workflow maintenance and search its open and closed Issues. Add evidence to an existing Issue when the scope matches; create a new focused Issue only for a distinct, evidence-backed candidate with no existing owner. If repository identity or access is unavailable, prepare a concise draft and state the blocker. In the Issue or comment, concisely include:
 
 - the source project and task;
 - the observed friction and concrete evidence;
-- the affected reusable AI-ToolKit artifact, when known;
+- the affected shared workflow artifact, when known;
 - the proposed change and expected benefit;
 - tradeoffs or uncertainty;
 - testing and adoption status.
 
-Keep the full retro in Cappy Hub rather than copying it into AI-ToolKit. Exclude secrets, private data, and unnecessary project details from public Issues. State that an Issue records a proposal and does not authorize implementation, adoption, or promotion from `testing`.
+Keep the full retro in Cappy Hub rather than copying it to the shared workflow repository. Exclude secrets, private data, and unnecessary project details from Issues. State that an Issue records a proposal and does not authorize implementation, adoption, or promotion from `testing`.
 
 If no candidate meets the evidence and reuse threshold, say so and create no Issue. Never create an empty or speculative Issue because a retro completed. If GitHub access, repository identity, or Issue creation is unavailable, prepare a concise draft and state the blocker.
 
@@ -148,4 +148,4 @@ A retro is complete when it clearly states:
 - where the change belongs;
 - what should remain unchanged;
 - which recommendations still require testing;
-- whether an evidence-backed AI-ToolKit candidate qualified and whether an existing Issue was updated or a new one was needed.
+- whether an evidence-backed shared workflow candidate qualified and whether an existing Issue was updated or a new one was needed.

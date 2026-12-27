@@ -24,11 +24,13 @@ This skill synthesizes decisions that already exist. It does not conduct another
 5. Write the specification using the structure below.
 6. Do not silently resolve unanswered questions. Record them under `Open questions`.
 7. Save or publish the spec where the project expects specifications to live.
-8. For Cappy Hub, after approval update the affected capability status/context through `.agents/skills/cappy-knowledge/SKILL.md` when the approved spec materially changes an existing capability or adds a distinct one. Keep the spec as the normative owner.
+8. For Cappy Hub, keep approved but unimplemented intent in the specification and GitHub Issue. Do not add planned behavior to the capability catalog. After the behavior ships on `main`, use `.agents/skills/cappy-knowledge/SKILL.md` to update the affected capability status/context when it materially changes an existing capability or adds a distinct one. Keep the spec as the normative owner.
 
 ## Specification structure
 
-# Spec: <feature name>
+Follow existing Cappy Hub specification conventions. Otherwise use a descriptive title such as `Password recovery`, a kebab-case filename such as `password-recovery.md`, and concise sentence-case headings. Name distinct requirements by behavior so Issues can link to them directly. Avoid artificial numbering and omit unused sections or prompts.
+
+# <Feature name>
 
 ## Problem
 
@@ -86,7 +88,7 @@ Use the project's existing test and validation strategy where possible.
 
 List unresolved decisions that would require guessing during implementation.
 
-Use `None` when no meaningful questions remain.
+Omit this section when no meaningful questions remain.
 
 ## Rules
 

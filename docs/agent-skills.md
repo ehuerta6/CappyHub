@@ -4,9 +4,11 @@
 
 The committed `.agents/skills/` directory is the source agents use in this repository. These files make Cappy Hub workflows available to contributors without requiring a personal global installation.
 
-The 13 reusable workflow skills listed below are adapted from [`ehuerta6/AI-ToolKit`](https://github.com/ehuerta6/AI-ToolKit). Cappy Hub's copies add project-specific requirements and remain authoritative for this repository. The latest source revision reviewed during the last synchronization is `d52e57d6d452ad90f30ac9488cdcd82d2d9bc6bd`.
+The 13 reusable workflow skills listed below are adapted from the shared workflow catalog. Cappy Hub's copies add project-specific requirements and remain authoritative for this repository. The latest source revision reconciled here is `4ad5454ceaf5f6362acb9a4bc3c98f516c68fd5d`.
 
-| Cappy Hub skill       | AI-ToolKit source                     | Local responsibility                                                               |
+This reconciliation applies reusable improvements to scope discovery, direct implementation, bounded delegation, verification evidence, durable context, handoffs, and issue/spec formatting. Cappy Hub's issue forms, product source order, database safety rules, and documented delivery checks remain authoritative where they are more specific.
+
+| Cappy Hub skill       | Shared workflow source                | Local responsibility                                                               |
 | --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
 | `debug-with-evidence` | `skills/debug-with-evidence/SKILL.md` | Applies the reusable diagnosis process to Cappy Hub                                |
 | `github-flow`         | `skills/github-flow/SKILL.md`         | Adds Cappy Hub's branch, PR, and merge rules                                       |
@@ -15,29 +17,33 @@ The 13 reusable workflow skills listed below are adapted from [`ehuerta6/AI-Tool
 | `implement-issue`     | `skills/implement-issue/SKILL.md`     | Adds the product source order, database/UI workflows, and Cappy Hub delivery rules |
 | `issue-flow`          | `skills/issue-flow/SKILL.md`          | Applies Cappy Hub's issue and batch conventions                                    |
 | `project-knowledge`   | `skills/project-knowledge/SKILL.md`   | Connects the reusable workflow to Cappy Hub's capability slices                    |
-| `retro`               | `skills/retro/SKILL.md`               | Routes evidence-backed reusable findings to existing AI-ToolKit issues             |
+| `retro`               | `skills/retro/SKILL.md`               | Routes evidence-backed reusable findings to the shared workflow catalog            |
 | `review-pr`           | `skills/review-pr/SKILL.md`           | Adds exact-head, product-contract, database, and design review requirements        |
 | `to-issues`           | `skills/to-issues/SKILL.md`           | Creates issues compatible with Cappy Hub's templates and capability catalog        |
 | `to-spec`             | `skills/to-spec/SKILL.md`             | Connects approved specifications to Cappy Hub's capability catalog                 |
 | `verify-change`       | `skills/verify-change/SKILL.md`       | Uses Cappy Hub's configured checks and safe local database workflow                |
 | `writing-for-agents`  | `skills/writing-for-agents/SKILL.md`  | Applies the reusable writing rules to project instructions                         |
 
-`cappy-knowledge`, [`cappy-google-calendar-review`](../.agents/skills/cappy-google-calendar-review/SKILL.md), `database-change`, and `local-database-workflow` are Cappy Hub-specific skills. `impeccable` is separately maintained as an adaptation of the external [Impeccable project](https://github.com/pbakaus/impeccable), documented in its `SOURCE.md`. It was compared with AI-ToolKit's same-name skill during this review; its local viewport/state verification guidance remains intentionally in place.
+`cappy-knowledge`, [`cappy-google-calendar-review`](../.agents/skills/cappy-google-calendar-review/SKILL.md), `database-change`, and `local-database-workflow` are Cappy Hub-specific skills. `impeccable` is separately maintained and documents its source in `SOURCE.md`; its local viewport/state verification guidance remains intentionally in place.
 
-## Project-specific Codex agents
+## Shared review roles and provider adapters
 
-The `.codex/agents/` directory contains two Cappy Hub-only Codex subagents, adapted from AI-ToolKit's [`pr-reviewer`](https://github.com/ehuerta6/AI-ToolKit/blob/d52e57d6d452ad90f30ac9488cdcd82d2d9bc6bd/agents/pr-reviewer.md) and [`supabase-database-reviewer`](https://github.com/ehuerta6/AI-ToolKit/blob/d52e57d6d452ad90f30ac9488cdcd82d2d9bc6bd/agents/supabase-database-reviewer.md). Their instructions are grounded in Cappy Hub's review skills, contracts, and database workflow:
+`AGENTS.md` and the Markdown skills in `.agents/skills/` are the shared source of project behavior. The root `CLAUDE.md` and `GEMINI.md` files import `AGENTS.md`, so provider-specific entry points do not maintain separate copies of Cappy Hub's rules.
+
+The `.codex/agents/` directory contains two optional Codex subagent adapters for focused PR and database review. They provide convenient delegation in Codex; the shared review process remains in the Cappy Hub skills:
 
 - [`cappy-pr-reviewer.toml`](../.codex/agents/cappy-pr-reviewer.toml) reviews a specified PR revision against the linked Issue, Cappy Hub contracts, and exact-head checks.
 - [`cappy-database-reviewer.toml`](../.codex/agents/cappy-database-reviewer.toml) adds a focused review for Supabase/PostgreSQL changes, including migrations, RLS, RPC permissions, generated types, history, and upgrade compatibility.
 
-They are optional analysis tools and review-only by instruction; Codex agents inherit the parent session's permissions. Their TOML files are validated in this change; runtime discovery by a local Codex installation has not been smoke-tested. Their findings do not count as formal GitHub approvals, replace required CI, or authorize merging. Do not add generic agents where an existing skill or built-in workflow already covers the job.
+They are optional analysis tools and review-only by instruction; Codex agents inherit the parent session's permissions. Other providers should use their native subagent feature when available, or follow the same project skills in the main session. Keep the review scope, evidence requirements, and report format in the shared skills rather than copying them into provider-specific prompts. Agent findings do not count as formal GitHub approvals, replace required CI, or authorize merging. Do not add generic agents where an existing skill or built-in workflow already covers the job.
+
+Claude Code and Gemini CLI load their root context through `CLAUDE.md` and `GEMINI.md`, respectively; those files import the shared `AGENTS.md`. Codex uses `AGENTS.md` directly. Project workflows are available as Markdown under `.agents/skills/`; follow the explicit skill paths in `AGENTS.md` when a provider does not expose the shared skills through its own skill picker.
 
 ## Synchronize reusable skills
 
-Do not copy AI-ToolKit skills over the local files or use `npx skills update -g` as a synchronization step. The Skills CLI updates skills installed and tracked by that CLI; it does not reconcile this repository's 13 committed, project-adapted files with their upstream source. A wholesale overwrite would also discard Cappy Hub's product, security, database, and workflow requirements. See the [Skills CLI documentation](https://www.skills.sh/docs/cli).
+Do not copy upstream skills over the local files or use `npx skills update -g` as a synchronization step. The Skills CLI updates skills installed and tracked by that CLI; it does not reconcile this repository's 13 committed, project-adapted files with their upstream source. A wholesale overwrite would also discard Cappy Hub's product, security, database, and workflow requirements.
 
-When AI-ToolKit changes:
+When the shared workflow catalog changes:
 
 1. Fetch its current `main` and compare only the mapped skill files against the pinned source revision above.
 2. For each source change, classify it as reusable, already covered by Cappy Hub guidance, intentionally different, or irrelevant here.
@@ -47,11 +53,10 @@ When AI-ToolKit changes:
 
 When adding a project-local Codex agent, place its TOML definition in `.codex/agents/`, keep it scoped to a real Cappy Hub review gap, and route it to the canonical project skills and docs. Validate the TOML and check that its role does not duplicate another agent or turn its report into an approval.
 
-For example, in a local AI-ToolKit clone, compare the old and new upstream snapshots with:
+Compare the old and new upstream snapshots with:
 
 ```sh
-git -C ../AI-ToolKit fetch origin main
-git -C ../AI-ToolKit diff <previous-source-revision>..origin/main -- skills/review-pr/SKILL.md skills/verify-change/SKILL.md
+git diff <previous-source-revision>..<current-source-revision> -- skills/review-pr/SKILL.md skills/verify-change/SKILL.md
 ```
 
-Then adapt the relevant changes in Cappy Hub's `.agents/skills/` and record `origin/main`'s resolved commit SHA here. If AI-ToolKit is not cloned alongside this repository, use a temporary clone or inspect the same commit range through GitHub before editing.
+Then adapt relevant changes in Cappy Hub's `.agents/skills/` and record the resolved source commit here. Preserve project-specific requirements and note material intentional differences in the relevant skill or Pull Request description. If the source checkout is unavailable, use a temporary checkout or inspect the same commit range through the source host before editing.

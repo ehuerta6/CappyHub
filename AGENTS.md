@@ -44,6 +44,12 @@ Reusable project workflows live in `.agents/skills/`.
 
 When a workflow applies, read its `SKILL.md` before performing that workflow.
 
+`AGENTS.md` and the Markdown skills under `.agents/skills/` define the shared
+project behavior across coding providers. Provider-specific files should point
+here rather than restating project rules. Use the same skill and its output
+criteria whether the provider runs the work in the main session or delegates it
+to a native subagent.
+
 Before changing established product behavior, inspect `knowledge/README.md` and search only for task-relevant decisions; follow canonical links and keep the source precedence above. For Cappy Hub capability discovery, slice maintenance, or coverage audits, use `.agents/skills/cappy-knowledge/SKILL.md` alongside the reusable `project-knowledge` workflow. At delivery, consider only genuinely new verified context that belongs in `knowledge/`; add capability entries only for behavior shipped on `main` or historical workflows needed to explain current records. Skip notes when a canonical source already owns it.
 
 - unresolved product or technical decisions → `.agents/skills/grill-me/SKILL.md`
@@ -56,9 +62,8 @@ Before changing established product behavior, inspect `knowledge/README.md` and 
 - schema, migrations, constraints, RLS, database functions, authorization, or generated database types → `.agents/skills/database-change/SKILL.md`
 - local Supabase or database-test state → `.agents/skills/local-database-workflow/SKILL.md`
 - final implementation validation → `.agents/skills/verify-change/SKILL.md`
-- independent implementation or Pull Request review → `.agents/skills/review-pr/SKILL.md`
 - Google Calendar mirror, recovery, credentials, tests, or documentation changes → `.agents/skills/cappy-google-calendar-review/SKILL.md` alongside `review-pr`; also use database workflows when schema or database behavior changes.
-- For Codex, when an independent review is useful, delegate to the `cappy-pr-reviewer` subagent (definition: `.codex/agents/cappy-pr-reviewer.toml`); for database/security changes, add the focused `cappy-database-reviewer` subagent (definition: `.codex/agents/cappy-database-reviewer.toml`). These agents are optional reviewers, not formal GitHub approvals or substitutes for required checks.
+- For an independent review, use the `review-pr` skill. For database or security changes, also use `database-change`; use `cappy-google-calendar-review` for its documented integration scope. Codex may delegate through `cappy-pr-reviewer` and `cappy-database-reviewer` in `.codex/agents/`. Other providers may use their native subagents when available or perform the same bounded review in the main session. Keep the skill's scope, evidence requirements, and report format consistent; a subagent report is not a formal GitHub approval or a substitute for required checks.
 - retrieving, recording, reconciling, or reviewing durable project context → `.agents/skills/project-knowledge/SKILL.md`; for capability catalog/slices and coverage work, also use `.agents/skills/cappy-knowledge/SKILL.md` and follow `knowledge/README.md`
 - UI/UX shaping, critique, audit, hardening, or polish → `.agents/skills/impeccable/SKILL.md`
 - continuing unfinished work in another chat, agent, or session → `.agents/skills/handoff/SKILL.md`

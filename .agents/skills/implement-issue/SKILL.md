@@ -31,11 +31,11 @@ Read the complete Issue:
 - linked issues;
 - blockers.
 
-Identify the exact behavior the Issue must deliver.
+Identify the user outcome, the Issue's scope boundary, and its observable acceptance criteria. Check material assumptions against the project before asking the user to resolve a product choice.
 
 Also identify what is explicitly outside scope.
 
-If the Issue depends on unresolved product or technical decisions that materially affect implementation, use `grill-me` or surface the unresolved decision before inventing a requirement.
+If a consequential product or technical choice remains open, summarize the ambiguity plainly and pause the affected work. Use `grill-me` when clarification is useful; do not block unrelated work that does not depend on the decision.
 
 If sources materially conflict, report the conflict instead of silently choosing one.
 
@@ -47,7 +47,7 @@ Before editing:
 
 - read applicable project instructions;
 - inspect surrounding implementation;
-- inspect related tests;
+- inspect related tests for assertions that encode old behavior and distinguish those from guarantees that must still hold;
 - inspect relevant repository documentation;
 - identify existing patterns and abstractions;
 - identify configured validation commands;
@@ -70,7 +70,7 @@ Determine:
 - what tests need to change or be added;
 - what explicitly remains outside scope.
 
-Prefer the smallest complete and readable implementation. Reuse existing domain and platform patterns before adding dependencies or new abstractions. When an approach depends on an unfamiliar or version-sensitive API or external integration, inspect the installed version and authoritative documentation; skip external research for routine internal changes.
+Prefer the smallest complete and readable implementation. Keep authorized workflows direct. Check project requirements and risks before adding restrictions, recovery flows, or infrastructure. Use descriptive names and straightforward control flow; surface future ideas separately. Reuse existing domain and platform patterns before adding dependencies or new abstractions. When an approach depends on an unfamiliar or version-sensitive API or external integration, inspect the installed version and authoritative documentation; skip external research for routine internal changes.
 
 Before introducing infrastructure, dependencies, background jobs, queues, schedulers, or architectural abstractions, identify the requirement they serve, consider the simplest solution using existing patterns, and cite concrete evidence for why that simpler solution is insufficient. Verify compatibility with current hosting, service plans, operational constraints, and costs. Prefer direct CRUD and existing application patterns when they meet the approved requirements. Request approval before adding materially greater complexity or new paid infrastructure that was not already authorized. This comparison is only needed when considering such additions; routine engineering decisions remain autonomous.
 
@@ -99,13 +99,15 @@ Use `local-database-workflow` when the work involves:
 - seeded local-development state;
 - database connection or local-state failures.
 
-Use `debug-with-evidence` when implementation exposes a non-trivial failure whose root cause is not already known.
+For an in-scope bug, use `debug-with-evidence` when available. Otherwise reproduce the failure, identify its cause, and replay the failing case to confirm the fix. Report any reproduction gap.
 
 For focused UI/UX shaping, critique, hardening, or polish, use `impeccable` while treating `docs/design.md` and product requirements as higher authority.
 
 Do not force another workflow onto the task when it is unnecessary.
 
 ### 5. Implement incrementally
+
+Handle simple tasks directly. For independent work within this Issue, identify prerequisites and shared interfaces. During authorized execution, use concurrent specialists only when the work is genuinely independent and the project and runtime support it. Give each specialist a distinct scope, deliverable, and integration check; sequence dependent or conflicting edits. If a split is not useful or available, continue sequentially and report the reason. Planning alone does not start workers. As coordinator, verify the combined result and report actual assignments and verification gaps.
 
 Make focused edits.
 
@@ -178,7 +180,7 @@ If additional work is discovered that is useful but outside the Issue, report it
 
 ### 9. Prepare delivery
 
-Use `github-flow` for Git and GitHub delivery tasks. Follow the repository's current development, Pull Request, validation, and database documentation for Cappy Hub conventions.
+Follow the repository's current development, Pull Request, validation, and database documentation for Cappy Hub conventions. Use `github-flow` when available. Otherwise follow the conventions documented there; if none apply, use `type/issue-description` with the issue number for the branch and `type(scope): description` for commits and Pull Requests. Use `Closes #…` only for resolved issues and `Related to #…` for other links.
 
 Do not duplicate or override those procedures inside this skill.
 

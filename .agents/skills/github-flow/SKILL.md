@@ -21,9 +21,11 @@ file.
 When no repository convention can be established, use these **self-contained defaults** from the canonical GitHub rule:
 
 - For collaborative work, prefer a short-lived branch from the latest intended target (commonly `main`), with a `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`, or `ci/` prefix when useful.
-- Use Conventional Commit-style messages when the project supplies no convention; keep one logical change per commit/PR.
-- Link implementing PRs to issues with `Closes #<number>` when applicable, and describe the problem, change, verification, and material limitations without copying the issue wholesale.
-- Report only actually executed checks, distinguishing passed, failed, skipped, and unavailable. Verify the current PR head and required checks before merge.
+- Title Issues `Area: Action + description`, for example `Auth: Reject expired reset links`. Link the source when available and check open PRs before starting an Issue.
+- Include the Issue number in a branch when available, as in `feat/143-reject-expired-reset-links`; otherwise use `feat/reject-expired-reset-links`.
+- Keep one logical change per commit and PR. Use `type(scope): description` for both and keep domain terms consistent.
+- Describe the PR's change and reason. Use `Closes #<number>` only for resolved Issues and `Related to #<number>` for other links. Report observed checks and meaningful gaps without copying the Issue wholesale.
+- Verify the current PR head and required checks before merge. Report only actually executed checks, distinguishing passed, failed, skipped, and unavailable.
 - Prefer squash merge in collaborative repositories unless the project's workflow says otherwise. **Never infer merge authorization** from CI, reviews, or prior PRs.
 - Protect credentials, tokens, private keys, and local environment files; do not commit them or accidental generated/editor files.
 
