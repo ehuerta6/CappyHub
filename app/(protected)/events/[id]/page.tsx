@@ -16,7 +16,7 @@ import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   CopyCanonicalLinkButton,
   CopyEmailsButton,
-  CopyEventDetailsButton,
+  CopyDetailsButton,
 } from "@/components/ui/copy-button";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
@@ -507,7 +507,8 @@ export default async function EventDetailPage({
                 />
               )}
             <CopyCanonicalLinkButton path={`/events/${eventIdParam}`} />
-            <CopyEventDetailsButton
+            <CopyDetailsButton
+              kind="Event"
               name={event.name}
               eventType={event.event_types.name}
               startsAt={event.starts_at}
@@ -520,7 +521,7 @@ export default async function EventDetailPage({
                     ? "Per time slot"
                     : null
               }
-              eventPath={`/events/${eventIdParam}`}
+              path={`/events/${eventIdParam}`}
               checkinPath={
                 event.checkin_token &&
                 !event.deleted_at &&

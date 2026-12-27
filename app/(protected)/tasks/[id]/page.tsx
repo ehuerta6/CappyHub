@@ -29,7 +29,10 @@ import {
 } from "@/lib/academic-periods";
 import { notFound } from "next/navigation";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
-import { CopyCanonicalLinkButton } from "@/components/ui/copy-button";
+import {
+  CopyCanonicalLinkButton,
+  CopyDetailsButton,
+} from "@/components/ui/copy-button";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import {
   ActionLink,
@@ -256,6 +259,15 @@ export default async function TaskDetailPage({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CopyCanonicalLinkButton path={`/tasks/${taskIdParam}`} />
+            <CopyDetailsButton
+              kind="Task"
+              path={`/tasks/${taskIdParam}`}
+              title={task.title}
+              taskType={formatLabel(task.task_type)}
+              dueDate={task.due_date}
+              dueTime={task.due_time}
+              points={task.points}
+            />
             {canManageTask && !task.removed_at && (
               <ActionLink
                 href={withReturnTo(

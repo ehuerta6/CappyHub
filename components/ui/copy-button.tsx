@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Check, ClipboardList, Copy, Link2, Mail } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
-import { formatEventDetailsText } from "@/lib/event-summary";
+import { displayPoints } from "@/lib/participation";
+import { formatTaskDeadline } from "@/lib/presentation";
+import {
+  formatEventDetailsText,
+  type EventSummaryInput,
+} from "@/lib/event-summary";
 
 export function CopyTextButton({
   value,
@@ -130,56 +135,54 @@ export function CopyEmailsButton({
   );
 }
 
-export function CopyEventDetailsButton({
-  name,
-  eventType,
-  startsAt,
-  endsAt,
-  location,
-  pointsLabel,
-  eventPath,
-  checkinPath,
-  label = "Copy details",
-}: {
-  name: string;
-  eventType?: string | null;
-  startsAt: string;
-  endsAt: string;
-  location?: string | null;
-  pointsLabel?: string | null;
-  eventPath: string;
-  checkinPath?: string | null;
-  label?: string;
-}) {
+type DetailsProps = { path: string } & (
+  | ({ kind: "Event"; checkinPath?: string | null } & Omit<
+      EventSummaryInput,
+      "canonicalUrl" | "checkinUrl"
+    >)
+  | {
+      kind: "Task";
+      title: string;
+      taskType: string;
+      dueDate: string;
+      dueTime: string | null;
+      points: number;
+    }
+);
+
+function detailsText(props: DetailsProps, origin: string) {
+  const canonicalUrl = new URL(props.path, origin).toString();
+  if (props.kind === "Event") {
+    return formatEventDetailsText({
+      ...props,
+      canonicalUrl,
+      checkinUrl: props.checkinPath
+        ? new URL(props.checkinPath, origin).toString()
+        : null,
+    });
+  }
+  return [
+    props.taskType ? `${props.title} (${props.taskType})` : props.title,
+    `Due: ${formatTaskDeadline(props.dueDate, props.dueTime)}${props.dueTime ? " MT" : ""}`,
+    `Points: ${displayPoints(props.points)} pts`,
+    `Details: ${canonicalUrl}`,
+  ].join("\n");
+}
+
+export function CopyDetailsButton(props: DetailsProps) {
+  const label = "Copy details";
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const canonicalUrl = origin
-        ? new URL(eventPath, origin).toString()
-        : eventPath;
-      const checkinUrl =
-        checkinPath && origin
-          ? new URL(checkinPath, origin).toString()
-          : (checkinPath ?? null);
-      const summary = formatEventDetailsText({
-        name,
-        eventType,
-        startsAt,
-        endsAt,
-        location,
-        pointsLabel,
-        canonicalUrl,
-        checkinUrl,
-      });
+      const summary = detailsText(props, window.location.origin);
       await navigator.clipboard.writeText(summary);
       setCopied(true);
-      emitToast("Event details copied", "success");
+      emitToast(`${props.kind} details copied`, "success");
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      emitToast("Could not copy event details", "error");
+      setCopied(false);
+      emitToast(`Could not copy ${props.kind.toLowerCase()} details`, "error");
     }
   };
 
