@@ -50,7 +50,7 @@ here rather than restating project rules. Use the same skill and its output
 criteria whether the provider runs the work in the main session or delegates it
 to a native subagent.
 
-Before changing established product behavior, inspect `knowledge/README.md` and search only for task-relevant decisions; follow canonical links and keep the source precedence above. For Cappy Hub capability discovery, slice maintenance, or coverage audits, use `.agents/skills/cappy-knowledge/SKILL.md` alongside the reusable `project-knowledge` workflow. At delivery, consider only genuinely new verified context that belongs in `knowledge/`; add capability entries only for behavior shipped on `main` or historical workflows needed to explain current records. Skip notes when a canonical source already owns it.
+Before changing established product behavior, inspect `knowledge/README.md` and search only for task-relevant decisions; follow canonical links and keep the source precedence above. For Cappy Hub capability discovery, slice maintenance, or coverage audits, use `.agents/skills/cappy-knowledge/SKILL.md` alongside the reusable `project-knowledge` workflow. Update `knowledge/capabilities.md` and affected slices in the same branch when implemented behavior or capability status changes; skip notes when a canonical source already owns the detail.
 
 - unresolved product or technical decisions → `.agents/skills/grill-me/SKILL.md`
 - planning dependencies and execution batches across existing GitHub Issues → `.agents/skills/issue-flow/SKILL.md`
