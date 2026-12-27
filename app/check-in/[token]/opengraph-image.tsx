@@ -90,7 +90,6 @@ export default async function CheckInOpenGraphImage({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           {iconUri ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={iconUri}
               alt=""
@@ -199,7 +198,6 @@ export default async function CheckInOpenGraphImage({
               padding: "20px",
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={mascotUri}
               alt=""
