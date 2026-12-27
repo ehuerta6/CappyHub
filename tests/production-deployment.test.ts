@@ -125,7 +125,7 @@ describe("deployment configuration", () => {
     }
   });
 
-  it("exposes only valid public build revision metadata on /login", async () => {
+  it("exposes security headers globally and valid public build revision metadata on /login", async () => {
     const swHeaderRule = {
       source: "/sw.js",
       headers: [
@@ -141,7 +141,25 @@ describe("deployment configuration", () => {
     };
 
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", revision);
-    expect(await nextConfig.headers!()).toEqual([
+    const rulesWithRevision = await nextConfig.headers!();
+    const globalRule = rulesWithRevision.find(
+      (rule) => rule.source === "/:path*",
+    );
+    expect(globalRule).toBeDefined();
+    const globalHeaderMap = new Map(
+      globalRule!.headers.map((header) => [header.key, header.value]),
+    );
+    expect(globalHeaderMap.get("X-Frame-Options")).toBe("DENY");
+    expect(globalHeaderMap.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(globalHeaderMap.get("Referrer-Policy")).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(globalHeaderMap.get("Content-Security-Policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(
+      rulesWithRevision.filter((rule) => rule.source !== "/:path*"),
+    ).toEqual([
       swHeaderRule,
       {
         source: "/login",
@@ -150,7 +168,10 @@ describe("deployment configuration", () => {
     ]);
     for (const value of ["", "invalid", "secret\r\nInjected: value"]) {
       vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
-      expect(await nextConfig.headers!()).toEqual([swHeaderRule]);
+      const rules = await nextConfig.headers!();
+      expect(rules.filter((rule) => rule.source !== "/:path*")).toEqual([
+        swHeaderRule,
+      ]);
     }
   });
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { checkRateLimit } from "./rate-limit";
 import { NextResponse } from "next/server";
 import { getCurrentOfficer } from "./current-officer";
 import { createClient } from "./supabase/server";
@@ -39,6 +40,21 @@ export async function requireExportActor(): Promise<ExportAuthResult> {
       ok: false,
       response: exportErrorResponse("Access denied", 403),
     };
+  }
+  const limit = checkRateLimit(`csv:${userData.user.id}`, {
+    max: 10,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    const response = exportErrorResponse(
+      "Too many exports. Try again in a minute.",
+      429,
+    );
+    response.headers.set(
+      "Retry-After",
+      String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))),
+    );
+    return { ok: false, response };
   }
   return { ok: true, actor, supabase };
 }

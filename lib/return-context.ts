@@ -6,6 +6,29 @@ export type NavigationSearchParams = Record<
   string | string[] | undefined
 >;
 
+export function safeNotificationHref(value: unknown): Route {
+  const fallback = "/notifications";
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    /[\\\s\u0000-\u001f\u007f]/.test(value)
+  )
+    return fallback;
+  const path = value.split(/[?#]/, 1)[0];
+  try {
+    const decoded = decodeURIComponent(path);
+    if (
+      decoded.startsWith("//") ||
+      decoded.includes("\\") ||
+      decoded.split("/").some((part) => part === "." || part === "..")
+    )
+      return fallback;
+    return value as Route;
+  } catch {
+    return fallback;
+  }
+}
+
 const listRoutes = {
   "/officers": [
     "q",

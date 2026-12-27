@@ -4,7 +4,13 @@ import {
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
 import { exportErrorResponse, requireExportActor } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { formatLabel } from "@/lib/presentation";
 
@@ -64,7 +70,7 @@ export async function GET(request: NextRequest) {
     }
 
     const [activeOfficers, periodPoints] = await Promise.all([
-      fetchAllPages<OfficerMetaRow>((from, to) => {
+      fetchExportPages<OfficerMetaRow>((from, to) => {
         let query = supabase
           .from("officers")
           .select(
@@ -146,6 +152,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Points leaderboard CSV", error);
     return exportErrorResponse("Could not export Points leaderboard CSV", 500);
   }

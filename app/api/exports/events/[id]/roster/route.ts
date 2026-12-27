@@ -1,7 +1,13 @@
 import type { NextRequest } from "next/server";
 import { canManageAttendance } from "@/lib/authorization";
 import { exportErrorResponse, requireExportActor } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { formatDateTime, formatEventSchedule } from "@/lib/presentation";
 
@@ -56,7 +62,7 @@ export async function GET(
     }
 
     const [rosterRows, timeSlots, assignments] = await Promise.all([
-      fetchAllPages<RosterExportRow>(
+      fetchExportPages<RosterExportRow>(
         (from, to) =>
           supabase
             .from("event_officers")
@@ -72,7 +78,7 @@ export async function GET(
             error: { message: string } | null;
           }>,
       ),
-      fetchAllPages((from, to) =>
+      fetchExportPages((from, to) =>
         supabase
           .from("event_time_slots")
           .select("id,starts_at,ends_at")
@@ -81,7 +87,7 @@ export async function GET(
           .order("id")
           .range(from, to),
       ),
-      fetchAllPages((from, to) =>
+      fetchExportPages((from, to) =>
         supabase
           .from("event_time_slot_officers")
           .select("slot_id,officer_id,checked_in_at,attendance_absent_at")
@@ -162,6 +168,8 @@ export async function GET(
       outputRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Event roster CSV", error);
     return exportErrorResponse("Could not export Event roster CSV", 500);
   }

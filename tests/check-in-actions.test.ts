@@ -6,6 +6,7 @@ import {
   submitMemberCheckIn,
 } from "@/app/check-in/[token]/actions";
 import CheckInConfirmedPage from "@/app/check-in/[token]/confirmed/page";
+import { resetRateLimitsForTests } from "@/lib/rate-limit";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/server", () => ({
@@ -23,6 +24,7 @@ vi.mock("next/navigation", () => ({
 const token = "00000000-0000-4000-8000-000000000001";
 beforeEach(() => {
   rpc.mockReset();
+  resetRateLimitsForTests();
 });
 
 it("redirects direct confirmation visits even with forged officer status", async () => {
@@ -92,6 +94,41 @@ it("confirms a member only after a successful write", async () => {
   await expect(submitMemberCheckIn(form)).resolves.toEqual({ ok: true });
 });
 
+it("rejects oversized or malformed member check-in inputs before calling RPC", async () => {
+  const oversized = new FormData();
+  oversized.set("token", token);
+  oversized.set("full_name", "A".repeat(121));
+  oversized.set("email", "member@example.test");
+  await expect(submitMemberCheckIn(oversized)).resolves.toEqual({ ok: false });
+
+  const badEmail = new FormData();
+  badEmail.set("token", token);
+  badEmail.set("full_name", "Valid Name");
+  badEmail.set("email", "not-an-email");
+  await expect(submitMemberCheckIn(badEmail)).resolves.toEqual({ ok: false });
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("rate-limits repeated member check-in submissions for the same token", async () => {
+  const rateLimitToken = "00000000-0000-4000-8000-000000000099";
+  rpc.mockResolvedValue({ error: null });
+  for (let i = 0; i < 1000; i += 1) {
+    const form = new FormData();
+    form.set("token", rateLimitToken);
+    form.set("full_name", `Student ${i}`);
+    form.set("email", `student${i}@example.test`);
+    await expect(submitMemberCheckIn(form)).resolves.toEqual({ ok: true });
+  }
+  const blockedForm = new FormData();
+  blockedForm.set("token", rateLimitToken);
+  blockedForm.set("full_name", "Student 21");
+  blockedForm.set("email", "student21@example.test");
+  await expect(submitMemberCheckIn(blockedForm)).resolves.toEqual({
+    ok: false,
+    rateLimited: true,
+  });
+});
+
 it("distinguishes a stale QR page from a capacity failure", async () => {
   const form = new FormData();
   form.set("token", token);
@@ -102,4 +139,21 @@ it("distinguishes a stale QR page from a capacity failure", async () => {
       closed: true,
     });
   }
+});
+
+it("explains stale Member forms and database throttling", async () => {
+  const form = new FormData();
+  form.set("token", token);
+  form.set("full_name", "Member");
+  form.set("email", "member@example.test");
+  rpc
+    .mockResolvedValueOnce({ error: { message: "Member check-in is closed" } })
+    .mockResolvedValueOnce({
+      error: { message: "Member check-in rate limit exceeded" },
+    });
+  expect(await submitMemberCheckIn(form)).toEqual({ ok: false, closed: true });
+  expect(await submitMemberCheckIn(form)).toEqual({
+    ok: false,
+    rateLimited: true,
+  });
 });

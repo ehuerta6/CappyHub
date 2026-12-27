@@ -4,6 +4,7 @@ import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   listReturnUrl,
   safeReturnTo,
+  safeNotificationHref,
   withReturnTo,
 } from "@/lib/return-context";
 import { listPageUrl } from "@/lib/list-url";
@@ -173,4 +174,24 @@ it("labels a Point History return clearly without exposing the query string", ()
   expect(html).toContain('href="/points?q=meeting&amp;page=3"');
   expect(html).toContain("Back to points</a>");
   expect(html).toContain("focus-visible:outline");
+});
+
+it.each([
+  "https://external.test",
+  "//external.test",
+  "/\\external.test",
+  "/%2Fexternal.test",
+  "/a/..//external.test",
+  "/%2e%2e//external.test",
+  "/\n/host",
+  "javascript:alert(1)",
+  "/%ZZ",
+  null,
+])("falls back for unsafe notification URL %s", (url) => {
+  expect(safeNotificationHref(url)).toBe("/notifications");
+});
+
+it("preserves notification details and query context", () => {
+  const href = "/events/21?period=none#attendance";
+  expect(safeNotificationHref(href)).toBe(href);
 });

@@ -9,7 +9,13 @@ import {
   requireExportActor,
   searchParamsToRecord,
 } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { literalSearchPattern } from "@/lib/list-search";
 import { formatDateTime, formatLabel } from "@/lib/presentation";
@@ -58,7 +64,7 @@ export async function GET(request: NextRequest) {
     } = filters;
     const status = resolvePointHistoryStatus(filters.status, admin);
 
-    const rows = await fetchAllPages<Tables<"point_history">>((from, to) => {
+    const rows = await fetchExportPages<Tables<"point_history">>((from, to) => {
       let query = supabase.from("point_history").select("*");
       if (status === "active") query = query.is("removed_at", null);
       if (status === "removed") query = query.not("removed_at", "is", null);
@@ -110,6 +116,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Point History CSV", error);
     return exportErrorResponse("Could not export Point History CSV", 500);
   }

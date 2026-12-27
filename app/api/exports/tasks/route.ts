@@ -9,7 +9,13 @@ import {
   requireExportActor,
   searchParamsToRecord,
 } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { formatLabel, formatTaskDueTime } from "@/lib/presentation";
 import { buildTaskListQuery, type TaskListSort } from "@/lib/task-list-query";
@@ -73,7 +79,7 @@ export async function GET(request: NextRequest) {
         ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
         : undefined;
 
-    const rows = await fetchAllPages<TaskExportRow>(
+    const rows = await fetchExportPages<TaskExportRow>(
       (from, to) =>
         buildTaskListQuery(supabase, {
           view,
@@ -136,6 +142,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Tasks CSV", error);
     return exportErrorResponse("Could not export Tasks CSV", 500);
   }

@@ -38,3 +38,13 @@ export function eventSignupOpen(
     (status === "upcoming" || status === "happening")
   );
 }
+
+export function memberCheckInOpen(
+  event: Pick<Tables<"events">, "starts_at" | "ends_at">,
+  now = Date.now(),
+) {
+  return (
+    now >= Date.parse(event.starts_at) - 30 * 60_000 &&
+    now < Date.parse(event.ends_at)
+  );
+}

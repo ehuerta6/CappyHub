@@ -24,13 +24,89 @@ function localSupabaseLanHostname() {
   }
 }
 
+function configuredSupabaseConnectOrigins(): string[] {
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) return [];
+
+  try {
+    const parsed = new URL(configuredUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return [];
+    const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
+    return [parsed.origin, `${wsProtocol}//${parsed.host}`];
+  } catch {
+    return [];
+  }
+}
+
+export function buildContentSecurityPolicy(): string {
+  const isDev = process.env.NODE_ENV === "development";
+  const connectSources = ["'self'", ...configuredSupabaseConnectOrigins()];
+
+  const directives = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "style-src 'self' 'unsafe-inline'",
+    isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+      : "script-src 'self' 'unsafe-inline'",
+    `connect-src ${connectSources.join(" ")}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    ...(process.env.NODE_ENV === "production"
+      ? ["upgrade-insecure-requests"]
+      : []),
+  ];
+
+  return directives.join("; ");
+}
+
 const nextConfig: NextConfig = {
   typedRoutes: true,
   allowedDevOrigins: [localSupabaseLanHostname()].filter(
     (hostname): hostname is string => Boolean(hostname),
   ),
   async headers() {
+    const securityHeaders = [
+      {
+        key: "Content-Security-Policy",
+        value: buildContentSecurityPolicy(),
+      },
+      {
+        key: "X-Frame-Options",
+        value: "DENY",
+      },
+      {
+        key: "X-Content-Type-Options",
+        value: "nosniff",
+      },
+      {
+        key: "Referrer-Policy",
+        value: "strict-origin-when-cross-origin",
+      },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+      },
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              key: "Strict-Transport-Security",
+              value: "max-age=63072000; includeSubDomains",
+            },
+          ]
+        : []),
+    ];
+
     const rules = [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
       {
         source: "/sw.js",
         headers: [

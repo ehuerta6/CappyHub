@@ -1,6 +1,12 @@
 import type { NextRequest } from "next/server";
 import { exportErrorResponse, requireExportActor } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { formatDateTime } from "@/lib/presentation";
 
@@ -15,12 +21,14 @@ export async function GET(
     return exportErrorResponse("Event not found", 404);
   let data;
   try {
-    data = await fetchAllPages((from, to) =>
+    data = await fetchExportPages((from, to) =>
       auth.supabase
         .rpc("get_event_members", { p_event_id: Number(id) })
         .range(from, to),
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     return exportErrorResponse("Could not export Event attendance", 403);
   }
   const rows = data.map((member) => [

@@ -1,6 +1,12 @@
 import { isAdmin } from "@/lib/authorization";
 import { exportErrorResponse, requireExportActor } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import {
   CAPPY_PHRASE_GROUP_LABELS,
@@ -24,7 +30,7 @@ export async function GET() {
   }
 
   try {
-    const rows = await fetchAllPages<CappyPhraseExportRow>((from, to) =>
+    const rows = await fetchExportPages<CappyPhraseExportRow>((from, to) =>
       supabase
         .from("cappy_phrases")
         .select("id,phrase_group,text")
@@ -49,6 +55,8 @@ export async function GET() {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Cappy Phrases CSV", error);
     return exportErrorResponse("Could not export Cappy Phrases CSV", 500);
   }

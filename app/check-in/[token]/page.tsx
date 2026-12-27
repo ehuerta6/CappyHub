@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { eventStatus } from "@/lib/event-status";
+import { memberCheckInOpen, eventStatus } from "@/lib/event-status";
 import { formatCalendarDate, formatEventSchedule } from "@/lib/presentation";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
@@ -97,6 +97,7 @@ export default async function CheckInPage({
     };
   }
 
+  const memberOpen = memberCheckInOpen(data);
   const eventDateLabel = formatCalendarDate(data.event_date);
   const eventScheduleLabel = formatEventSchedule(data.starts_at, data.ends_at);
 
@@ -167,8 +168,13 @@ export default async function CheckInPage({
                 eventSchedule={eventScheduleLabel}
                 {...officerFlow}
               />
-            ) : (
+            ) : memberOpen ? (
               <MemberCheckInForm token={token} />
+            ) : (
+              <p role="status">
+                Member check-in opens 30 minutes before the Event and closes
+                when it ends. Refresh this page during that window.
+              </p>
             )}
           </div>
         </div>

@@ -5,7 +5,13 @@ import {
   requireExportActor,
   searchParamsToRecord,
 } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { searchOrFilter } from "@/lib/list-search";
 import { formatLabel } from "@/lib/presentation";
@@ -53,7 +59,7 @@ export async function GET(request: NextRequest) {
       "id,name,utep_email,classification,positions(name),filter_branch:officer_branches(branch_id),scope_branch:officer_branches(branch_id)";
 
     const [rows, warningsResult] = await Promise.all([
-      fetchAllPages<OfficerExportRow>((from, to) => {
+      fetchExportPages<OfficerExportRow>((from, to) => {
         let query = supabase.from("officers").select(officerSelection);
         if (search)
           query = query.or(
@@ -76,7 +82,7 @@ export async function GET(request: NextRequest) {
         }>;
       }),
       warningFilter === "review"
-        ? fetchAllPages<{ officer_id: number }>((from, to) =>
+        ? fetchExportPages<{ officer_id: number }>((from, to) =>
             supabase
               .from("officer_warnings")
               .select("officer_id")
@@ -118,6 +124,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Officers CSV", error);
     return exportErrorResponse("Could not export Officers CSV", 500);
   }

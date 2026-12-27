@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidateNotificationPaths } from "@/lib/revalidation";
-import type { Route } from "next";
+import { safeNotificationHref } from "@/lib/return-context";
 import { getAuthorizationContext } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,7 +25,7 @@ export async function openNotification(formData: FormData) {
   });
   if (readError) throw new Error("Could not mark the notification as read");
   revalidateNotificationPaths();
-  redirect(notification.href as Route);
+  redirect(safeNotificationHref(notification.href));
 }
 
 export async function reviewNotificationsForCurrentPage(
