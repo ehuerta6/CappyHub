@@ -102,10 +102,29 @@ const nextConfig: NextConfig = {
         : []),
     ];
 
+    const staticAssetCacheHeaders = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=86400, stale-while-revalidate=604800",
+      },
+    ];
+
     const rules = [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/mascot/:path*",
+        headers: staticAssetCacheHeaders,
+      },
+      {
+        source: "/avatars/:path*",
+        headers: staticAssetCacheHeaders,
+      },
+      {
+        source: "/icons/:path*",
+        headers: staticAssetCacheHeaders,
       },
       {
         source: "/sw.js",

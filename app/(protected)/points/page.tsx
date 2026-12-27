@@ -63,13 +63,12 @@ export default async function PointsPage({
   const status = resolvePointHistoryStatus(filters.status, admin);
 
   const supabase = await createClient();
-  const buildPointHistoryQuery = (
-    includeFilters: boolean,
-    countOnly = false,
-  ) => {
+  const buildPointHistoryQuery = (includeFilters: boolean) => {
     let history = supabase
       .from("point_history")
-      .select("*", countOnly ? { count: "exact", head: true } : undefined);
+      .select(
+        "activity_date,award_type,created_by,created_by_name,event_id,event_name,id,officer_id,officer_name,participation_attendance_withdrawn,participation_schedule_suspended,participation_superseded_at,points,premature_confirmation_available,reason,removed_at,removed_by_name,task_id,task_title",
+      );
     if ((!admin || includeFilters) && status === "active")
       history = history.is("removed_at", null);
     if (selectedPeriod)
@@ -261,9 +260,6 @@ export default async function PointsPage({
   }
 
   async function loadHistoryData() {
-    const visibleHistoryCount = await buildPointHistoryQuery(false, true);
-    if (visibleHistoryCount.error) throw new Error("Failed to load points");
-
     const transactions = await buildPointHistoryQuery(true)
       .order("activity_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -275,14 +271,17 @@ export default async function PointsPage({
     const truncated = rawRows.length > HISTORY_ROW_LIMIT;
     const rows = truncated ? rawRows.slice(0, HISTORY_ROW_LIMIT) : rawRows;
 
-    const emptyMessage =
-      (visibleHistoryCount.count ?? 0) > 0
-        ? "No point transactions match these filters."
-        : status === "active"
-          ? "No active point transactions yet."
-          : status === "removed"
-            ? "No removed point transactions."
-            : "No point transactions yet.";
+    const baseline = rows.length
+      ? null
+      : await buildPointHistoryQuery(false).limit(1);
+    if (baseline?.error) throw new Error("Failed to load points");
+    const emptyMessage = baseline?.data?.length
+      ? "No point transactions match these filters."
+      : status === "active"
+        ? "No active point transactions yet."
+        : status === "removed"
+          ? "No removed point transactions."
+          : "No point transactions yet.";
 
     return {
       rows,

@@ -279,11 +279,12 @@ export default async function DashboardPage({
   let upcomingEventsQuery = supabase
     .from("events")
     .select(
-      "*,event_types(name,color),event_time_slots(id),active_signup:event_officers!left(officer_id,removed_at)",
+      "id,name,starts_at,ends_at,max_volunteers,participation_points_per_hour_at_end,participation_rate_version,event_types(name,color),event_time_slots(id),active_signup:event_officers!left(officer_id,removed_at),signups:event_officers(count)",
     )
     .eq("active_signup.officer_id", officer.id)
     .is("active_signup.removed_at", null)
     .is("active_signup", null)
+    .is("signups.removed_at", null)
     .neq("status", "cancelled")
     .is("deleted_at", null)
     .gt("starts_at", new Date().toISOString());
@@ -317,7 +318,7 @@ export default async function DashboardPage({
     supabase
       .from("point_transactions")
       .select(
-        "*,officers!point_transactions_officer_id_fkey(id,name),events(id,name,event_date,deleted_at),tasks(id,title,due_date,removed_at)",
+        "id,points,reason,created_at,officers!point_transactions_officer_id_fkey(id,name),events(id,name,event_date,deleted_at),tasks(id,title,due_date,removed_at)",
       )
       .is("removed_at", null)
       .order("created_at", { ascending: false })
@@ -366,15 +367,6 @@ export default async function DashboardPage({
     : null;
   const myRank = myRankingIndex >= 0 ? myRankingIndex + 1 : null;
   const discoveryEvents = events.data ?? [];
-  const countsResult = discoveryEvents.length
-    ? await supabase.rpc("event_signup_counts").in(
-        "event_id",
-        discoveryEvents.map((event) => event.id),
-      )
-    : { data: [], error: null };
-  const signupCounts = new Map(
-    (countsResult.data ?? []).map((row) => [row.event_id, row]),
-  );
 
   return (
     <div className={styles.dashboard} data-page-width="wide">
@@ -732,9 +724,7 @@ export default async function DashboardPage({
           ) : (
             <ul className={styles.eventList}>
               {discoveryEvents.map((event) => {
-                const confirmedCount = signupCounts.get(
-                  event.id,
-                )?.confirmed_count;
+                const confirmedCount = event.signups[0]?.count;
                 const isFull =
                   event.max_volunteers != null &&
                   confirmedCount != null &&
@@ -788,7 +778,7 @@ export default async function DashboardPage({
                           })()
                         )}
                         {" · "}
-                        {countsResult.error || confirmedCount == null
+                        {confirmedCount == null
                           ? "Signups unavailable"
                           : eventSignupCountLabel({
                               max_volunteers: event.max_volunteers,

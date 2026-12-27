@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Route } from "next";
 import { ArrowUpRight, CheckCircle2, Clock, Info } from "lucide-react";
 import {
@@ -313,12 +313,12 @@ export default function OfficerActivityTable({
                             name={row.name}
                             size="xs"
                           />
-                          <Link
+                          <IntentLink
                             href={row.profileHref as Route}
                             className="font-semibold text-foreground hover:text-brand hover:underline underline-offset-3"
                           >
                             {row.name}
-                          </Link>
+                          </IntentLink>
                           <span className="text-xs text-muted">
                             {row.positionName}
                           </span>
@@ -405,14 +405,14 @@ export default function OfficerActivityTable({
                     </td>
 
                     <td className="text-right">
-                      <Link
+                      <IntentLink
                         href={row.profileHref as Route}
                         className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline underline-offset-3"
                         aria-label={`View ${row.name}'s profile`}
                       >
                         View
                         <ArrowUpRight size={12} aria-hidden="true" />
-                      </Link>
+                      </IntentLink>
                     </td>
                   </tr>
                 );

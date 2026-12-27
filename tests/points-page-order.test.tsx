@@ -310,7 +310,7 @@ it("shows History when explicitly selected", async () => {
   expect(queriedTables).not.toContain("officers");
   expect(
     queriedTables.filter((table) => table === "point_history"),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   expect(queriedTables).not.toContain("officer_point_totals");
   expect(queriedTables).not.toContain("application_config");
 });

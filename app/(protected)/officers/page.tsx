@@ -6,6 +6,7 @@ import {
 } from "@/lib/authorization";
 import { withReturnTo } from "@/lib/return-context";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Route } from "next";
 import { ArrowUpRight, GraduationCap, Mail, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -34,13 +35,10 @@ import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
-import { fetchAllPages } from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import {
-  computeOfficerActivityMap,
   emptyOfficerActivitySummary,
-  type ActivityEventSignupInput,
-  type ActivityTaskAssignmentInput,
+  type OfficerActivitySummary,
 } from "@/lib/officer-activity";
 
 type OfficerListSearchParams = Record<string, string | string[] | undefined>;
@@ -50,8 +48,8 @@ export default async function OfficersPage({
 }: {
   searchParams: Promise<OfficerListSearchParams>;
 }) {
-  const [actor, params, periodData, supabase] = await Promise.all([
-    getAuthorizationContext(),
+  const actor = await getAuthorizationContext();
+  const [params, periodData, supabase] = await Promise.all([
     searchParams,
     getAcademicPeriodData(),
     createClient(),
@@ -74,7 +72,7 @@ export default async function OfficersPage({
   const selectedPeriod = periodSelection.period;
 
   const officerSelection =
-    "*,positions(name),officer_branches(branch_id,branches(name,color)),filter_branch:officer_branches(branch_id),scope_branch:officer_branches(branch_id)";
+    "id,name,utep_email,personal_email,classification,status,application_role,positions(name),officer_branches(branch_id,branches(name,color)),filter_branch:officer_branches(branch_id),scope_branch:officer_branches(branch_id)";
 
   const filterSearch = new URLSearchParams();
   if (params.period !== undefined)
@@ -89,9 +87,7 @@ export default async function OfficersPage({
   if (effectiveWarningFilter)
     filterSearch.set("warnings", effectiveWarningFilter);
 
-  let officersQuery = supabase
-    .from("officers")
-    .select(officerSelection, { count: "exact" });
+  let officersQuery = supabase.from("officers").select(officerSelection);
   if (search)
     officersQuery = officersQuery.or(
       searchOrFilter(search, ["name", "utep_email", "personal_email"]),
@@ -151,52 +147,31 @@ export default async function OfficersPage({
   const directoryHref = listPageUrl("/officers", filterSearch, 1);
 
   const officerIds = officers.map((officer) => officer.id);
-  const activityByOfficerId = await (async () => {
-    if (view !== "activity" || officerIds.length === 0) return null;
-    const { today } = currentDenverWeek(new Date());
-    const [taskAssignments, eventSignups] = await Promise.all([
-      fetchAllPages<ActivityTaskAssignmentInput>((from, to) => {
-        let query = supabase
-          .from("task_officer_assignments")
-          .select(
-            "officer_id,completed_at,completion_approval_pending,removed_at,tasks!inner(due_date,removed_at,no_longer_needed_at)",
-          )
-          .in("officer_id", officerIds)
-          .is("removed_at", null)
-          .is("tasks.removed_at", null)
-          .is("tasks.no_longer_needed_at", null);
-        if (selectedPeriod) {
-          query = query
-            .gte("tasks.due_date", selectedPeriod.starts_on)
-            .lte("tasks.due_date", selectedPeriod.ends_on);
-        }
-        return query.order("officer_id").order("task_id").range(from, to);
-      }),
-      fetchAllPages<ActivityEventSignupInput>((from, to) => {
-        let query = supabase
-          .from("event_officers")
-          .select(
-            "officer_id,event_id,participation_type,removed_at,events!inner(id,event_date,deleted_at,status)",
-          )
-          .in("officer_id", officerIds)
-          .is("removed_at", null)
-          .is("events.deleted_at", null)
-          .neq("events.status", "cancelled");
-        if (selectedPeriod) {
-          query = query
-            .gte("events.event_date", selectedPeriod.starts_on)
-            .lte("events.event_date", selectedPeriod.ends_on);
-        }
-        return query.order("officer_id").order("event_id").range(from, to);
-      }),
-    ]);
-    return computeOfficerActivityMap(
-      officerIds,
-      taskAssignments,
-      eventSignups,
-      today,
-    );
-  })();
+  const activityByOfficerId = new Map<number, OfficerActivitySummary>();
+  if (view === "activity" && officerIds.length) {
+    const { data, error } = await supabase.rpc("officer_activity_counts", {
+      p_officer_ids: officerIds,
+      p_today: currentDenverWeek(new Date()).today,
+      p_start: selectedPeriod?.starts_on,
+      p_end: selectedPeriod?.ends_on,
+    });
+    if (error || !data || data.length !== officerIds.length)
+      throw new Error("Failed to load Officer activity");
+    for (const row of data) {
+      activityByOfficerId.set(row.officer_id, {
+        dueTasksCount: row.due,
+        completedDueTasksCount: row.completed,
+        pendingApprovalTasksCount: row.pending,
+        upcomingTasksCount: row.upcoming,
+        taskCompletionPercent: row.due
+          ? Math.round((row.completed / row.due) * 100)
+          : null,
+        volunteerEventsCount: row.volunteer,
+        attendEventsCount: row.attendee,
+        totalRecordedEventsCount: row.volunteer + row.attendee,
+      });
+    }
+  }
 
   const hasFilters = Boolean(
     search ||
@@ -481,7 +456,7 @@ export default async function OfficersPage({
                 ),
                 profileHref: withReturnTo(`/officers/${officer.id}`, returnTo),
                 activity:
-                  activityByOfficerId?.get(officer.id) ??
+                  activityByOfficerId.get(officer.id) ??
                   emptyOfficerActivitySummary(),
               }))}
             />
@@ -503,7 +478,7 @@ export default async function OfficersPage({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-start justify-between gap-2">
-                            <Link
+                            <IntentLink
                               href={withReturnTo(
                                 `/officers/${officer.id}`,
                                 returnTo,
@@ -512,7 +487,7 @@ export default async function OfficersPage({
                               title={officer.name}
                             >
                               {officer.name}
-                            </Link>
+                            </IntentLink>
                             <div className="flex shrink-0 items-center gap-1.5">
                               {admin &&
                                 officer.application_role === "admin" && (
@@ -616,16 +591,16 @@ export default async function OfficersPage({
                     </div>
 
                     <div className="mt-auto flex items-center justify-between gap-3 border-t border-border bg-surface-muted/50 px-4 py-2.5">
-                      <Link
+                      <IntentLink
                         href={withReturnTo(`/officers/${officer.id}`, returnTo)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline hover:underline-offset-3"
                         aria-label={`View ${officer.name}'s profile`}
                       >
                         View profile
                         <ArrowUpRight aria-hidden="true" size={13} />
-                      </Link>
+                      </IntentLink>
                       {canManage && (
-                        <Link
+                        <IntentLink
                           href={withReturnTo(
                             `/officers/${officer.id}/edit`,
                             returnTo,
@@ -635,7 +610,7 @@ export default async function OfficersPage({
                         >
                           <Pencil aria-hidden="true" size={12} />
                           Edit
-                        </Link>
+                        </IntentLink>
                       )}
                     </div>
                   </li>

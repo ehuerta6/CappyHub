@@ -46,6 +46,7 @@ import {
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
 import Link from "next/link";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { Tables } from "@/lib/database.types";
 import type { Route } from "next";
 
@@ -189,8 +190,8 @@ export default async function TasksPage({
       effectiveScope === "mine" && !isPersonalBoard
         ? "id,assigned_to_me:task_officer_assignments!inner(officer_id,removed_at)"
         : "id",
-      { count: "exact", head: true },
-    );
+    )
+    .limit(1);
   if (effectiveScope === "mine" && !isPersonalBoard)
     taskCountQuery = taskCountQuery
       .eq("assigned_to_me.officer_id", actor.id)
@@ -240,7 +241,6 @@ export default async function TasksPage({
   const [
     initialTasksResult,
     initialAvailableBoardResult,
-    taskCountResult,
     overdueCountResult,
     needsApprovalCountResult,
     branchesResult,
@@ -248,7 +248,6 @@ export default async function TasksPage({
   ] = await Promise.all([
     tasksQuery,
     availableBoardQuery,
-    taskCountQuery,
     overdueCountQuery,
     needsApprovalCountQuery,
     supabase.from("branches").select("id,name,color").order("name"),
@@ -285,7 +284,6 @@ export default async function TasksPage({
   if (
     tasksResult.error ||
     availableBoardResult.error ||
-    taskCountResult.error ||
     branchesResult.error ||
     officersResult.error
   )
@@ -337,9 +335,8 @@ export default async function TasksPage({
   const isNonDefaultScope = isBoardLayout
     ? effectiveScope !== "mine"
     : effectiveScope !== "all";
-  const filteredToNothing =
+  const checkBaseline =
     visibleTaskCount === 0 &&
-    (taskCountResult.count ?? 0) > 0 &&
     Boolean(
       search ||
       status ||
@@ -347,6 +344,9 @@ export default async function TasksPage({
       assigneeId !== undefined ||
       isNonDefaultScope,
     );
+  const baseline = checkBaseline ? await taskCountQuery : null;
+  if (baseline?.error) throw new Error("Failed to load tasks");
+  const filteredToNothing = Boolean(baseline?.data?.length);
   const hasFilters = Boolean(
     search ||
     status ||
@@ -486,12 +486,12 @@ export default async function TasksPage({
               return (
                 <tr key={task.id} id={`task-${task.id}`}>
                   <td className="min-w-0">
-                    <Link
+                    <IntentLink
                       href={withReturnTo(`/tasks/${task.id}`, returnTo)}
                       className="block break-words"
                     >
                       {task.title}
-                    </Link>
+                    </IntentLink>
                   </td>
                   <td className="whitespace-nowrap">
                     <span className="inline-flex flex-wrap items-center gap-1.5">

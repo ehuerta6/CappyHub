@@ -1,7 +1,6 @@
 "use client";
 
-import { startTransition, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   formatDateTime,
   formatNotificationDestination,
@@ -84,7 +83,6 @@ export default function NotificationList({
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const [allReadRevision, setAllReadRevision] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const router = useRouter();
 
   const readById =
     readOverrideState.revision === inboxRevision ? readOverrideState.byId : {};
@@ -128,7 +126,6 @@ export default function NotificationList({
         return;
       }
       emitToast("All notifications marked as read");
-      startTransition(() => router.refresh());
     } catch {
       setReadOverrideState({
         revision: inboxRevision,
@@ -161,7 +158,6 @@ export default function NotificationList({
         return;
       }
       emitToast(isRead ? "Marked as read" : "Marked as unread");
-      startTransition(() => router.refresh());
     } catch {
       setReadOverrideState({
         revision: inboxRevision,

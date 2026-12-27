@@ -335,7 +335,32 @@ beforeEach(() => {
             ([method, column]) =>
               method === "eq" && column === "assigned_to_me.officer_id",
           );
-        const data = rows[table] ?? [];
+        if (
+          ["tasks", "events", "point_history"].includes(table) &&
+          record.calls.some(([op, n]) => op === "limit" && n === 1) &&
+          !record.calls.some(([op]) => op === "order")
+        ) {
+          return Promise.resolve({
+            data: visibleCount ? [{ id: 1 }] : [],
+            error: null,
+          }).then(resolve);
+        }
+        const data = (rows[table] ?? []).map((row) => {
+          if (table !== "events") return row;
+          const event = row as {
+            event_officers?: {
+              officer_id: number;
+              removed_at?: string | null;
+            }[];
+          };
+          const active =
+            event.event_officers?.filter((s) => !s.removed_at) ?? [];
+          return {
+            ...event,
+            signups: [{ count: active.length }],
+            my_signup: active.filter((s) => s.officer_id === actor.id),
+          };
+        });
         const range = record.calls.find(([method]) => method === "range");
         const taskRows =
           table === "tasks" ? taskRowsForQuery(record, data) : [];
@@ -678,6 +703,7 @@ it("combines search, type, and Branch filters on the flat Events table", async (
   expect(html).toContain('aria-label="Events table"');
   expect(html).toContain("Workshop");
   expect(html).toContain("1 event");
+  expect(forTable("events")).toHaveLength(1);
 });
 
 it("shows chronological Events in a single accessible table without repeated row headings", async () => {
@@ -1656,17 +1682,15 @@ it("applies the same period and Current bounds to Task list and total queries", 
   });
 
   try {
-    await render(TasksPage, { period: "-1" });
+    await render(TasksPage, { period: "-1", q: "missing" });
     const taskListQuery = forTable("tasks").find(({ calls }) =>
       calls.some(([method]) => method === "order"),
     )!;
-    const taskCountQuery = forTable("tasks").find(({ calls }) =>
-      calls.some(
-        ([method, , options]) =>
-          method === "select" && (options as { head?: boolean }).head,
-      ),
+    const taskCountQuery = forTable("tasks").find(
+      ({ calls }) =>
+        calls.some(([op, n]) => op === "limit" && n === 1) &&
+        !calls.some(([op]) => op === "order"),
     )!;
-
     for (const query of [taskListQuery, taskCountQuery]) {
       has(query, "gte", "due_date", "2026-08-16");
       has(query, "lte", "due_date", "2026-12-20");

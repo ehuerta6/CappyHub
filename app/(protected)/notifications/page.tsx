@@ -9,23 +9,23 @@ import styles from "./notifications.module.css";
 export default async function NotificationsPage() {
   await getAuthorizationContext();
   const supabase = await createClient();
-  const [notifications, count, unreadCount] = await Promise.all([
+  const [notifications, unreadCount] = await Promise.all([
     supabase
       .from("notifications")
       .select(
         "id,title,message,kind,entity_type,entity_id,href,priority,created_at,read_at",
+        { count: "exact" },
       )
       .order("created_at", { ascending: false })
       .order("id", { ascending: false }),
-    supabase.from("notifications").select("id", { count: "exact", head: true }),
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .is("read_at", null),
   ]);
-  if (notifications.error || count.error || unreadCount.error)
+  if (notifications.error || unreadCount.error)
     throw new Error("Could not load notifications");
-  const total = count.count ?? 0;
+  const total = notifications.count ?? 0;
   const enrichedNotifications = await enrichOfficerNotifications(
     supabase,
     notifications.data ?? [],

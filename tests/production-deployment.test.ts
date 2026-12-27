@@ -125,7 +125,21 @@ describe("deployment configuration", () => {
     }
   });
 
-  it("exposes security headers globally and valid public build revision metadata on /login", async () => {
+  it("exposes security headers globally, static asset caching, and valid public build revision metadata on /login", async () => {
+    const staticAssetHeaderRules = [
+      "/mascot/:path*",
+      "/avatars/:path*",
+      "/icons/:path*",
+    ].map((source) => ({
+      source,
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "public, max-age=86400, stale-while-revalidate=604800",
+        },
+      ],
+    }));
+
     const swHeaderRule = {
       source: "/sw.js",
       headers: [
@@ -160,6 +174,7 @@ describe("deployment configuration", () => {
     expect(
       rulesWithRevision.filter((rule) => rule.source !== "/:path*"),
     ).toEqual([
+      ...staticAssetHeaderRules,
       swHeaderRule,
       {
         source: "/login",
@@ -170,6 +185,7 @@ describe("deployment configuration", () => {
       vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
       const rules = await nextConfig.headers!();
       expect(rules.filter((rule) => rule.source !== "/:path*")).toEqual([
+        ...staticAssetHeaderRules,
         swHeaderRule,
       ]);
     }

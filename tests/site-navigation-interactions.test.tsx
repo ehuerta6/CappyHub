@@ -89,7 +89,7 @@ it("marks all unread notices from the header, including when none are in the pre
   expect(container.textContent).toContain("All caught up");
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(bell.getAttribute("aria-label")).toBe("Notifications");
-  expect(routerRefresh).toHaveBeenCalledOnce();
+  expect(routerRefresh).not.toHaveBeenCalled();
 });
 
 it("keeps the preview open for inside clicks, dismisses it, and restores focus on Escape", () => {

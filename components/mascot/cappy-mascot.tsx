@@ -157,7 +157,7 @@ export function CappyMascot({
       width={width}
       height={height}
       unoptimized
-      priority={priority}
+      preload={priority}
       className={`cappy-pixel-art cappy-sprite-glow shrink-0 ${className}`.trim()}
     />
   );

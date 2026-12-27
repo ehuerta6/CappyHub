@@ -136,7 +136,7 @@ let transactions: {
   } | null;
 }[];
 let dashboardQueries: { table: string; operations: [string, unknown[]][] }[];
-let countedEventIds: number[];
+
 let periodSummaryCalls: number[];
 const from = vi.fn((table: string) => {
   const operations: [string, unknown[]][] = [];
@@ -213,37 +213,50 @@ const from = vi.fn((table: string) => {
           method === "select" &&
           (args[1] as { head?: boolean } | undefined)?.head,
       );
-      const visibleEvents = events.filter((event) =>
-        operations.every(([method, args]) => {
-          if (method === "gte" && args[0] === "event_date")
-            return event.event_date >= String(args[1]);
-          if (method === "lte" && args[0] === "event_date")
-            return event.event_date <= String(args[1]);
-          if (method === "gt" && args[0] === "ends_at")
-            return event.ends_at > String(args[1]);
-          if (method === "lte" && args[0] === "ends_at")
-            return event.ends_at <= String(args[1]);
-          if (method === "eq" && args[0] === "status")
-            return event.status === args[1];
-          if (method === "eq" && args[0] === "active_signup.officer_id")
-            return !event.event_officers.some(
-              (signup) =>
-                signup.officer_id === args[1] && signup.removed_at == null,
-            );
-          if (method === "neq" && args[0] === "status")
-            return event.status !== args[1];
-          if (method === "is" && args[0] === "deleted_at")
-            return event.deleted_at === args[1];
-          if (method === "is" && args[0] === "active_signup.removed_at")
+      const visibleEvents = events
+        .map((event) => ({
+          ...event,
+          signups: [
+            {
+              count: event.event_officers.filter((row) => !row.removed_at)
+                .length,
+            },
+          ],
+          my_signup: event.event_officers.filter(
+            (row) => row.officer_id === actor.id && !row.removed_at,
+          ),
+        }))
+        .filter((event) =>
+          operations.every(([method, args]) => {
+            if (method === "gte" && args[0] === "event_date")
+              return event.event_date >= String(args[1]);
+            if (method === "lte" && args[0] === "event_date")
+              return event.event_date <= String(args[1]);
+            if (method === "gt" && args[0] === "ends_at")
+              return event.ends_at > String(args[1]);
+            if (method === "lte" && args[0] === "ends_at")
+              return event.ends_at <= String(args[1]);
+            if (method === "eq" && args[0] === "status")
+              return event.status === args[1];
+            if (method === "eq" && args[0] === "active_signup.officer_id")
+              return !event.event_officers.some(
+                (signup) =>
+                  signup.officer_id === args[1] && signup.removed_at == null,
+              );
+            if (method === "neq" && args[0] === "status")
+              return event.status !== args[1];
+            if (method === "is" && args[0] === "deleted_at")
+              return event.deleted_at === args[1];
+            if (method === "is" && args[0] === "active_signup.removed_at")
+              return true;
+            if (method === "is" && args[0] === "active_signup")
+              return !event.event_officers.some(
+                (signup) =>
+                  signup.officer_id === actor.id && signup.removed_at == null,
+              );
             return true;
-          if (method === "is" && args[0] === "active_signup")
-            return !event.event_officers.some(
-              (signup) =>
-                signup.officer_id === actor.id && signup.removed_at == null,
-            );
-          return true;
-        }),
-      );
+          }),
+        );
       return Promise.resolve({
         ...result,
         data:
@@ -286,7 +299,7 @@ beforeEach(() => {
   ] as never);
   transactions = [];
   dashboardQueries = [];
-  countedEventIds = [];
+
   periodSummaryCalls = [];
   events = [
     upcoming,
@@ -316,19 +329,7 @@ beforeEach(() => {
           }),
         };
       }
-      const counts = events.map((event) => ({
-        event_id: event.id,
-        confirmed_count: event.event_officers.length,
-      }));
-      return Object.assign(Promise.resolve({ data: counts, error: null }), {
-        in: async (_column: string, ids: number[]) => {
-          countedEventIds = ids;
-          return {
-            data: counts.filter(({ event_id }) => ids.includes(event_id)),
-            error: null,
-          };
-        },
-      });
+      throw new Error(`Unexpected RPC: ${name}`);
     },
   } as never);
 });
@@ -565,6 +566,7 @@ it("preserves all three summary metric values and the existing summary/activity 
     ["eq", ["active_signup.officer_id", actor.id]],
     ["is", ["active_signup.removed_at", null]],
     ["is", ["active_signup", null]],
+    ["is", ["signups.removed_at", null]],
     ["neq", ["status", "cancelled"]],
     ["is", ["deleted_at", null]],
     ["gt", ["starts_at", expect.any(String)]],
@@ -578,7 +580,7 @@ it("preserves all three summary metric values and the existing summary/activity 
     [
       "select",
       [
-        "*,officers!point_transactions_officer_id_fkey(id,name),events(id,name,event_date,deleted_at),tasks(id,title,due_date,removed_at)",
+        "id,points,reason,created_at,officers!point_transactions_officer_id_fkey(id,name),events(id,name,event_date,deleted_at),tasks(id,title,due_date,removed_at)",
       ],
     ],
     ["is", ["removed_at", null]],
@@ -773,7 +775,7 @@ it("shows a bounded upcoming-event preview of Events without an active signup", 
   expect(list).not.toContain("Signed up");
   expect(list).toContain("0 officers");
   expect(list).toContain('href="/events"');
-  expect(countedEventIds).toEqual([2, 3, 4, 5, 6]);
+
   expect(html).toContain('href="/points?view=history"');
   expect(html).not.toContain("<table");
   expect(html).toContain('data-page-width="wide"');

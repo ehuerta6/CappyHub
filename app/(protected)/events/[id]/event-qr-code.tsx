@@ -11,7 +11,6 @@ import {
   Minimize2,
   QrCode,
 } from "lucide-react";
-import QRCode from "qrcode";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { emitToast } from "@/components/ui/toast-region";
@@ -49,6 +48,7 @@ export default function EventQrCode({
 
     try {
       const targetUrl = `${currentOrigin}${checkInPath}`;
+      const { default: QRCode } = await import("qrcode");
       const qr = await QRCode.toDataURL(targetUrl, {
         margin: 2,
         width: 560,
