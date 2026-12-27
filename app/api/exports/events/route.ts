@@ -9,7 +9,13 @@ import {
   requireExportActor,
   searchParamsToRecord,
 } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { eventStatus } from "@/lib/event-status";
 import { searchOrFilter } from "@/lib/list-search";
@@ -75,7 +81,7 @@ export async function GET(request: NextRequest) {
     const eventSelection =
       "id,name,event_date,starts_at,ends_at,location,status,deleted_at,delete_points_suspended,max_volunteers,event_types(name),event_branches(branch_id,branches(name)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),event_officers(officer_id,removed_at),my_signup:event_officers(officer_id,removed_at,participation_type)";
 
-    const rows = await fetchAllPages<EventExportRow>((from, to) => {
+    const rows = await fetchExportPages<EventExportRow>((from, to) => {
       let query = supabase.from("events").select(eventSelection);
       query =
         status === "deleted"
@@ -181,6 +187,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Events CSV", error);
     return exportErrorResponse("Could not export Events CSV", 500);
   }

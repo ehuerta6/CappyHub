@@ -33,15 +33,12 @@ select lives_ok($$update events set name='Renamed attendance test',event_date='2
 
 select set_config('event.attendance_test_token',(select checkin_token::text from events where id=-5021),true);
 set local role anon;
-select lives_ok($$select public.submit_event_member_checkin(current_setting('event.attendance_test_token')::uuid,'  Maria  ','  MARIA@example.test ')$$,
- 'a public member can check in after the Event while its period is writable');
-select lives_ok($$select public.submit_event_member_checkin(current_setting('event.attendance_test_token')::uuid,'Different name','maria@EXAMPLE.test')$$,
- 'case and whitespace variants return generic success');
-select throws_ok($$select public.submit_event_member_checkin(current_setting('event.attendance_test_token')::uuid,'Invalid','test@')$$,
- '23514',null,'malformed Member emails are rejected');
+select throws_ok($$select public.submit_event_member_checkin(current_setting('event.attendance_test_token')::uuid,'Late','late@example.test')$$,
+ 'P0001','Member check-in is closed','public Member check-in closes even in a writable period');
 reset role;
-select is((select count(*) from event_members where event_id=-5021),1::bigint,'normalized Member email counts once');
-select is((select full_name from event_members where event_id=-5021),'Maria','duplicate keeps the original name');
+select is((select count(*) from event_members where event_id=-5021),0::bigint,'closed check-in stores nothing');
+-- Preserve a past Member for the attendance manager tests.
+insert into event_members(event_id,full_name,email) values(-5021,'Maria','MARIA@example.test');
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 set local role authenticated;

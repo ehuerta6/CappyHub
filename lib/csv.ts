@@ -31,6 +31,7 @@ export function buildCsv(
   headers: readonly string[],
   rows: readonly (readonly CsvCellValue[])[],
 ): string {
+  if (rows.length > MAX_EXPORT_ROWS) throw new ExportLimitError();
   const lines = [
     headers.map((header) => escapeCsvCell(header)).join(","),
     ...rows.map((row) => row.map((cell) => escapeCsvCell(cell)).join(",")),
@@ -78,6 +79,21 @@ export function csvResponse(
 }
 
 const DEFAULT_PAGE_SIZE = 1000;
+const MAX_EXPORT_ROWS = 10_000;
+
+export class ExportLimitError extends Error {
+  constructor() {
+    super("Export exceeds 10,000 rows. Reduce the selection and try again.");
+  }
+}
+
+// Non-export pages also use fetchAllPages and must keep their full data.
+export function fetchExportPages<T>(
+  fetchPage: Parameters<typeof fetchAllPages<T>>[0],
+  pageSize = DEFAULT_PAGE_SIZE,
+) {
+  return fetchAllPages(fetchPage, pageSize, MAX_EXPORT_ROWS);
+}
 
 /**
  * Fetches every page of a PostgREST query using inclusive `.range(from, to)`
@@ -93,14 +109,19 @@ export async function fetchAllPages<T>(
     error: { message: string } | null;
   }>,
   pageSize = DEFAULT_PAGE_SIZE,
+  maxRows = Infinity,
 ): Promise<T[]> {
   const rows: T[] = [];
   let offset = 0;
   for (;;) {
-    const { data, error } = await fetchPage(offset, offset + pageSize - 1);
+    const { data, error } = await fetchPage(
+      offset,
+      Math.min(offset + pageSize - 1, maxRows),
+    );
     if (error || data === null) {
       throw new Error(error?.message ?? "Failed to load export rows");
     }
+    if (offset + data.length > maxRows) throw new ExportLimitError();
     rows.push(...data);
     if (data.length < pageSize) break;
     offset += pageSize;

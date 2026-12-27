@@ -9,7 +9,13 @@ import {
   requireExportActor,
   searchParamsToRecord,
 } from "@/lib/csv-export-auth";
-import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
+import {
+  buildCsv,
+  csvFilename,
+  csvResponse,
+  fetchExportPages,
+  ExportLimitError,
+} from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { searchOrFilter } from "@/lib/list-search";
 import {
@@ -77,7 +83,7 @@ export async function GET(request: NextRequest) {
     const periodLabel = selectedPeriod ? selectedPeriod.name : "All periods";
 
     const [officerRows, warningRows] = await Promise.all([
-      fetchAllPages<ActivityOfficerRow>((from, to) => {
+      fetchExportPages<ActivityOfficerRow>((from, to) => {
         let query = supabase
           .from("officers")
           .select(
@@ -107,7 +113,7 @@ export async function GET(request: NextRequest) {
         }>;
       }),
       effectiveWarningFilter === "review"
-        ? fetchAllPages<{ officer_id: number }>((from, to) =>
+        ? fetchExportPages<{ officer_id: number }>((from, to) =>
             supabase
               .from("officer_warnings")
               .select("officer_id")
@@ -142,7 +148,7 @@ export async function GET(request: NextRequest) {
         ? new Map()
         : await (async () => {
             const [taskAssignments, eventSignups] = await Promise.all([
-              fetchAllPages<ActivityTaskAssignmentInput>((from, to) => {
+              fetchExportPages<ActivityTaskAssignmentInput>((from, to) => {
                 let query = supabase
                   .from("task_officer_assignments")
                   .select(
@@ -162,7 +168,7 @@ export async function GET(request: NextRequest) {
                   .order("task_id")
                   .range(from, to);
               }),
-              fetchAllPages<ActivityEventSignupInput>((from, to) => {
+              fetchExportPages<ActivityEventSignupInput>((from, to) => {
                 let query = supabase
                   .from("event_officers")
                   .select(
@@ -232,6 +238,8 @@ export async function GET(request: NextRequest) {
       csvRows.length,
     );
   } catch (error) {
+    if (error instanceof ExportLimitError)
+      return exportErrorResponse(error.message, 422);
     console.error("Failed to export Officer activity CSV", error);
     return exportErrorResponse("Could not export Officer activity CSV", 500);
   }

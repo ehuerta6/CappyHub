@@ -1,3 +1,4 @@
+import { safeNotificationHref } from "@/lib/return-context";
 import "server-only";
 import {
   academicPeriodForDate,
@@ -205,7 +206,7 @@ export function dashboardActionItems(
       kind: entityKey.startsWith("event:") ? "event" : "task",
       title: notification.title,
       detail: notification.message || undefined,
-      href: notification.href,
+      href: safeNotificationHref(notification.href),
       status: "Needs review",
       sortAt: notification.created_at,
     });
@@ -217,7 +218,7 @@ export function dashboardActionItems(
       kind: "warning",
       title: notification.title,
       detail: notification.message || undefined,
-      href: notification.href,
+      href: safeNotificationHref(notification.href),
       status: "Needs review",
       sortAt: notification.created_at,
     });

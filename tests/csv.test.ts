@@ -5,6 +5,7 @@ import {
   csvResponse,
   escapeCsvCell,
   fetchAllPages,
+  fetchExportPages,
 } from "@/lib/csv";
 
 describe("CSV serialization and safety", () => {
@@ -80,4 +81,16 @@ describe("CSV serialization and safety", () => {
       }, 2),
     ).rejects.toThrow("Database timeout");
   });
+});
+
+it("accepts exactly 10,000 rows and checks only one additional row", async () => {
+  const data = Array.from({ length: 10000 }, (_, i) => i);
+  const rows = await fetchExportPages(async (from, to) => {
+    if (from === 10000) expect(to).toBe(from);
+    return { data: data.slice(from, to + 1), error: null };
+  });
+  expect(rows).toHaveLength(10000);
+  expect(() => buildCsv(["Column"], Array(10001).fill(["data"]))).toThrow(
+    "10,000",
+  );
 });

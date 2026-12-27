@@ -29,6 +29,14 @@ export default function MemberCheckInForm({ token }: { token: string }) {
       const result = await submitMemberCheckIn(formData);
       if (result.ok) {
         setConfirmed(true);
+      } else if ("closed" in result) {
+        setError(
+          "Member check-in opens 30 minutes before the Event and closes when it ends.",
+        );
+      } else if ("rateLimited" in result && result.rateLimited) {
+        setError(
+          "Too many check-in attempts for this Event. Please wait one minute and try again.",
+        );
       } else {
         setError("Check-in could not be saved. Please try again.");
       }
@@ -59,6 +67,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
           <input
             id={nameId}
             required
+            maxLength={120}
             name="full_name"
             autoComplete="name"
             placeholder="Your full name"
@@ -74,6 +83,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
           <input
             id={emailId}
             required
+            maxLength={254}
             type="email"
             name="email"
             autoComplete="email"

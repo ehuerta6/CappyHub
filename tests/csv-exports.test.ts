@@ -1,3 +1,4 @@
+import { resetRateLimitsForTests } from "@/lib/rate-limit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -154,6 +155,7 @@ function makeSupabaseMock() {
 }
 
 beforeEach(() => {
+  resetRateLimitsForTests();
   vi.clearAllMocks();
   authUser = { id: "auth-admin" };
   tableHandlers = {};
@@ -753,4 +755,38 @@ describe("Officer Activity CSV export", () => {
       "Casey Nguyen,Officer,,No Tasks due,0,0,0,0,0,0,0,Fall 2026",
     );
   });
+});
+
+it("limits exports across routes per authenticated account until the window resets", async () => {
+  const request = new NextRequest("https://cappy.test/api/exports/officers");
+  const now = vi.spyOn(Date, "now").mockReturnValue(100000);
+  try {
+    for (let i = 0; i < 10; i++)
+      expect((await exportOfficers(request)).status).toBe(200);
+    const blocked = await exportEvents(
+      new NextRequest("https://cappy.test/api/exports/events"),
+    );
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBe("60");
+    authUser = { id: "second" };
+    expect((await exportOfficers(request)).status).toBe(200);
+    authUser = { id: "auth-admin" };
+    now.mockReturnValue(160000);
+    expect((await exportOfficers(request)).status).toBe(200);
+  } finally {
+    now.mockRestore();
+  }
+});
+
+it("returns an explicit error instead of a partial CSV after 10,000 rows", async () => {
+  tableHandlers.officers = ({ range }) => ({
+    data: Array(range![1] - range![0] + 1).fill({}),
+    error: null,
+  });
+  const response = await exportOfficers(
+    new NextRequest("https://cappy.test/api/exports/officers"),
+  );
+  expect(response.status).toBe(422);
+  expect(response.headers.has("Content-Disposition")).toBe(false);
+  expect(await response.text()).toContain("10,000");
 });

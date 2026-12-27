@@ -1,9 +1,26 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 const TOKEN_RE = /^[0-9a-f-]{36}$/i;
+const MEMBER_CHECKIN_LIMIT = { max: 1_000, windowMs: 60_000 };
+const memberCheckInSchema = z.object({
+  token: z.guid(),
+  fullName: z.string().trim().min(1).max(120),
+  email: z.string().trim().max(254).pipe(z.email()),
+});
+
+async function getMemberCheckInClientIp(): Promise<string> {
+  try {
+    return extractClientIp(await headers());
+  } catch {
+    return "unknown";
+  }
+}
 
 export async function confirmAttendance(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -78,15 +95,29 @@ export async function changeOfficerSlots(formData: FormData) {
 }
 
 export async function submitMemberCheckIn(formData: FormData) {
-  const token = String(formData.get("token") ?? "");
-  const fullName = String(formData.get("full_name") ?? "");
-  const email = String(formData.get("email") ?? "");
-  if (!TOKEN_RE.test(token)) return { ok: false };
+  const parsed = memberCheckInSchema.safeParse({
+    token: String(formData.get("token") ?? ""),
+    fullName: String(formData.get("full_name") ?? ""),
+    email: String(formData.get("email") ?? ""),
+  });
+  if (!parsed.success) return { ok: false } as const;
+
+  const clientIp = await getMemberCheckInClientIp();
+  const limit = checkRateLimit(
+    `member-checkin:${clientIp}:${parsed.data.token.toLowerCase()}`,
+    MEMBER_CHECKIN_LIMIT,
+  );
+  if (!limit.allowed) return { ok: false, rateLimited: true } as const;
+
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_event_member_checkin", {
-    p_token: token,
-    p_full_name: fullName,
-    p_email: email,
+    p_token: parsed.data.token,
+    p_full_name: parsed.data.fullName,
+    p_email: parsed.data.email,
   });
-  return { ok: !error };
+  if (error?.message === "Member check-in rate limit exceeded")
+    return { ok: false, rateLimited: true } as const;
+  if (error?.message === "Member check-in is closed")
+    return { ok: false, closed: true } as const;
+  return { ok: !error } as const;
 }
