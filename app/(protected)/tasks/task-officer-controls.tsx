@@ -170,6 +170,7 @@ export function TaskCompletionControl({
   );
   const [requestedCompletion, setRequestedCompletion] = useState(completed);
   const checked = pending ? requestedCompletion : completed;
+  const effectivePendingApproval = pending ? false : pendingApproval;
 
   return (
     <form className="w-auto max-w-none space-y-1">
@@ -178,13 +179,14 @@ export function TaskCompletionControl({
       <input type="hidden" name="officer_id" value={officerId} />
       <fieldset
         disabled={pending}
+        aria-busy={pending}
         aria-label={`Completion for ${officerName}`}
-        className="segmented-control"
+        className={`segmented-control transition-opacity ${pending ? "opacity-85" : ""}`}
       >
         {([false, true] as const).map((value) => {
-          const isSelected = !pendingApproval && checked === value;
+          const isSelected = !effectivePendingApproval && checked === value;
           const tone =
-            pendingApproval && value
+            effectivePendingApproval && value
               ? "pending"
               : value
                 ? "success"
@@ -216,15 +218,15 @@ export function TaskCompletionControl({
           );
         })}
       </fieldset>
-      {pendingApproval && (
+      {effectivePendingApproval && (
         <p className="text-sm text-muted">
           Reported completion awaiting review. Choose a state to decide it.
         </p>
       )}
       {pending && (
-        <p role="status" className="text-sm text-muted">
+        <span role="status" className="sr-only">
           Saving…
-        </p>
+        </span>
       )}
       {!pending && <ActionFeedback state={state} />}
     </form>

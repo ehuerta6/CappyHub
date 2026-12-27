@@ -1,4 +1,12 @@
 import {
+  CalendarDays,
+  FileText,
+  MapPin,
+  Tag,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import {
   safeReturnTo,
   listReturnUrl,
   withReturnTo,
@@ -8,6 +16,7 @@ import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   CopyCanonicalLinkButton,
   CopyEmailsButton,
+  CopyDetailsButton,
 } from "@/components/ui/copy-button";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
@@ -498,6 +507,29 @@ export default async function EventDetailPage({
                 />
               )}
             <CopyCanonicalLinkButton path={`/events/${eventIdParam}`} />
+            <CopyDetailsButton
+              kind="Event"
+              name={event.name}
+              eventType={event.event_types.name}
+              startsAt={event.starts_at}
+              endsAt={event.ends_at}
+              location={event.location}
+              pointsLabel={
+                durationHours > 0 && timeSlots.length === 0
+                  ? `+${estimatedVolunteerPoints} pts Volunteer · +${estimatedAttendeePoints} pts Attend`
+                  : timeSlots.length > 0
+                    ? "Per time slot"
+                    : null
+              }
+              path={`/events/${eventIdParam}`}
+              checkinPath={
+                event.checkin_token &&
+                !event.deleted_at &&
+                event.status !== "cancelled"
+                  ? `/check-in/${event.checkin_token}`
+                  : null
+              }
+            />
             {!isHistorical &&
               !event.deleted_at &&
               (canSeeAllBranches(actor) ||
@@ -556,6 +588,7 @@ export default async function EventDetailPage({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryStatCard
           label="Schedule"
+          icon={<CalendarDays size={13} aria-hidden="true" />}
           meta={
             <>
               {formatEventSchedule(event.starts_at, event.ends_at)}
@@ -569,6 +602,7 @@ export default async function EventDetailPage({
         </SummaryStatCard>
         <SummaryStatCard
           label="Location"
+          icon={<MapPin size={13} aria-hidden="true" />}
           meta={
             seriesData
               ? recurrenceSummary(seriesData.recurrence_rule)
@@ -579,7 +613,10 @@ export default async function EventDetailPage({
             {event.location || "Not set"}
           </p>
         </SummaryStatCard>
-        <SummaryStatCard label="Status & type">
+        <SummaryStatCard
+          label="Status & type"
+          icon={<Tag size={13} aria-hidden="true" />}
+        >
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={statusDisplay} />
             <CatalogValueBadge color={event.event_types.color}>
@@ -589,6 +626,7 @@ export default async function EventDetailPage({
         </SummaryStatCard>
         <SummaryStatCard
           label="Attendance"
+          icon={<Users size={13} aria-hidden="true" />}
           meta={
             event.checkin_token ? (
               <div className="space-y-0.5 tabular-nums">
@@ -625,7 +663,10 @@ export default async function EventDetailPage({
           aria-label="Event details"
           className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
         >
-          <SectionHeading title="Event details" />
+          <SectionHeading
+            title="Event details"
+            icon={<FileText size={15} aria-hidden="true" />}
+          />
           <div>
             <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
               Description
@@ -703,7 +744,10 @@ export default async function EventDetailPage({
           aria-label="Participation"
           className="min-w-0 space-y-3.5 rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-6 [&>.section-heading:first-child]:mt-0"
         >
-          <SectionHeading title="Participation" />
+          <SectionHeading
+            title="Participation"
+            icon={<UserCheck size={15} aria-hidden="true" />}
+          />
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/40 px-3.5 py-2.5 text-sm">
             <span className="text-foreground">
               Your participation:{" "}
@@ -886,6 +930,7 @@ export default async function EventDetailPage({
       >
         <SectionHeading
           title={`Confirmed roster (${confirmedCount})`}
+          icon={<Users size={15} aria-hidden="true" />}
           description={
             confirmedCount > 0
               ? `${volunteerCount} Volunteer${volunteerCount === 1 ? "" : "s"} · ${attendeeCount} Attendee${attendeeCount === 1 ? "" : "s"} · Listed alphabetically.`

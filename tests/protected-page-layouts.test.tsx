@@ -454,6 +454,7 @@ it("shows the manager's two-state completion control on flattened Task detail wh
     (authorization, officerId) => authorization.id !== officerId,
   );
   const managerHtml = renderToStaticMarkup(await TaskDetail(props));
+  expect(managerHtml).toContain('aria-label="Copy details"');
   expect(managerHtml).toContain("Synthetic Officer");
   expect(managerHtml).toContain("Other Officer");
   expect(managerHtml).not.toContain(
@@ -465,6 +466,7 @@ it("shows the manager's two-state completion control on flattened Task detail wh
   vi.mocked(canManageTask).mockReturnValue(false);
   vi.mocked(canChangeOtherTaskCompletion).mockReturnValue(false);
   const officerHtml = renderToStaticMarkup(await TaskDetail(props));
+  expect(officerHtml).toContain('aria-label="Copy details"');
   expect(officerHtml).toContain("Mark complete");
   expect(officerHtml).not.toContain(
     'aria-label="Completed for Synthetic Officer"',

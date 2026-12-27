@@ -63,7 +63,7 @@ export function SearchableSelect({
   )?.label;
 
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={inputId} className={fieldLabelClassName}>
         {label}
       </label>

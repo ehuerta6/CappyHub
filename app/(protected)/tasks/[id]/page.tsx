@@ -1,4 +1,14 @@
 import {
+  Award,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Tag,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import {
   safeReturnTo,
   listReturnUrl,
   withReturnTo,
@@ -19,7 +29,10 @@ import {
 } from "@/lib/academic-periods";
 import { notFound } from "next/navigation";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
-import { CopyCanonicalLinkButton } from "@/components/ui/copy-button";
+import {
+  CopyCanonicalLinkButton,
+  CopyDetailsButton,
+} from "@/components/ui/copy-button";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import {
   ActionLink,
@@ -246,6 +259,15 @@ export default async function TaskDetailPage({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <CopyCanonicalLinkButton path={`/tasks/${taskIdParam}`} />
+            <CopyDetailsButton
+              kind="Task"
+              path={`/tasks/${taskIdParam}`}
+              title={task.title}
+              taskType={formatLabel(task.task_type)}
+              dueDate={task.due_date}
+              dueTime={task.due_time}
+              points={task.points}
+            />
             {canManageTask && !task.removed_at && (
               <ActionLink
                 href={withReturnTo(
@@ -272,17 +294,26 @@ export default async function TaskDetailPage({
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryStatCard label="Due">
+        <SummaryStatCard
+          label="Due"
+          icon={<Clock size={13} aria-hidden="true" />}
+        >
           <p className="text-sm font-semibold text-foreground">
             {formatTaskDeadline(task.due_date, task.due_time)}
           </p>
         </SummaryStatCard>
-        <SummaryStatCard label="Points">
+        <SummaryStatCard
+          label="Points"
+          icon={<Award size={13} aria-hidden="true" />}
+        >
           <p className="text-sm font-semibold text-foreground">
             <PointValue value={task.points} />
           </p>
         </SummaryStatCard>
-        <SummaryStatCard label="Status & progress">
+        <SummaryStatCard
+          label="Status & progress"
+          icon={<CheckCircle2 size={13} aria-hidden="true" />}
+        >
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             {task.no_longer_needed_at && (
               <StatusBadge status="No longer needed" />
@@ -295,7 +326,10 @@ export default async function TaskDetailPage({
             )}
           </div>
         </SummaryStatCard>
-        <SummaryStatCard label="Category">
+        <SummaryStatCard
+          label="Category"
+          icon={<Tag size={13} aria-hidden="true" />}
+        >
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <CatalogValueBadge color={task.task_types?.color}>
               {formatLabel(task.task_type)}
@@ -311,7 +345,10 @@ export default async function TaskDetailPage({
             aria-label="Task overview"
             className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
           >
-            <SectionHeading title="Task overview" />
+            <SectionHeading
+              title="Task overview"
+              icon={<FileText size={15} aria-hidden="true" />}
+            />
             <div>
               <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
                 Description
@@ -335,6 +372,7 @@ export default async function TaskDetailPage({
           >
             <SectionHeading
               title={`Assignments (${assignmentCount})`}
+              icon={<Users size={15} aria-hidden="true" />}
               description={
                 assignmentCount > 0
                   ? `${completedAssignmentCount} / ${assignmentCount} completed${
@@ -458,7 +496,10 @@ export default async function TaskDetailPage({
             aria-label="Your status and actions"
             className="min-w-0 space-y-3.5 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
           >
-            <SectionHeading title="Your assignment" />
+            <SectionHeading
+              title="Your assignment"
+              icon={<UserCheck size={15} aria-hidden="true" />}
+            />
             <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/40 px-3.5 py-2.5 text-sm">
               <span className="text-muted">Status</span>
               <strong className="font-semibold text-foreground">
@@ -481,7 +522,7 @@ export default async function TaskDetailPage({
                   !task.removed_at &&
                   (task.no_longer_needed_at || task.due_date < today))) && (
                 <div className="space-y-2 border-t border-border pt-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Task controls
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5 [&>form]:w-auto">
@@ -516,7 +557,10 @@ export default async function TaskDetailPage({
             aria-label="Linked Events"
             className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
           >
-            <SectionHeading title={`Linked Events (${linkedEvents.length})`} />
+            <SectionHeading
+              title={`Linked Events (${linkedEvents.length})`}
+              icon={<CalendarDays size={15} aria-hidden="true" />}
+            />
             {linkedEvents.length ? (
               <ul className="divide-y divide-border rounded-lg border border-border bg-surface-muted/30 px-3 text-sm">
                 {linkedEvents.map(({ events: linkedEvent }) => {

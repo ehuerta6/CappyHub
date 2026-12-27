@@ -60,38 +60,55 @@ export default function PointActions({
   return (
     <div className="point-actions">
       {editing ? (
-        <EditPointForm
-          transactionId={transactionId}
-          points={currentPoints}
-          onCancel={() => setEditing(false)}
-          onSuccess={handleEditSuccess}
-        />
+        <>
+          <EditPointForm
+            transactionId={transactionId}
+            points={currentPoints}
+            onCancel={() => setEditing(false)}
+            onSuccess={handleEditSuccess}
+          />
+          <form action={removeAction} className="point-remove-form">
+            <AcademicPeriodWriteContextField />
+            <input type="hidden" name="transaction_id" value={transactionId} />
+            <ConfirmationDialog
+              title="Remove Point transaction?"
+              description="This marks the Point transaction as removed, so it no longer counts in totals. The removal is recorded in the audit history."
+              triggerLabel={removing ? "Removing…" : "Remove"}
+              confirmLabel="Remove transaction"
+              destructive
+              pending={removing}
+              triggerClassName="button-secondary button-danger"
+            />
+          </form>
+        </>
       ) : (
-        <button
-          ref={editTrigger}
-          type="button"
-          className="button-secondary"
-          onClick={() => {
-            setEditSuccess("");
-            setEditing(true);
-          }}
-        >
-          Edit points
-        </button>
+        <div className="segmented-control point-actions-tray">
+          <button
+            ref={editTrigger}
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setEditSuccess("");
+              setEditing(true);
+            }}
+          >
+            Edit points
+          </button>
+          <form action={removeAction} className="point-remove-form">
+            <AcademicPeriodWriteContextField />
+            <input type="hidden" name="transaction_id" value={transactionId} />
+            <ConfirmationDialog
+              title="Remove Point transaction?"
+              description="This marks the Point transaction as removed, so it no longer counts in totals. The removal is recorded in the audit history."
+              triggerLabel={removing ? "Removing…" : "Remove"}
+              confirmLabel="Remove transaction"
+              destructive
+              pending={removing}
+              triggerClassName="button-secondary button-danger"
+            />
+          </form>
+        </div>
       )}
-      <form action={removeAction} className="point-remove-form">
-        <AcademicPeriodWriteContextField />
-        <input type="hidden" name="transaction_id" value={transactionId} />
-        <ConfirmationDialog
-          title="Remove Point transaction?"
-          description="This marks the Point transaction as removed, so it no longer counts in totals. The removal is recorded in the audit history."
-          triggerLabel={removing ? "Removing…" : "Remove"}
-          confirmLabel="Remove transaction"
-          destructive
-          pending={removing}
-          triggerClassName="button-secondary button-danger"
-        />
-      </form>
       <ActionFeedback state={removeState} />
       {editSuccess && (
         <ActionFeedback state={{ error: "", success: editSuccess }} />

@@ -14,4 +14,4 @@ The Product & Technical Specification in [`docs/product/`](../docs/product/desig
 
 Knowledge notes explain relationships, rationale, and verified lessons when that context is useful. They link to their owning source instead of copying normative requirements. A note never approves a proposal or changes the implementation scope of an Issue.
 
-When a canonical specification changes, an approved capability ships on `main`, implementation status changes, or a workflow is retired, update the owning source first and then reconcile affected slices and the catalog in the same documentation follow-up. Do not add roadmap items or pending proposals to the capability map.
+When a canonical specification changes, an approved capability is implemented or updated, or a workflow is retired, update the owning source first and reconcile affected slices and the catalog in the same branch or PR. Do not add roadmap items or unimplemented proposals to the capability map.

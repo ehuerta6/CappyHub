@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Link2, Mail } from "lucide-react";
+import { Check, ClipboardList, Copy, Link2, Mail } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
+import { displayPoints } from "@/lib/participation";
+import { formatTaskDeadline } from "@/lib/presentation";
+import {
+  formatEventDetailsText,
+  type EventSummaryInput,
+} from "@/lib/event-summary";
 
 export function CopyTextButton({
   value,
@@ -125,6 +131,74 @@ export function CopyEmailsButton({
         <Mail aria-hidden="true" size={14} />
       )}
       <span>{copied ? "Copied" : `${label} (${uniqueEmails.length})`}</span>
+    </button>
+  );
+}
+
+type DetailsProps = { path: string } & (
+  | ({ kind: "Event"; checkinPath?: string | null } & Omit<
+      EventSummaryInput,
+      "canonicalUrl" | "checkinUrl"
+    >)
+  | {
+      kind: "Task";
+      title: string;
+      taskType: string;
+      dueDate: string;
+      dueTime: string | null;
+      points: number;
+    }
+);
+
+function detailsText(props: DetailsProps, origin: string) {
+  const canonicalUrl = new URL(props.path, origin).toString();
+  if (props.kind === "Event") {
+    return formatEventDetailsText({
+      ...props,
+      canonicalUrl,
+      checkinUrl: props.checkinPath
+        ? new URL(props.checkinPath, origin).toString()
+        : null,
+    });
+  }
+  return [
+    props.taskType ? `${props.title} (${props.taskType})` : props.title,
+    `Due: ${formatTaskDeadline(props.dueDate, props.dueTime)}${props.dueTime ? " MT" : ""}`,
+    `Points: ${displayPoints(props.points)} pts`,
+    `Details: ${canonicalUrl}`,
+  ].join("\n");
+}
+
+export function CopyDetailsButton(props: DetailsProps) {
+  const label = "Copy details";
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      const summary = detailsText(props, window.location.origin);
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      emitToast(`${props.kind} details copied`, "success");
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+      emitToast(`Could not copy ${props.kind.toLowerCase()} details`, "error");
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={label}
+      className="button-secondary inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium lg:min-h-0"
+    >
+      {copied ? (
+        <Check aria-hidden="true" size={14} className="text-success" />
+      ) : (
+        <ClipboardList aria-hidden="true" size={14} />
+      )}
+      <span>{copied ? "Copied" : label}</span>
     </button>
   );
 }

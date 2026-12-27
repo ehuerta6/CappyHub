@@ -113,7 +113,7 @@ export default function PointsRankingTableClient({
                         </span>
                       </p>
                       {(officer.negative_points ?? 0) > 0 && (
-                        <p className="m-0 text-[11px] tabular-nums text-muted">
+                        <p className="m-0 text-xs tabular-nums text-muted">
                           <PointValue value={officer.normal_points ?? 0} />{" "}
                           normal{" · "}−
                           <NegativePointValue
@@ -210,7 +210,7 @@ export default function PointsRankingTableClient({
                         {isMe && <Badge tone="blue">You</Badge>}
                       </div>
                       {(officer.negative_points ?? 0) > 0 && (
-                        <p className="m-0 text-[11px] tabular-nums text-muted">
+                        <p className="m-0 text-xs tabular-nums text-muted">
                           <PointValue value={officer.normal_points ?? 0} />{" "}
                           normal · −
                           <NegativePointValue

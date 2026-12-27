@@ -217,7 +217,7 @@ export default function OfficerAvatarPicker({
                     />
                     Background
                   </span>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface-muted/60 px-2 py-0.5 text-[11px] font-medium text-secondary hover:border-border-strong">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface-muted/60 px-2 py-0.5 text-xs font-medium text-secondary hover:border-border-strong">
                     <input
                       type="color"
                       aria-label="Custom avatar background color"
@@ -227,7 +227,7 @@ export default function OfficerAvatarPicker({
                       }
                       className="size-4 cursor-pointer rounded border-0 bg-transparent p-0"
                     />
-                    <code className="text-[11px] uppercase text-muted">
+                    <code className="text-xs uppercase text-muted">
                       {previewBg}
                     </code>
                   </label>
@@ -365,7 +365,7 @@ export default function OfficerAvatarPicker({
                           style={{ imageRendering: "pixelated" }}
                         />
                       </span>
-                      <span className="w-full truncate text-[11px] font-medium leading-tight">
+                      <span className="w-full truncate text-xs font-medium leading-tight">
                         {item.label}
                       </span>
                     </button>

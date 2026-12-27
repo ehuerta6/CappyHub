@@ -1,5 +1,7 @@
 # Design review and maintenance
 
+**Compliance with Cappy Hub's design system is mandatory for all UI and UX changes.** Maximize reuse of existing primitives and tokens so every screen feels cohesive and harmonious — never introduce raw, unstyled markup or ad-hoc visual variants when a shared pattern exists.
+
 ## Design approval checklist
 
 Before accepting a visual change, confirm:
@@ -7,12 +9,15 @@ Before accepting a visual change, confirm:
 - The page's main job is clear and existing functionality is preserved.
 - Permissions, fields, validation, routes, statuses, filters, and return context still match current behavior.
 - No fake metrics, integrations, features, or permissions have been introduced.
+- **Typography & color discipline:** Every text element follows the [design system glossary](foundations.md#design-system-glossary-mandatory-reference) (`text-xs` 12px for captions/KPI labels/metadata, `text-sm` 14px for primary body/cells, `text-2xl` for KPI values, `0.6875rem` reserved strictly for `th` headers and `.status-badge` pills — zero arbitrary `text-[11px]` drift). Colors use semantic CSS tokens, never raw Tailwind palette classes (except intentional high-contrast print/projector surfaces such as white QR cards).
+- **KPI & iconography consistency:** KPI strips use `SummaryStatCard` or the Dashboard stacked hierarchy (`text-xs font-medium text-muted` sentence-case label + `14px` `text-subtle` Lucide icon + `text-2xl font-semibold tracking-tight tabular-nums` value). Icons stay subtle (`14px`–`15px` `text-subtle` `aria-hidden="true"`).
+- **Filter bar & table alignment:** `.list-filter-bar` inputs, selects, `SearchableSelect`, and `Apply filters` buttons share flush `min-height: 2.65rem` alignment. Table rows stay compact and scannable without stacked pill bloat.
 - Hierarchy works without color alone; names, titles, rows, and branch lists remain readable.
 - Empty, filtered-zero, error, pending, success, disabled, and read-only states are considered.
 - Keyboard focus, accessible names, and contrast work in both themes.
-- Shared components (`Badge`, `StatusBadge`, `AwardTypeBadge`, `CatalogValueBadge`, `FilterPill`, `CapacityProgress`, `buttonClassName`) keep consistent geometry, interactive controls stay visually distinct from passive badges via `.segmented-control` trays or standard buttons, and the page aligns with the application frame.
+- Shared components (`Badge`, `StatusBadge`, `AwardTypeBadge`, `CatalogValueBadge`, `FilterPill`, `CapacityProgress`, `SummaryStatCard`, `SectionHeading`, `ViewTabs`, `buttonClassName`) keep consistent geometry, interactive controls stay visually distinct from passive badges via `.segmented-control` trays or standard buttons, and the page aligns with the application frame.
 - A redundant accessory or container has been considered for removal.
 
 ## Scope and maintenance
 
-This guide describes the approved visual and interaction system. It does not authorize new workflows, routes, metrics, data, permission changes, or changes to audit behavior. Update it when the shared design system changes; keep product requirements and durable decisions in their canonical sources.
+This guide defines the mandatory visual and interaction system. It does not authorize new workflows, routes, metrics, data, permission changes, or changes to audit behavior. Update it when the shared design system changes; keep product requirements and durable decisions in their canonical sources.

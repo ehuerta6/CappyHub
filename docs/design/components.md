@@ -4,7 +4,7 @@
 
 Shared components under `components/` are organized by responsibility:
 
-- `components/ui/`: core design-system primitives (`index.tsx` imported as `@/components/ui`, `view-tabs.tsx`, `modal-dialog.tsx`, `confirmation-dialog.tsx`, `copy-button.tsx`, `export-csv-button.tsx`, `toast-region.tsx`, `list-filter-auto-submit.tsx`, `contextual-back-link.tsx`, `route-skeleton.tsx`, `recovery-surface.tsx`).
+- `components/ui/`: core design-system primitives (`index.tsx` imported as `@/components/ui`, `view-tabs.tsx`, `intent-link.tsx`, `modal-dialog.tsx`, `confirmation-dialog.tsx`, `copy-button.tsx` including `CopyEventDetailsButton`, `export-csv-button.tsx`, `toast-region.tsx`, `list-filter-auto-submit.tsx`, `contextual-back-link.tsx`, `route-skeleton.tsx`, `recovery-surface.tsx`).
 - `components/layout/`: app shell, navigation, period context, theme, and lifecycle utilities (`site-navigation.tsx`, `academic-period-selector.tsx`, `historical-period-banner.tsx`, `theme.ts`, `theme-toggle.tsx`, `scroll-to-top.tsx`, `service-worker-registrar.tsx`, `notification-review-tracker.tsx`).
 - `components/mascot/`: Cappy artwork, empty states, and interactive peek/easter-egg behaviors (`cappy-mascot.tsx`, `cappy-peek.tsx`, `cappy-easter-eggs.tsx`).
 - `components/forms/`: reusable form controls and field groups (`searchable-select.tsx`, `officer-checklist-filter.tsx`, `resource-links-editor.tsx`, `resource-links-list.tsx`, `notification-settings-fields.tsx`, `recurrence-fields.tsx`, `recurrence-scope.tsx`, `event-location-autocomplete.tsx`, `task-event-combobox.tsx`).
@@ -13,9 +13,11 @@ Shared components under `components/` are organized by responsibility:
 
 ## Shared components and controls
 
-### Page and section headings
+### Page headings, section headings, and KPI strips
 
-Use one `PageHeader` per page. Use a consistent `SectionHeading` with clear text and a small blue dot. Keep section title size, weight, baseline, and divider treatment aligned throughout Dashboard, lists, detail pages, and Admin. Use the component's `id` when the section is referenced by an accessible label. Detail-page summary KPI strips use `SummaryStatCard` (`@/components/ui`) over a shared 4-column responsive grid.
+Use one `PageHeader` per page. Use `SectionHeading` with clear text, an optional subtle `15px` `text-subtle` Lucide icon (or the default small blue dot), and an optional `text-xs text-muted` subtitle. Keep section title size, weight, baseline, and divider treatment aligned throughout Dashboard, lists, detail pages, System Log, and Admin. Use the component's `id` when the section is referenced by an accessible label.
+
+KPI strips (`SummaryStatCard` on detail pages and 3-column framed `bg-surface` summary strips on Dashboard, Points History, Officer Activity, and System Log) must share the same Dashboard stacked anatomy: sentence-case `text-xs font-medium text-muted` label paired with a `14px` `text-subtle` left Lucide icon, a `text-2xl font-semibold tracking-tight tabular-nums` primary figure, and an optional `text-xs text-muted` caption.
 
 ### Actions and links
 
@@ -41,9 +43,9 @@ Use the shared `.segmented-control` track (defined in `app/globals.css`) both fo
   - `success`: positive terminal state (`--success-bg`, `--success-border`, `--success`) — use for `Checked in` and `Completed`.
   - `danger`: negative terminal state (`--danger-bg`, `--danger-border`, `--danger`) — use for `Absent`.
   - `pending`: amber review state (`--warning-bg`, `--warning-border`, `--warning`) — use when a state is awaiting approval.
-- **Compact officer-flow actions (`.compact-action-button` inside `.segmented-control`):** Use for compact row, card, and board actions (`Assign to me`, `Mark complete`, `Approve all pending`, `Approve | Reject`, `Remove`, `Remove signup`, `Cancel signup`, `Edit | Delete`).
-  - Single-action trays render an elevated `var(--surface)` keycap (`:only-child`) with a crisp border and subtle shadow; multi-action trays render flat track items separated cleanly inside the shared container.
-  - Each action carries a 6px semantic indicator dot (`::before`) and fills to its semantic surface/border/text tokens on hover (`brand` blue for claim/edit, `success` green for complete/approve, `teal` for attend, `warning` amber for pending/undo, `--remove` red for reject/remove/delete).
+- **Compact officer-flow actions (`.compact-action-button` and `.point-actions-tray` inside `.segmented-control`):** Use for compact row, card, and board actions (`Assign to me`, `Mark complete`, `Approve all pending`, `Approve | Reject`, `Remove`, `Remove signup`, `Cancel signup`, `Edit | Delete`, `Edit points | Remove`, and System Log expandable `Details`).
+  - Single-action trays render an elevated `var(--surface)` keycap (`:only-child`) with a crisp border and subtle shadow; multi-action trays render flat, borderless track items that highlight cleanly on hover inside the shared container.
+  - Each `.compact-action-button` carries a 6px semantic indicator dot (`::before`) and fills to its semantic surface/border/text tokens on hover (`brand` blue for claim/edit, `success` green for complete/approve, `teal` for attend, `warning` amber for pending/undo, `--remove` red for reject/remove/delete).
 - **Semantics and accessibility:**
   - Button groups: wrap in `role="group"` with an `aria-label`, set `aria-pressed={active}` on stateful switchers, and disable the active segment when re-selecting is a no-op (`.segmented-control__item:disabled` keeps full visual contrast on the active item).
   - Link switchers: wrap in `role="group"` with an `aria-label` and set `aria-current="page"` on the active `<Link>`.
@@ -53,7 +55,7 @@ Use the shared `.segmented-control` track (defined in `app/globals.css`) both fo
 
 ### Tabs, disclosures, filters, and list scrolling
 
-Use `ViewTabs` (`@/components/ui/view-tabs`) for underlined quick-view navigation tabs (`aria-current="page"` on the active tab, with an optional `trailing` slot for `<CappyPeek>`). Keep filters grouped horizontally above their results (`ListFilterBar`) with visible labels, aligned controls, automatic submission on filter changes (`ListFilterAutoSubmit`), removable active filter chips, and a `Clear filters` secondary button when filters are active. For interactive multi-select or toggleable filter chips (such as Calendar Timeline branch/type filters or Notifications category filters), reuse `FilterPill` (`@/components/ui`, `tone="brand" | "warning"`) instead of hand-rolled chip buttons. Preserve URL-backed filters and return context.
+Use `ViewTabs` (`@/components/ui/view-tabs`) for underlined quick-view navigation tabs (`aria-current="page"` on the active tab, optional `14px` `text-subtle` Lucide icons per tab, and an optional `trailing` slot for `<CappyPeek>`). Keep filters grouped horizontally above their results (`.list-filter-bar` / `ListFilterBar`) with visible `text-xs` labels, flush `min-height: 2.65rem` alignment across inputs, selects, `SearchableSelect`, and `Apply filters` buttons, automatic submission on filter changes (`ListFilterAutoSubmit`), removable active filter chips, and a `Clear filters` secondary button when filters are active. For interactive multi-select or toggleable filter chips (such as Calendar Timeline branch/type filters, System Log categories, or Notifications filters), reuse `FilterPill` (`@/components/ui`, `tone="brand" | "warning"`) instead of hand-rolled chip buttons. Preserve URL-backed filters and return context.
 
 Use `Disclosure` (`@/components/ui`, backed by `.cappy-disclosure`) for collapsible content sections—`variant="button"` for bordered expandable triggers (such as "Add officers" or "Manage signup") and `variant="row"` for full-width expandable rows inside lists or fieldsets—so every disclosure shares a rotating `ChevronRight` indicator and reduced-motion behavior.
 
@@ -87,7 +89,7 @@ In the shared Resource links editor, quick-add presets (`+ Slides`, `+ Meeting n
 
 ## Feedback and interface states
 
-Use semantic success, info, warning, danger, and neutral tokens for toast (`ToastRegion`), form, and inline feedback. Mutation controls emit concise bottom-right lifecycle toasts (auto-dismissing with hover-pause and manual dismiss) alongside inline error feedback and `aria-busy` pending states. State copy must explain what happened or what needs attention. Use `CappyEmptyState` (`compact` for secondary sections) for empty views and `InlineEmpty` (`@/components/ui`) for inline empty notes inside forms or cards. Keep loading/pending (including route loading skeletons), error, empty, filtered-zero, success, disabled, and historical read-only (`HistoricalPeriodBanner`) states explicit. Do not invent success or real-time claims.
+Use semantic success, info, warning, danger, and neutral tokens for toast (`ToastRegion`), form, and inline feedback. Mutation controls emit concise bottom-right lifecycle toasts (auto-dismissing with hover-pause and manual dismiss) alongside inline error feedback and `aria-busy` pending states. High-frequency inline controls (Event attendance toggles, Event signup/Time Slot actions, and Task assignment/completion controls) apply optimistic UI updates with automatic rollback and inline/toast error reporting if the server mutation fails. State copy must explain what happened or what needs attention. Use `CappyEmptyState` (`compact` for secondary sections) for empty views and `InlineEmpty` (`@/components/ui`) for inline empty notes inside forms or cards. Keep loading/pending (including route loading skeletons), error, empty, filtered-zero, success, disabled, and historical read-only (`HistoricalPeriodBanner`) states explicit. Do not invent success or real-time claims.
 
 ## Accessibility and interaction
 

@@ -23,17 +23,25 @@ export default function TaskSelfAssignForm({ taskId }: { taskId: number }) {
     >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
-      <div className="segmented-control">
+      <div
+        className={`segmented-control transition-opacity ${pending ? "opacity-85" : ""}`}
+      >
         <button
           className="compact-action-button compact-action-button--primary"
-          data-tone="brand"
+          data-tone={pending ? "success" : "brand"}
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           aria-label="Assign this task to me"
         >
-          {pending ? "Assigning…" : "Assign to me"}
+          {pending ? "Assigned" : "Assign to me"}
         </button>
       </div>
+      {pending && (
+        <span role="status" className="sr-only">
+          Assigning…
+        </span>
+      )}
       <ActionFeedback state={state} />
     </form>
   );
@@ -66,15 +74,18 @@ export function TaskSelfCompletionForm({
     >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
-      <div className="segmented-control">
+      <div
+        className={`segmented-control transition-opacity ${pending ? "opacity-85" : ""}`}
+      >
         <button
           className="compact-action-button compact-action-button--primary"
           data-tone="success"
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           aria-label="Mark this task complete"
         >
-          {pending ? "Sending…" : "Mark complete"}
+          {pending ? "Submitted" : "Mark complete"}
         </button>
       </div>
       <ActionFeedback state={state} />

@@ -506,34 +506,34 @@ export default function CappyPhrasesManager({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  <p className="m-0 text-xs font-medium text-muted">
                     Additions
                   </p>
-                  <p className="text-lg font-semibold tabular-nums text-success">
+                  <p className="m-0 mt-0.5 text-lg font-semibold tabular-nums text-success">
                     +{preview.additions.length}
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  <p className="m-0 text-xs font-medium text-muted">
                     Unchanged
                   </p>
-                  <p className="text-lg font-semibold tabular-nums text-foreground">
+                  <p className="m-0 mt-0.5 text-lg font-semibold tabular-nums text-foreground">
                     {preview.unchanged.length}
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  <p className="m-0 text-xs font-medium text-muted">
                     Skipped duplicates
                   </p>
-                  <p className="text-lg font-semibold tabular-nums text-warning">
+                  <p className="m-0 mt-0.5 text-lg font-semibold tabular-nums text-warning">
                     {preview.skippedDuplicates.length}
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  <p className="m-0 text-xs font-medium text-muted">
                     Permanent deletions
                   </p>
-                  <p className="text-lg font-semibold tabular-nums text-danger">
+                  <p className="m-0 mt-0.5 text-lg font-semibold tabular-nums text-danger">
                     {preview.deletions.length > 0
                       ? `-${preview.deletions.length}`
                       : "0"}

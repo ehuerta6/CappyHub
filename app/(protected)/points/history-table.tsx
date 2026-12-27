@@ -45,7 +45,13 @@ function OfficerLink({
   transaction: HistoryRow;
   returnTo?: string;
 }) {
-  if (!transaction.officer_id) return transaction.officer_name;
+  if (!transaction.officer_id) {
+    return (
+      <span className="text-sm font-medium text-foreground">
+        {transaction.officer_name}
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-2">
       <OfficerAvatar
@@ -55,6 +61,7 @@ function OfficerLink({
       />
       <IntentLink
         href={withReturnTo(`/officers/${transaction.officer_id}`, returnTo)}
+        className="text-sm font-medium text-foreground"
       >
         {transaction.officer_name}
       </IntentLink>
@@ -73,7 +80,7 @@ function TransactionSource({
     return (
       <IntentLink
         href={withReturnTo(`/events/${transaction.event_id}`, returnTo)}
-        className="break-words"
+        className="break-words text-xs font-medium text-secondary"
       >
         {transaction.event_name}
       </IntentLink>
@@ -82,12 +89,12 @@ function TransactionSource({
     return (
       <IntentLink
         href={withReturnTo(`/tasks/${transaction.task_id}`, returnTo)}
-        className="break-words"
+        className="break-words text-xs font-medium text-secondary"
       >
         {transaction.task_title}
       </IntentLink>
     );
-  return "—";
+  return <span className="text-xs text-subtle">—</span>;
 }
 
 function actorName(transaction: HistoryRow) {
@@ -146,27 +153,35 @@ export default function HistoryTable({
               <th scope="col">Officer</th>
               <th scope="col">Event / task</th>
               <th scope="col">Reason</th>
-              <th scope="col">Points</th>
+              <th scope="col" className="text-right">
+                Points
+              </th>
               <th scope="col">Type</th>
               <th scope="col">Activity date</th>
               {isAdmin && <th scope="col">Actor / status</th>}
-              {canMutate && <th scope="col">Action</th>}
+              {canMutate && (
+                <th scope="col" className="text-right">
+                  Action
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {transactions.map((transaction) => (
               <tr key={transaction.id}>
-                <td>
+                <td className="min-w-[11rem]">
                   <OfficerLink transaction={transaction} returnTo={returnTo} />
                 </td>
-                <td>
+                <td className="min-w-[8.5rem]">
                   <TransactionSource
                     transaction={transaction}
                     returnTo={returnTo}
                   />
                 </td>
-                <td className="break-words">{transaction.reason}</td>
-                <td>
+                <td className="max-w-[20rem] break-words text-xs leading-snug text-muted">
+                  {transaction.reason}
+                </td>
+                <td className="whitespace-nowrap text-right text-sm font-semibold tabular-nums">
                   {transaction.id == null ? (
                     <PointValue value={transaction.points ?? 0} />
                   ) : (
@@ -176,19 +191,21 @@ export default function HistoryTable({
                     />
                   )}
                 </td>
-                <td>
+                <td className="whitespace-nowrap">
                   <AwardTypeBadge type={transaction.award_type ?? ""} />
                 </td>
-                <td>
+                <td className="whitespace-nowrap text-xs tabular-nums text-muted">
                   {transaction.activity_date
                     ? formatCalendarDate(transaction.activity_date)
                     : "—"}
                 </td>
                 {isAdmin && (
-                  <td>
-                    <div>{actorName(transaction)}</div>
+                  <td className="text-xs text-muted">
+                    <div className="whitespace-nowrap font-medium text-secondary">
+                      {actorName(transaction)}
+                    </div>
                     {transaction.removed_at && (
-                      <div className="space-y-1">
+                      <div className="mt-1 space-y-1">
                         {transaction.participation_attendance_withdrawn ? (
                           <>
                             <StatusBadge status="removed" />

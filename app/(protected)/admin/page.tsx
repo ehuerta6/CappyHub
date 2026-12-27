@@ -4,7 +4,7 @@ import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { getAcademicPeriodData } from "@/lib/academic-periods";
 import { createClient } from "@/lib/supabase/server";
-import { Award, CalendarRange, Tags, Users } from "lucide-react";
+import { Award, CalendarRange, ScrollText, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
@@ -46,6 +46,15 @@ const adminAreas = [
     link: "Open points administration",
     icon: Award,
   },
+  {
+    key: "system-log",
+    title: "System log",
+    description:
+      "Inspect club activity, role changes, point adjustments, and field-level audit diffs.",
+    href: "/system-log" as Route,
+    link: "Open system log",
+    icon: ScrollText,
+  },
 ] as const;
 
 type AdminMetrics = {
@@ -53,6 +62,7 @@ type AdminMetrics = {
   activeOfficersCount: number;
   officersNeedingReview: number;
   calendarFailureCount: number;
+  auditLogsLast24h: number | null;
 };
 
 async function loadAdminMetrics(): Promise<AdminMetrics | null> {
@@ -61,22 +71,33 @@ async function loadAdminMetrics(): Promise<AdminMetrics | null> {
       createClient(),
       getAcademicPeriodData(),
     ]);
-    const [officersResult, warningsResult, calendarFailuresResult] =
-      await Promise.all([
-        supabase
-          .from("officers")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "active"),
-        supabase
-          .from("officer_warnings")
-          .select("officer_id")
-          .eq("status", "approved")
-          .is("voided_at", null)
-          .is("deleted_at", null),
-        supabase
-          .from("event_calendar_sync_failures")
-          .select("event_id", { count: "exact", head: true }),
-      ]);
+    const since24hIso = new Date(
+      Date.now() - 24 * 60 * 60 * 1000,
+    ).toISOString();
+    const [
+      officersResult,
+      warningsResult,
+      calendarFailuresResult,
+      auditLogsResult,
+    ] = await Promise.all([
+      supabase
+        .from("officers")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active"),
+      supabase
+        .from("officer_warnings")
+        .select("officer_id")
+        .eq("status", "approved")
+        .is("voided_at", null)
+        .is("deleted_at", null),
+      supabase
+        .from("event_calendar_sync_failures")
+        .select("event_id", { count: "exact", head: true }),
+      supabase
+        .from("audit_logs")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", since24hIso),
+    ]);
     const warningsByOfficer = new Map<number, number>();
     for (const row of warningsResult.data ?? []) {
       warningsByOfficer.set(
@@ -96,6 +117,7 @@ async function loadAdminMetrics(): Promise<AdminMetrics | null> {
       activeOfficersCount: officersResult.count ?? 0,
       officersNeedingReview,
       calendarFailureCount: calendarFailuresResult.count ?? 0,
+      auditLogsLast24h: auditLogsResult.error ? null : auditLogsResult.count,
     };
   } catch {
     return null;
@@ -180,6 +202,13 @@ export default async function AdminPage({
                           </Badge>
                         )}
                       </div>
+                    )}
+                    {metrics && area.key === "system-log" && (
+                      <Badge tone="neutral">
+                        {metrics.auditLogsLast24h == null
+                          ? "24h count unavailable"
+                          : `${metrics.auditLogsLast24h} in 24h`}
+                      </Badge>
                     )}
                   </div>
                   <span className="text-sm text-muted">{area.description}</span>

@@ -119,9 +119,7 @@ export function SearchableOfficerChecklist({
           role="group"
           aria-label="Select officers by branch"
         >
-          <span className="text-[11px] font-medium text-muted">
-            Select branch:
-          </span>
+          <span className="text-xs font-medium text-muted">Select branch:</span>
           {branchGroups.map(([branchName, ids]) => (
             <button
               key={branchName}

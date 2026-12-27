@@ -476,7 +476,7 @@ export default function TasksBoardView({
             {formatTaskDeadline(task.due_date, task.due_time)}
           </span>
           {cue && (
-            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted">
+            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-muted">
               {cue}
             </span>
           )}
@@ -679,7 +679,7 @@ export default function TasksBoardView({
                   )}
 
                   {isLockedDoneColumn && (
-                    <div className="mb-2 flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface/80 px-2 py-1.5 text-[11px] font-medium text-muted">
+                    <div className="mb-2 flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface/80 px-2 py-1.5 text-xs font-medium text-muted">
                       <Lock className="size-3 shrink-0" aria-hidden="true" />
                       <span>Approval required · drop in In review</span>
                     </div>
@@ -781,12 +781,12 @@ export default function TasksBoardView({
                                 </div>
                                 {renderCardMeta(task, overdue)}
                                 {column.id === "in_review" && (
-                                  <p className="text-[11px] font-medium text-warning">
+                                  <p className="text-xs font-medium text-warning">
                                     Awaiting Lead/Admin approval
                                   </p>
                                 )}
                                 {column.id === "done" && (
-                                  <p className="text-[11px] font-medium text-success">
+                                  <p className="text-xs font-medium text-success">
                                     Approved
                                   </p>
                                 )}
@@ -914,7 +914,7 @@ export default function TasksBoardView({
                                           setRosterError(null);
                                           setRosterTaskId(task.id);
                                         }}
-                                        className="min-h-6 rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning transition-opacity hover:opacity-90"
+                                        className="min-h-6 rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning transition-opacity hover:opacity-90"
                                       >
                                         {summary.pendingReview} pending review
                                       </button>
@@ -929,7 +929,7 @@ export default function TasksBoardView({
                                     />
                                   )}
                                   {summary.ownAssignment && (
-                                    <p className="text-[11px] text-muted">
+                                    <p className="text-xs text-muted">
                                       Your status:{" "}
                                       <span className="font-medium text-secondary">
                                         {
@@ -1361,7 +1361,7 @@ export default function TasksBoardView({
                   >
                     Open full Task details →
                   </Link>
-                  <span className="text-[11px] text-muted">Esc to close</span>
+                  <span className="text-xs text-muted">Esc to close</span>
                 </div>
               </div>
             </ModalDialog>

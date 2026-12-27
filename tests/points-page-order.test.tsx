@@ -264,7 +264,9 @@ it("defaults to the Overview view and shows read-only rate to non-admins", async
     await PointsPage({ searchParams: Promise.resolve({}) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>Overview<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?Overview[\s\S]*?<\/a>/,
+  );
   expect(html).not.toContain("Point history filters");
   expect(html).toContain(
     "Event participation earns 2 Points per hour for Volunteers and 1 for Attendees.",
@@ -301,7 +303,9 @@ it("shows History when explicitly selected", async () => {
     await PointsPage({ searchParams: Promise.resolve({ view: "history" }) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>History<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?History[\s\S]*?<\/a>/,
+  );
   expect(queriedTables).not.toContain("events");
   expect(html).toContain("Point history filters");
   expect(html).toContain("Point history");
@@ -322,7 +326,9 @@ it("keeps an explicit Overview selection even when old filters are present", asy
     }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>Overview<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?Overview[\s\S]*?<\/a>/,
+  );
   expect(html).not.toContain("Point history filters");
 });
 
@@ -340,7 +346,9 @@ it.each([
     await PointsPage({ searchParams: Promise.resolve(searchParams) }),
   );
 
-  expect(html).toMatch(/<a aria-current="page"[^>]*>History<\/a>/);
+  expect(html).toMatch(
+    /<a aria-current="page"[^>]*>[\s\S]*?History[\s\S]*?<\/a>/,
+  );
   if ("event" in searchParams) {
     expect(queriedTables).not.toContain("events");
     expect(html).not.toContain('placeholder="Search Events"');
@@ -368,4 +376,17 @@ it("shows an empty ranking as its first and only page", async () => {
   expect(html).toContain(
     "No active Officers have earned Points in this period yet.",
   );
+});
+
+it("labels partial metrics when History has more than 500 transactions", async () => {
+  totalRows.value = Array.from({ length: 501 }, (_, id) => ({
+    id: id + 1,
+    name: "Officer " + id,
+    total_points: 1,
+  }));
+  const html = renderToStaticMarkup(
+    await PointsPage({ searchParams: Promise.resolve({ view: "history" }) }),
+  );
+  expect(html).toContain("Net in latest 500");
+  expect(html).toContain("Officers in latest 500");
 });

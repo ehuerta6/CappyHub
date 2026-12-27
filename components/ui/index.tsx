@@ -133,11 +133,13 @@ export function InlineEmpty({
 
 export function SummaryStatCard({
   label,
+  icon,
   children,
   meta,
   className = "",
 }: {
   label: string;
+  icon?: ReactNode;
   children: ReactNode;
   meta?: ReactNode;
   className?: string;
@@ -146,11 +148,12 @@ export function SummaryStatCard({
     <div
       className={`rounded-lg border border-border bg-surface px-4 py-3.5 ${className}`.trim()}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-        {label}
+      <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+        {icon && <span className="text-subtle">{icon}</span>}
+        <span>{label}</span>
       </p>
       <div className="mt-1">{children}</div>
-      {meta ? <div className="mt-1 text-xs text-muted">{meta}</div> : null}
+      {meta ? <div className="mt-0.5 text-xs text-muted">{meta}</div> : null}
     </div>
   );
 }
@@ -243,11 +246,13 @@ export function PageHeader({
 
 export function SectionHeading({
   title,
+  icon,
   description,
   action,
   id,
 }: {
   title: string;
+  icon?: ReactNode;
   description?: string;
   action?: ReactNode;
   id?: string;
@@ -255,7 +260,13 @@ export function SectionHeading({
   return (
     <div className="section-heading">
       <div className="section-heading__copy">
-        <h2 id={id}>{title}</h2>
+        <h2
+          id={id}
+          className={icon ? "inline-flex items-center gap-2" : undefined}
+        >
+          {icon && <span className="text-subtle">{icon}</span>}
+          <span>{title}</span>
+        </h2>
         {description && <p>{description}</p>}
       </div>
       {action}

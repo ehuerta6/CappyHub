@@ -1,3 +1,4 @@
+import { CalendarDays, GitBranch, User } from "lucide-react";
 import {
   formatEventSchedule,
   formatLabel,
@@ -366,18 +367,27 @@ export default async function EventsPage({
           />
         }
         items={[
-          { scope: "all" as const, label: "All events" },
-          { scope: "mine" as const, label: "My events" },
+          {
+            scope: "all" as const,
+            label: "All events",
+            icon: <CalendarDays size={14} aria-hidden="true" />,
+          },
+          {
+            scope: "mine" as const,
+            label: "My events",
+            icon: <User size={14} aria-hidden="true" />,
+          },
           ...(hasOwnBranches
             ? [
                 {
                   scope: "branch" as const,
                   label:
                     actor.branchIds.length === 1 ? "My branch" : "My branches",
+                  icon: <GitBranch size={14} aria-hidden="true" />,
                 },
               ]
             : []),
-        ].map(({ scope: itemScope, label }) => {
+        ].map(({ scope: itemScope, label, icon }) => {
           const query = new URLSearchParams(filtersInUrl);
           if (itemScope !== "all") query.set("scope", itemScope);
           else query.delete("scope");
@@ -385,6 +395,7 @@ export default async function EventsPage({
           return {
             key: itemScope,
             label,
+            icon,
             href: (serialized ? `/events?${serialized}` : "/events") as Route,
             active: effectiveScope === itemScope,
           };
@@ -561,7 +572,7 @@ export default async function EventsPage({
                                   now,
                                 );
                                 return cue ? (
-                                  <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                                  <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-muted">
                                     {cue}
                                   </span>
                                 ) : null;

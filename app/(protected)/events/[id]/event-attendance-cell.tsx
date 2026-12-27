@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
@@ -28,43 +28,48 @@ export default function EventAttendanceCell({
   pending: boolean;
 }) {
   const router = useRouter();
-  const [busyTarget, setBusyTarget] = useState<AttendanceTarget | null>(null);
+  const [, startTransition] = useTransition();
+  const [busyTarget, setBusyTarget] = useOptimistic<AttendanceTarget | null>(
+    null,
+  );
   const [error, setError] = useState("");
 
-  const state: AttendanceTarget = checkedInAt
+  const serverState: AttendanceTarget = checkedInAt
     ? "checked_in"
     : absentAt || !pending
       ? "absent"
       : "pending";
+  const state = busyTarget ?? serverState;
 
-  async function setStatus(target: AttendanceTarget) {
-    if (busyTarget !== null) return;
-    setBusyTarget(target);
-    setError("");
-    const { error: rpcError } = await createClient().rpc(
-      "set_event_attendance",
-      {
-        p_event_id: eventId,
-        p_officer_id: officerId,
-        ...(target === "pending"
-          ? {}
-          : { p_checked_in: target === "checked_in" }),
-        ...(slotId === null ? {} : { p_slot_id: slotId }),
-      },
-    );
-    setBusyTarget(null);
-    if (rpcError) {
-      setError("Could not save attendance.");
-    } else {
-      emitToast(
-        target === "checked_in"
-          ? "Marked checked in"
-          : target === "absent"
-            ? "Marked absent"
-            : "Marked pending",
+  function setStatus(target: AttendanceTarget) {
+    if (busyTarget !== null || target === state) return;
+    startTransition(async () => {
+      setBusyTarget(target);
+      setError("");
+      const { error: rpcError } = await createClient().rpc(
+        "set_event_attendance",
+        {
+          p_event_id: eventId,
+          p_officer_id: officerId,
+          ...(target === "pending"
+            ? {}
+            : { p_checked_in: target === "checked_in" }),
+          ...(slotId === null ? {} : { p_slot_id: slotId }),
+        },
       );
-      router.refresh();
-    }
+      if (rpcError) {
+        setError("Could not save attendance.");
+      } else {
+        emitToast(
+          target === "checked_in"
+            ? "Marked checked in"
+            : target === "absent"
+              ? "Marked absent"
+              : "Marked pending",
+        );
+        startTransition(() => router.refresh());
+      }
+    });
   }
 
   const options: {
@@ -92,7 +97,8 @@ export default function EventAttendanceCell({
           <div
             role="group"
             aria-label="Attendance status"
-            className="segmented-control"
+            aria-busy={busyTarget !== null}
+            className={`segmented-control transition-opacity ${busyTarget !== null ? "opacity-85" : ""}`}
           >
             {options.map(({ target, label, tone }) => {
               const active = state === target;
@@ -107,7 +113,7 @@ export default function EventAttendanceCell({
                   className="segmented-control__item"
                   data-tone={tone}
                 >
-                  {busyTarget === target ? "Saving…" : label}
+                  {label}
                 </button>
               );
             })}
@@ -135,7 +141,7 @@ export default function EventAttendanceCell({
           </Badge>
         )}
 
-        {checkedInAt && (
+        {state === "checked_in" && checkedInAt && (
           <span className="text-xs tabular-nums text-muted">
             {formatDateTime(checkedInAt)}
           </span>

@@ -275,7 +275,7 @@ export default function NotificationList({
             return (
               <li key={notification.id} className="space-y-1.5">
                 {showBucketHeader && (
-                  <p className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <p className="pt-1 text-xs font-semibold uppercase tracking-wider text-muted">
                     {bucket}
                   </p>
                 )}

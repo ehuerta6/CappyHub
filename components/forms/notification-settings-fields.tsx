@@ -254,7 +254,7 @@ export default function NotificationSettingsFields({
             </button>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-muted">Quick add:</span>
+            <span className="text-xs text-muted">Quick add:</span>
             {(
               [
                 { label: "+ 15m", minutes: 15 },
@@ -276,7 +276,7 @@ export default function NotificationSettingsFields({
                       reminderDraft(minutes),
                     ])
                   }
-                  className="min-h-6 rounded border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-secondary hover:border-border-strong hover:bg-hover hover:text-foreground disabled:opacity-40"
+                  className="min-h-6 rounded border border-border bg-surface-muted px-2 py-0.5 text-xs font-medium text-secondary hover:border-border-strong hover:bg-hover hover:text-foreground disabled:opacity-40"
                 >
                   {label}
                 </button>

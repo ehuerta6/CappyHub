@@ -115,6 +115,11 @@ export function SelfSignupForm({
           compact={compact}
         />
       </div>
+      {pending && (
+        <span role="status" className="sr-only">
+          Saving…
+        </span>
+      )}
       {(!compact || state.error) && <ActionFeedback state={state} />}
     </form>
   );
@@ -141,15 +146,12 @@ function SignupTypeButtons({
         value="volunteer"
         disabled={pending || full || currentType === "volunteer"}
         aria-pressed={currentType === "volunteer"}
+        aria-busy={pending && currentType === "volunteer"}
         aria-label={`${currentType === "volunteer" ? "Signed up as Volunteer for" : "Sign Up as Volunteer for"} ${eventName} (2 Points per hour)`}
         data-tone="brand"
         className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
-        {pending
-          ? "Saving…"
-          : currentType === "volunteer"
-            ? "Signed up"
-            : "Sign Up"}
+        {currentType === "volunteer" ? "Signed up" : "Sign Up"}
       </button>
       <button
         type="submit"
@@ -157,15 +159,12 @@ function SignupTypeButtons({
         value="attendee"
         disabled={pending || full || currentType === "attendee"}
         aria-pressed={currentType === "attendee"}
+        aria-busy={pending && currentType === "attendee"}
         aria-label={`${currentType === "attendee" ? "Attending as an Attendee at" : "Attend as an Attendee at"} ${eventName} (1 Point per hour)`}
         data-tone="teal"
         className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
-        {pending
-          ? "Saving…"
-          : currentType === "attendee"
-            ? "Attending"
-            : "Attend"}
+        {currentType === "attendee" ? "Attending" : "Attend"}
       </button>
     </>
   );
@@ -211,7 +210,8 @@ export function RosterSignupTypeForm({
       <div
         role="group"
         aria-label={`Change signup type for ${officerName}`}
-        className="segmented-control"
+        aria-busy={pending}
+        className={`segmented-control transition-opacity ${pending ? "opacity-85" : ""}`}
       >
         {(
           [
@@ -228,10 +228,11 @@ export function RosterSignupTypeForm({
               value={value}
               disabled={pending || active}
               aria-pressed={active}
+              aria-busy={pending && requestedType === value}
               data-tone={value === "attendee" ? "teal" : "brand"}
               className="segmented-control__item"
             >
-              {pending && requestedType === value ? "Saving…" : label}
+              {label}
             </button>
           );
         })}

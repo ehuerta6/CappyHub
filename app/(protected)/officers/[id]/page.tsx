@@ -43,8 +43,11 @@ import {
 import {
   AlertTriangle,
   CalendarCheck2,
+  CalendarDays,
   CheckCircle2,
+  CheckSquare,
   GraduationCap,
+  History,
   Mail,
   Shield,
   Trophy,
@@ -531,18 +534,18 @@ export default async function OfficerDetailPage({
         className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${showWarnings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
       >
         <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <Trophy aria-hidden="true" size={14} className="text-subtle" />
+            <span>
               {selectedPeriod
                 ? `Points (${selectedPeriod.name})`
                 : "Total points"}
-            </p>
-            <Trophy aria-hidden="true" size={14} className="text-muted" />
-          </div>
+            </span>
+          </p>
           {selectedPeriod && !periodSummaryResult.error ? (
-            <div className="mt-2 space-y-1">
+            <div className="mt-1 space-y-1">
               <div className="flex flex-wrap items-baseline gap-2">
-                <p className="text-2xl font-semibold leading-none text-foreground">
+                <p className="m-0 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                   <PointValue value={periodPoints} />
                 </p>
                 {periodRank !== null && (
@@ -552,37 +555,35 @@ export default async function OfficerDetailPage({
                 )}
               </div>
               {!total.error && (
-                <p className="text-xs text-muted">
+                <p className="m-0 text-xs text-muted">
                   All-time: <PointValue value={total.data.total_points ?? 0} />
                 </p>
               )}
             </div>
           ) : total.error ? (
-            <p role="alert" className="mt-2 text-xs">
+            <p role="alert" className="mt-1 text-xs">
               Total points unavailable.
             </p>
           ) : (
-            <p className="mt-2 text-2xl font-semibold leading-none text-foreground">
+            <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               <PointValue value={total.data.total_points ?? 0} />
             </p>
           )}
         </div>
 
         <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Recorded events
-            </p>
+          <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
             <CalendarCheck2
               aria-hidden="true"
               size={14}
-              className="text-muted"
+              className="text-subtle"
             />
-          </div>
-          <div className="mt-2 space-y-2">
-            <p className="text-2xl font-semibold leading-none tabular-nums text-foreground">
+            <span>Recorded events</span>
+          </p>
+          <div className="mt-1 space-y-2">
+            <p className="m-0 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {officerActivity.totalRecordedEventsCount}{" "}
-              <span className="text-xs font-normal text-muted">
+              <span className="text-xs font-normal tracking-normal text-muted">
                 {officerActivity.totalRecordedEventsCount === 1
                   ? "signup"
                   : "signups"}
@@ -600,16 +601,18 @@ export default async function OfficerDetailPage({
         </div>
 
         <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Task completion
-            </p>
-            <CheckCircle2 aria-hidden="true" size={14} className="text-muted" />
-          </div>
-          <div className="mt-2 space-y-2">
+          <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <CheckCircle2
+              aria-hidden="true"
+              size={14}
+              className="text-subtle"
+            />
+            <span>Task completion</span>
+          </p>
+          <div className="mt-1 space-y-2">
             <div className="flex flex-wrap items-baseline gap-2">
               <p
-                className={`text-2xl font-semibold leading-none tabular-nums ${
+                className={`m-0 text-2xl font-semibold tracking-tight tabular-nums ${
                   officerActivity.taskCompletionPercent === null
                     ? "text-muted"
                     : officerActivity.taskCompletionPercent >= 100
@@ -662,26 +665,24 @@ export default async function OfficerDetailPage({
 
         {showWarnings && (
           <div
-            className={`rounded-lg border p-4 ${
+            className={`rounded-lg border px-4 py-3.5 ${
               approvedCount >= 3
                 ? "border-warning-border bg-warning-bg/30"
                 : "border-border bg-surface"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Approved warnings
-              </p>
+            <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
               <AlertTriangle
                 aria-hidden="true"
                 size={14}
-                className={approvedCount >= 3 ? "text-warning" : "text-muted"}
+                className={approvedCount >= 3 ? "text-warning" : "text-subtle"}
               />
-            </div>
-            <p className="mt-2 text-2xl font-semibold leading-none tabular-nums text-foreground">
+              <span>Approved warnings</span>
+            </p>
+            <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {approvedCount}
             </p>
-            <p className="mt-1.5 text-xs text-muted">
+            <p className="m-0 mt-0.5 text-xs text-muted">
               {approvedCount === 0
                 ? "Good standing"
                 : approvedCount >= 3
@@ -699,6 +700,7 @@ export default async function OfficerDetailPage({
       >
         <SectionHeading
           title={`Point history (${officerTransactions.length})`}
+          icon={<History size={15} aria-hidden="true" />}
           action={
             <div className="flex flex-wrap items-center gap-2.5">
               <ExportCsvButton
@@ -749,6 +751,7 @@ export default async function OfficerDetailPage({
         >
           <SectionHeading
             title={`Associated tasks (${associatedTasks.length})`}
+            icon={<CheckSquare size={15} aria-hidden="true" />}
           />
           {tasks.error ? (
             <p role="alert" className="text-sm">
@@ -825,6 +828,7 @@ export default async function OfficerDetailPage({
         >
           <SectionHeading
             title={`Associated events (${associatedEvents.length})`}
+            icon={<CalendarDays size={15} aria-hidden="true" />}
           />
           {events.error ? (
             <p role="alert" className="text-sm">

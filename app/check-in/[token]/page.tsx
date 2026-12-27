@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { fetchAllPages } from "@/lib/csv";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,6 +11,47 @@ import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
 import MemberCheckInForm from "./member-check-in-form";
 import OfficerCheckInForm from "./officer-check-in-form";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(token)) {
+    return {
+      title: "Event check-in · Cappy Hub",
+      description: "Coding Interview Club event check-in.",
+    };
+  }
+  const supabase = await createClient();
+  const { data } = await supabase
+    .rpc("get_event_checkin", { p_token: token })
+    .maybeSingle();
+  if (!data || data.deleted || data.cancelled) {
+    return {
+      title: "Event check-in · Cappy Hub",
+      description: "Coding Interview Club event check-in.",
+    };
+  }
+  const schedule = formatEventSchedule(data.starts_at, data.ends_at);
+  const title = `${data.name} · Check-in`;
+  const description = `Check in for ${data.name} (${schedule} MT) — Coding Interview Club.`;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export default async function CheckInPage({
   params,
