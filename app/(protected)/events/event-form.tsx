@@ -525,6 +525,17 @@ export default function EventForm({
                   )}
                 </div>
                 <div className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border bg-surface-muted/40 px-3 py-1">
+                  {normalizedOfficerQuery &&
+                    officers.every(
+                      (officer) =>
+                        !officer.name
+                          .toLowerCase()
+                          .includes(normalizedOfficerQuery),
+                    ) && (
+                      <p className="m-0 py-2.5 text-xs text-muted">
+                        No officers match &ldquo;{officerQuery.trim()}&rdquo;.
+                      </p>
+                    )}
                   {officers.map((officer) => {
                     const matches =
                       !normalizedOfficerQuery ||

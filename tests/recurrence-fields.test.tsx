@@ -224,3 +224,34 @@ it("uses the same recurrence preview behavior for Tasks as for Events", () => {
   }
   expect(taskHtml).toContain("Each Task keeps");
 });
+
+it("renders a concise natural-language schedule summary and missing-start-day hint", () => {
+  const validHtml = renderFields(
+    {
+      frequency: "weekly",
+      interval: 1,
+      weekdays: ["TU", "TH"],
+      count: 6,
+      until: null,
+    },
+    "2026-10-06",
+    "Event",
+  );
+  expect(validHtml).toContain("Every Tuesday and Thursday for 6 occurrences.");
+
+  const mismatchedHtml = renderFields(
+    {
+      frequency: "weekly",
+      interval: 1,
+      weekdays: ["MO"],
+      count: 6,
+      until: null,
+    },
+    "2026-10-06",
+    "Event",
+  );
+  expect(mismatchedHtml).toContain(
+    "Include Tuesday (the first date) to generate this weekly schedule.",
+  );
+  expect(mismatchedHtml).toContain("+ Include Tuesday");
+});

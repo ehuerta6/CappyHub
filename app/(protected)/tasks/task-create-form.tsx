@@ -100,6 +100,9 @@ export default function TaskCreateForm({
   const initialOfficerIds = new Set(
     submittedValues(state.values, "officer_ids").map(Number),
   );
+  const [selectedOfficerCount, setSelectedOfficerCount] = useState(
+    initialOfficerIds.size,
+  );
   const selectedEventIds = useRef(initialEventIds);
   const initialResourceLinks = resourceLinksForForm(resourceLinks);
   const resourceLinksValue = submittedValue(
@@ -435,11 +438,16 @@ export default function TaskCreateForm({
             contentClassName="mt-3 space-y-3 border-t border-border pt-3"
             summary={
               <>
-                <span className="text-sm text-muted group-hover:text-foreground">
-                  Pre-assign Officers when this Task is created
-                  {initialOfficerIds.size > 0
-                    ? ` (${initialOfficerIds.size} selected)`
-                    : ""}
+                <span
+                  className={`text-sm group-hover:text-foreground ${
+                    selectedOfficerCount > 0
+                      ? "font-medium text-foreground"
+                      : "text-muted"
+                  }`}
+                >
+                  {selectedOfficerCount > 0
+                    ? `${selectedOfficerCount} ${selectedOfficerCount === 1 ? "Officer" : "Officers"} selected for assignment`
+                    : "Pre-assign Officers when this Task is created"}
                 </span>
                 <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
                   Configure
@@ -456,6 +464,7 @@ export default function TaskCreateForm({
               officers={officers}
               initialSelectedIds={[...initialOfficerIds]}
               disabled={pending}
+              onSelectionChange={setSelectedOfficerCount}
             />
             <FieldError id="task-officers-error">
               {fieldErrors.officer_ids}

@@ -214,42 +214,52 @@ export default function TimeSlotsEditor({
                 Officers choose the slots they can attend. Each selected slot
                 has its own capacity and participation Points.
               </p>
-              <fieldset className="space-y-2 lg:flex lg:flex-wrap lg:gap-4 lg:space-y-0">
-                <legend className="text-sm font-medium">
+              <fieldset className="m-0 border-0 p-0">
+                <legend className="mb-1.5 px-0 text-xs font-semibold text-secondary">
                   Authoring method
                 </legend>
-                {initialSlots.length === 0 && (
-                  <label className="flex items-center gap-2">
+                <div className="segmented-control">
+                  {initialSlots.length === 0 && (
+                    <label
+                      data-active={method === "equal" ? "true" : undefined}
+                      className="segmented-control__item"
+                    >
+                      <input
+                        type="radio"
+                        name="time_slot_method"
+                        value="equal"
+                        checked={method === "equal"}
+                        onChange={() => {
+                          setMethod("equal");
+                          onSlotsChange?.(
+                            JSON.stringify(serializeSlots(equalDrafts)),
+                          );
+                        }}
+                        className="sr-only"
+                      />
+                      <span>Equal Time Slots</span>
+                    </label>
+                  )}
+                  <label
+                    data-active={method === "custom" ? "true" : undefined}
+                    className="segmented-control__item"
+                  >
                     <input
                       type="radio"
                       name="time_slot_method"
-                      value="equal"
-                      checked={method === "equal"}
+                      value="custom"
+                      checked={method === "custom"}
                       onChange={() => {
-                        setMethod("equal");
+                        setMethod("custom");
                         onSlotsChange?.(
-                          JSON.stringify(serializeSlots(equalDrafts)),
+                          JSON.stringify(serializeSlots(customSlots)),
                         );
                       }}
+                      className="sr-only"
                     />
-                    Equal Time Slots
+                    <span>Custom Time Slots</span>
                   </label>
-                )}
-                <label className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="time_slot_method"
-                    value="custom"
-                    checked={method === "custom"}
-                    onChange={() => {
-                      setMethod("custom");
-                      onSlotsChange?.(
-                        JSON.stringify(serializeSlots(customSlots)),
-                      );
-                    }}
-                  />
-                  Custom Time Slots
-                </label>
+                </div>
               </fieldset>
               {method === "equal" ? (
                 <div className="space-y-3">
@@ -295,7 +305,12 @@ export default function TimeSlotsEditor({
                   <div className="event-form-fields">
                     {equalDrafts.map((slot, index) => (
                       <label key={index}>
-                        Slot {index + 1} capacity (optional)
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span>Slot {index + 1} capacity (optional)</span>
+                          <span className="text-xs font-normal tabular-nums text-muted">
+                            {slot.start_time}–{slot.end_time}
+                          </span>
+                        </span>
                         <input
                           type="number"
                           min="1"
