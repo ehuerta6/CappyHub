@@ -164,7 +164,7 @@ export default async function AdminPage({
       <nav aria-label="Administration areas" className="relative pt-2">
         <CappyPeek
           height={42}
-          className="absolute -top-[34px] right-4 hidden md:block"
+          className="absolute -top-[34px] right-4 hidden md:block lg:mr-4"
         />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {adminAreas.map((area) => {

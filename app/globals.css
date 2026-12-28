@@ -2928,7 +2928,8 @@ button.cappy-peek-trigger:hover .cappy-thought-cloud {
 @media (min-width: 1024px) {
   /* Keep messages in the flex row so they cannot cover adjacent controls. */
   nav > .cappy-peek-anchor {
-    position: relative;
+    position: static;
+    width: fit-content;
     order: 1;
     margin-inline-start: auto;
   }
@@ -2941,7 +2942,8 @@ button.cappy-peek-trigger:hover .cappy-thought-cloud {
   }
 
   nav > .cappy-peek-anchor .cappy-thought-cloud,
-  .calendar-peek .cappy-thought-cloud {
+  .calendar-peek .cappy-thought-cloud,
+  .summary-peek .cappy-thought-cloud {
     position: relative;
     inset: auto;
     align-self: center;

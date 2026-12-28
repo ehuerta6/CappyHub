@@ -472,11 +472,11 @@ export default async function DashboardPage({
         }
       />
 
-      <section aria-label="Club summary" className="relative md:mt-3">
+      <section aria-label="Club summary" className="relative md:mt-3 lg:mt-0">
         <CappyPeek
           height={46}
           priority
-          className="absolute -top-[42px] left-1/2 hidden -translate-x-1/2 md:block"
+          className="summary-peek absolute -top-[42px] left-1/2 hidden -translate-x-1/2 md:block lg:static lg:mx-auto lg:w-fit lg:translate-x-0"
         />
         {summary.error ? (
           <p role="alert" className={styles.inlineError}>

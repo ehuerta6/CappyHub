@@ -254,7 +254,7 @@ export default async function EventsPage({
     const signedUp = personalSignup !== undefined;
     const canAct = signupActionsOpen && eventSignupOpen(event, now.getTime());
     return canAct ? (
-      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap lg:flex-wrap">
+      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
         <SelfSignupForm
           eventId={event.id}
           eventName={event.name}
@@ -558,9 +558,9 @@ export default async function EventsPage({
                               {event.name}
                             </IntentLink>
                           </td>
-                          <td className="whitespace-nowrap">
+                          <td className="whitespace-nowrap lg:whitespace-normal">
                             <span className="inline-flex flex-wrap items-center gap-1.5">
-                              <span>
+                              <span className="lg:wrap-normal lg:text-balance">
                                 {formatEventSchedule(
                                   event.starts_at,
                                   event.ends_at,
