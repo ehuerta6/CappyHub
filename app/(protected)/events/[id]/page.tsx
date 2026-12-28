@@ -534,24 +534,24 @@ export default async function EventDetailPage({
               !event.deleted_at &&
               (canSeeAllBranches(actor) ||
                 (isLead(actor) && actor.branchIds.length > 0)) && (
-                <Link
+                <ActionLink
                   href={
                     `/tasks/new?event=${event.id}${createPeriodQuery}` as Route
                   }
-                  className="button-secondary inline-flex min-h-11 items-center justify-center rounded-md border px-3 py-2 text-sm font-medium lg:min-h-0"
+                  variant="secondary"
                 >
                   + Linked task
-                </Link>
+                </ActionLink>
               )}
             {canEdit && !event.deleted_at && (
-              <Link
+              <ActionLink
                 href={
                   `/events/new?from=${event.id}${createPeriodQuery}` as Route
                 }
-                className="button-secondary inline-flex min-h-11 items-center justify-center rounded-md border px-3 py-2 text-sm font-medium lg:min-h-0"
+                variant="secondary"
               >
                 Duplicate
-              </Link>
+              </ActionLink>
             )}
             {canEdit && !event.deleted_at && status !== "cancelled" && (
               <ActionLink

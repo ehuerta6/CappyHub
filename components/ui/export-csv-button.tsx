@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClassName } from "@/components/ui";
 import { Download } from "lucide-react";
 
 function parseDownloadFilename(
@@ -106,7 +107,7 @@ export function ExportCsvButton({
         onClick={handleExport}
         disabled={pending}
         aria-busy={pending}
-        className="button-secondary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium disabled:opacity-60 lg:min-h-0"
+        className={buttonClassName()}
       >
         <Download aria-hidden="true" size={14} />
         {pending ? "Exporting…" : label}

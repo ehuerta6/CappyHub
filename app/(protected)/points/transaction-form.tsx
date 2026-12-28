@@ -207,7 +207,7 @@ function TransactionFields({
         portalContainer={dialogRef}
         initialFocus={!defaultOfficerId}
       />
-      <label>
+      <label className="lg:gap-1">
         <span className="flex items-center justify-between gap-2">
           <span>Signed Points</span>
           <span className="inline-flex items-center gap-1">
@@ -226,6 +226,7 @@ function TransactionFields({
         </span>
         <input
           name="points"
+          className="lg:min-h-11"
           ref={pointsInput}
           type="number"
           step="any"

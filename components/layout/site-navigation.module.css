@@ -641,6 +641,13 @@
 
 /* Desktop left sidebar shell */
 @media (min-width: 1024px) {
+  .notificationCount,
+  .notificationPreviewMeta,
+  .notificationUnreadLabel,
+  .controls :global(#academic-period-state) {
+    font-size: 0.75rem;
+  }
+
   .shell {
     position: sticky;
     top: 0;

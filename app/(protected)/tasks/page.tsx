@@ -451,14 +451,13 @@ export default async function TasksPage({
   })();
 
   const renderGroup = (
-    sectionTitle: string,
     title: string,
     groupTasks: typeof tasks,
     allowSelfAssign: boolean,
     allowSelfCompletion: boolean,
   ) =>
     groupTasks.length > 0 ? (
-      <TableFrame compact label={`Tasks table: ${sectionTitle}: ${title}`}>
+      <TableFrame compact label={`${title} table`}>
         <table>
           <thead>
             <tr>
@@ -886,13 +885,7 @@ export default async function TasksPage({
       )}
       {view === "deleted" ? (
         deletedTasks.length ? (
-          renderGroup(
-            "Deleted tasks",
-            "Deleted tasks",
-            deletedTasks,
-            false,
-            false,
-          )
+          renderGroup("Deleted tasks", deletedTasks, false, false)
         ) : (
           <CappyEmptyState scene="detective" title="No deleted Tasks." />
         )
@@ -931,24 +924,17 @@ export default async function TasksPage({
         />
       ) : organizedTasks.view === "past" ? (
         organizedTasks.tasks.length > 0 ? (
-          renderGroup("Tasks", "Tasks", organizedTasks.tasks, false, false)
+          renderGroup("Tasks", organizedTasks.tasks, false, false)
         ) : null
       ) : organizedTasks.view === "all" ? (
         renderGroup(
-          "Tasks",
           "Tasks",
           organizedTasks.tasks,
           !periodSelection.isHistorical,
           !periodSelection.isHistorical,
         )
       ) : (
-        renderGroup(
-          "Tasks",
-          "Tasks",
-          tasks,
-          true,
-          !periodSelection.isHistorical,
-        )
+        renderGroup("Tasks", tasks, true, !periodSelection.isHistorical)
       )}
     </div>
   );

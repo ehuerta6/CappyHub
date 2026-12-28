@@ -283,11 +283,6 @@ export default async function CalendarPage({
         }
       />
       <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-border">
-        <CappyPeek
-          scene="clock"
-          height={44}
-          className="absolute -bottom-px left-1/2 hidden -translate-x-1/2 lg:block"
-        />
         {actor ? (
           <ViewTabs
             label="Calendar quick views"
@@ -325,6 +320,11 @@ export default async function CalendarPage({
         ) : (
           <div />
         )}
+        <CappyPeek
+          scene="clock"
+          height={44}
+          className="calendar-peek hidden lg:block"
+        />
         <div
           role="group"
           aria-label="Calendar layout"

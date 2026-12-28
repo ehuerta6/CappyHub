@@ -105,6 +105,8 @@ Keep surfaces monochrome. Pair color with text or an icon so state is never comm
 
 ## Application frame and navigation
 
+On desktop (1024 CSS pixels and wider), the shell owns the horizontal gutters. Leave 24px per side through 1279px and 36px from 1280px, with no additional page padding inside those gutters. Keep the existing centered width limits for forms and records. Use 16px vertical and 20px horizontal padding on desktop form fieldsets. Compact table body cells use 8px vertical and 12px horizontal padding. Events retains its narrower 0.55rem horizontal padding to make room for row actions.
+
 The protected application uses a fixed desktop left sidebar (`SiteNavigation`) with the existing CIC mark and Cappy Hub name, icon-paired navigation links (Dashboard, Events, Tasks, Calendar, Officers, Points, and Admin when authorized), the notification bell popover, theme toggle, academic-period selector, clickable self-profile account link, and Sign out. On narrow viewports, the shell collapses into a compact top bar with a Menu toggle for account and period controls. The selected destination uses the Calendar blue accent and `aria-current="page"`.
 
 Navigation and utility controls share height, padding, border, radius, text weight, hover, disabled, and keyboard-focus treatments. Do not add a second header or navigation treatment to an individual page.

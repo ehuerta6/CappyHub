@@ -134,13 +134,13 @@ export function DashboardTodayBanner({
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {timing.isLive ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success">
+                    <Badge tone="green" className="gap-1.5">
                       <span
                         aria-hidden="true"
                         className="size-1.5 rounded-full bg-success animate-pulse"
                       />
                       {timing.label}
-                    </span>
+                    </Badge>
                   ) : (
                     <Badge tone="blue">{timing.label}</Badge>
                   )}

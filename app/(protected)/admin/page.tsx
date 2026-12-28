@@ -164,7 +164,7 @@ export default async function AdminPage({
       <nav aria-label="Administration areas" className="relative pt-2">
         <CappyPeek
           height={42}
-          className="absolute -top-[34px] right-4 hidden md:block"
+          className="absolute -top-[34px] right-4 hidden md:block lg:mr-4"
         />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {adminAreas.map((area) => {
@@ -180,7 +180,7 @@ export default async function AdminPage({
                       <span className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface-muted text-brand">
                         <Icon aria-hidden="true" size={16} />
                       </span>
-                      <h2 className="font-semibold text-foreground">
+                      <h2 className="font-semibold text-foreground lg:text-base">
                         {area.title}
                       </h2>
                     </div>

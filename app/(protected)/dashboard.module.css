@@ -395,6 +395,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (min-width: 1024px) {
+  .metricValue {
+    font-size: 1.5rem;
+  }
+}
+
 @media (max-width: 900px) {
   .contentGrid {
     grid-template-columns: minmax(0, 1fr);

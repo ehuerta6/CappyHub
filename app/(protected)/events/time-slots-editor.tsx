@@ -214,7 +214,7 @@ export default function TimeSlotsEditor({
                 Officers choose the slots they can attend. Each selected slot
                 has its own capacity and participation Points.
               </p>
-              <fieldset className="space-y-2">
+              <fieldset className="space-y-2 lg:flex lg:flex-wrap lg:gap-4 lg:space-y-0">
                 <legend className="text-sm font-medium">
                   Authoring method
                 </legend>
@@ -253,7 +253,7 @@ export default function TimeSlotsEditor({
               </fieldset>
               {method === "equal" ? (
                 <div className="space-y-3">
-                  <label className="max-w-xs">
+                  <label className="max-w-xs lg:grid lg:max-w-md lg:gap-1.5 lg:font-medium">
                     Number of equal slots
                     <input
                       type="number"
@@ -344,7 +344,7 @@ export default function TimeSlotsEditor({
                             </span>
                           )}
                         </div>
-                        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem_auto]">
+                        <div className="time-slot-row grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem_auto]">
                           <label className="grid gap-1 text-xs font-medium text-secondary">
                             Start time
                             <input
