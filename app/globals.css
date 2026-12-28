@@ -437,21 +437,6 @@
     align-self: start;
   }
 
-  .recurrence-fields {
-    min-width: 0;
-    display: grid;
-    gap: 0.75rem;
-    border-color: var(--border-strong);
-    background: var(--surface);
-  }
-
-  .recurrence-fields:not(.recurrence-fields-expanded) {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
-  }
-
   @media (max-width: 1023px) {
     .event-form {
       grid-template-columns: minmax(0, 1fr);
@@ -502,107 +487,6 @@
 
   .task-form > label > textarea {
     min-height: 7rem;
-  }
-
-  .task-form .event-recurrence-scope {
-    display: grid;
-    min-width: 0;
-    gap: 0.65rem;
-    border-color: var(--border-strong);
-    background: var(--surface);
-  }
-
-  .task-form .event-recurrence-scope > legend {
-    color: var(--secondary);
-    font-weight: 500;
-  }
-
-  .task-form .event-recurrence-scope > label {
-    width: fit-content;
-    min-height: 2.25rem;
-  }
-
-  .task-form .event-recurrence-scope > p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-
-  .recurrence-fields > legend {
-    padding-inline: 0.35rem;
-    color: var(--secondary);
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-
-  .recurrence-fields > label {
-    display: grid;
-    align-content: start;
-    gap: 0.4rem;
-    color: var(--secondary);
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.35;
-  }
-
-  .recurrence-fields-expanded {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .recurrence-fields-expanded > p,
-  .recurrence-fields-expanded > section,
-  .recurrence-fields-expanded > fieldset {
-    grid-column: 1 / -1;
-  }
-
-  .recurrence-fields-expanded > fieldset {
-    display: grid;
-    min-width: 0;
-    gap: 0.75rem;
-    border-color: var(--border);
-    background: var(--surface-muted);
-  }
-
-  .recurrence-fields-expanded > fieldset > legend {
-    max-width: 100%;
-    line-height: 1.4;
-  }
-
-  .recurrence-fields-expanded > section {
-    border-top: 1px solid var(--border);
-    padding-top: 0.75rem;
-  }
-
-  .recurrence-fields-expanded > section > ol {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    gap: 0.25rem 1rem;
-    margin-block: 0.5rem;
-    padding-left: 1.25rem;
-  }
-
-  .recurrence-fields-expanded > p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-
-  .recurrence-fields-expanded [role="alert"] {
-    color: var(--danger);
-    font-size: 0.875rem;
-  }
-
-  .recurrence-fields:not(.recurrence-fields-expanded) > label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .recurrence-fields:not(.recurrence-fields-expanded) select {
-    width: auto;
   }
 
   tbody tr:last-child td {
@@ -2500,7 +2384,8 @@ button.compact-action-button:focus-visible {
   gap: 1.15rem;
 }
 
-[data-form-page] .event-form-section {
+[data-form-page]
+  :is(.event-form-section, .recurrence-fields, .event-recurrence-scope) {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--surface);
@@ -2508,32 +2393,9 @@ button.compact-action-button:focus-visible {
 }
 
 @media (min-width: 1024px) {
-  [data-form-page] :is(.event-form-section, .recurrence-fields) {
+  [data-form-page]
+    :is(.event-form-section, .recurrence-fields, .event-recurrence-scope) {
     padding: 1rem 1.25rem;
-  }
-
-  [data-form-page] .recurrence-fields > legend {
-    padding-inline: 0.25rem;
-    color: var(--foreground);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  [data-form-page] .recurrence-interval {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .recurrence-interval input {
-    grid-area: 2 / 1;
-  }
-
-  .recurrence-interval > span {
-    grid-area: 2 / 2;
-  }
-
-  .recurrence-interval [role="alert"] {
-    grid-column: 1 / -1;
   }
 
   [data-form-page] input[type="radio"] {
@@ -2555,7 +2417,9 @@ button.compact-action-button:focus-visible {
   }
 }
 
-[data-form-page] .event-form-section > legend {
+[data-form-page]
+  :is(.event-form-section, .recurrence-fields, .event-recurrence-scope)
+  > legend {
   border: 0;
   background: transparent;
   padding: 0 0.25rem;
@@ -2697,7 +2561,7 @@ button.compact-action-button:focus-visible {
   padding-block: 0.45rem;
 }
 
-/* Phase 8-10 craft polish: danger button accent, recurrence border, catalog grid */
+/* Phase 8-10 craft polish: danger button accent and catalog grid */
 button.button-danger,
 .button-danger {
   border-color: var(--danger-border);
@@ -2709,11 +2573,6 @@ button.button-danger:hover:not(:disabled),
   border-color: var(--danger);
   background: var(--danger-bg);
   color: var(--danger);
-}
-
-[data-form-page] .recurrence-fields {
-  border-color: var(--border);
-  border-radius: 0.5rem;
 }
 
 .catalog-position-list li:nth-last-child(-n + 3) {
@@ -3378,24 +3237,21 @@ button.filter-pill[data-tone="warning"][aria-pressed="true"]:hover:not(
 
 /* Recurrence builder & nested form UX refinements */
 .recurrence-fields,
-.recurrence-fields.recurrence-fields-expanded,
-.recurrence-fields:not(.recurrence-fields-expanded) {
+.event-recurrence-scope {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  padding: 0.875rem 1.15rem 1rem;
 }
 
-.recurrence-fields > legend {
-  padding-inline: 0.25rem;
-  color: var(--foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+@media (width < 1024px) {
+  [data-form-page] .recurrence-fields {
+    padding: 0.875rem 1.15rem 1rem;
+  }
+
+  [data-form-page] .event-recurrence-scope {
+    padding: 0.9rem 1.15rem 1.05rem;
+  }
 }
 
 .recurrence-header-row {
@@ -3428,23 +3284,20 @@ button.filter-pill[data-tone="warning"][aria-pressed="true"]:hover:not(
   gap: 0.5rem;
 }
 
-.recurrence-fields input.recurrence-number-input {
-  width: 4.75rem;
-  min-width: 4.75rem;
-  max-width: 5.5rem;
+.recurrence-fields :is(.recurrence-number-input, .recurrence-date-input) {
   min-height: 2.25rem;
   padding: 0.35rem 0.55rem;
-  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.recurrence-fields input.recurrence-number-input {
+  width: 4.75rem;
+  text-align: center;
 }
 
 .recurrence-fields input.recurrence-date-input {
   width: 11.25rem;
   min-width: 10rem;
-  max-width: 100%;
-  min-height: 2.25rem;
-  padding: 0.35rem 0.6rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .recurrence-unit-label {
@@ -3655,35 +3508,12 @@ label.recurrence-weekday-pill[data-start-day="true"]:not([data-active="true"]) {
 }
 
 .recurrence-preview-more,
-.recurrence-preview-empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.45;
-}
-
+.recurrence-preview-empty,
 .recurrence-semantics-note {
   margin: 0;
   color: var(--muted);
   font-size: 0.75rem;
   line-height: 1.45;
-}
-
-.event-recurrence-scope {
-  display: grid;
-  min-width: 0;
-  gap: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  padding: 0.9rem 1.15rem 1.05rem;
-}
-
-.event-recurrence-scope > legend {
-  padding-inline: 0.25rem;
-  color: var(--foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3692,6 +3522,8 @@ label.recurrence-weekday-pill[data-start-day="true"]:not([data-active="true"]) {
   input,
   select,
   textarea,
+  label.recurrence-weekday-pill,
+  .recurrence-end-row,
   .cappy-disclosure__chevron {
     transition: none;
   }
