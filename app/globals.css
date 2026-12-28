@@ -965,7 +965,17 @@
   margin-top: 0.65rem;
 }
 
-@media (max-width: 800px) {
+@media (min-width: 1024px) {
+  .notification-audience-options {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+
+  .notification-reminder-prefix {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 800px), (1024px <= width < 1440px) {
   .notification-settings-content {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2498,8 +2508,50 @@ button.compact-action-button:focus-visible {
 }
 
 @media (min-width: 1024px) {
-  [data-form-page] .event-form-section {
-    padding-block: 1rem;
+  [data-form-page] :is(.event-form-section, .recurrence-fields) {
+    padding: 1rem 1.25rem;
+  }
+
+  [data-form-page] .recurrence-fields > legend {
+    padding-inline: 0.25rem;
+    color: var(--foreground);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  [data-form-page] .recurrence-interval {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .recurrence-interval input {
+    grid-area: 2 / 1;
+  }
+
+  .recurrence-interval > span {
+    grid-area: 2 / 2;
+  }
+
+  .recurrence-interval [role="alert"] {
+    grid-column: 1 / -1;
+  }
+
+  [data-form-page] input[type="radio"] {
+    width: auto;
+    flex: none;
+    padding: 0;
+  }
+
+  [data-form-page] .event-form-resources button {
+    min-height: 2.5rem;
+    font-size: 0.875rem;
+  }
+
+  [data-form-page]
+    :is(.event-form-resources, .time-slot-row)
+    :is(input, select, button) {
+    min-height: 2.5rem;
+    padding-block: 0.5rem;
   }
 }
 

@@ -166,7 +166,7 @@ export function RecurrenceFields({
       </label>
       {frequency !== "none" && (
         <>
-          <label>
+          <label className="recurrence-interval">
             Repeat every
             <input
               aria-label="Repeat interval"

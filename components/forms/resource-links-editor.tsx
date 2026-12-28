@@ -203,7 +203,7 @@ export default function ResourceLinksEditor({
           <div className="space-y-3">
             {rows.map((resource, index) => (
               <div
-                className="grid items-end gap-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(14rem,2fr)_auto]"
+                className="grid items-end gap-3 sm:grid-cols-[minmax(10rem,1fr)_minmax(14rem,2fr)_auto] lg:grid-cols-[minmax(9rem,1fr)_minmax(8rem,1fr)_minmax(12rem,2fr)_auto]"
                 key={resource.rowId}
               >
                 <label className="grid min-w-0 gap-1 text-sm font-medium text-secondary">
@@ -253,11 +253,13 @@ export default function ResourceLinksEditor({
                     />
                   </label>
                 ) : (
-                  <div className="text-sm text-muted sm:pb-3">
+                  <div className="text-sm text-muted sm:pb-3 lg:hidden">
                     {resource.label}
                   </div>
                 )}
-                <label className="grid min-w-0 gap-1 text-sm font-medium text-secondary sm:col-start-2 sm:row-start-2">
+                <label
+                  className={`grid min-w-0 gap-1 text-sm font-medium text-secondary sm:col-start-2 sm:row-start-2 lg:col-start-auto lg:row-start-auto ${resource.kind === "custom" ? "" : "lg:col-span-2"}`}
+                >
                   URL
                   <input
                     ref={(element) => {
@@ -278,7 +280,8 @@ export default function ResourceLinksEditor({
                 <button
                   className={buttonClassName({
                     variant: "danger",
-                    className: "sm:col-start-3 sm:row-span-2 sm:row-start-1",
+                    className:
+                      "sm:col-start-3 sm:row-span-2 sm:row-start-1 lg:col-start-auto lg:row-auto",
                   })}
                   type="button"
                   aria-label={`Remove link ${index + 1}`}
