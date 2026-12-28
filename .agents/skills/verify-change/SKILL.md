@@ -73,6 +73,14 @@ Check the user action, observed result, and relevant persisted or external side 
 
 Focused agent-driven browser interaction with an already available tool is allowed against the local synthetic application when it materially improves confidence; it is ad hoc validation, not a permanent E2E suite. Do not add browser dependencies or suites, browser automation to CI/CD or deployment, or automatic persistent screenshots. Keep Preview and Production smoke checks HTTP-only and do not automate production administrative workflows. Follow `docs/local-development.md`. When interactive verification is unavailable, report that gap and use the best reliable configured test or HTTP signal.
 
+#### Rendered UI checks
+
+For affected layouts, use the local browser policy above and the relevant contracts in `docs/design/`. Select checks that can expose a regression in the changed surface.
+
+1. Reproduce the state with real controls. Check adjacent CSS pixels on either side of each relevant layout transition (for example, Tasks at 1439 and 1440px with an active filter). Keep height, role, data and theme constant. Wait for content, `document.fonts.ready` and layout to settle after resizing.
+2. Compare `getBoundingClientRect()` heights and aligned edges of equivalent visible controls in the same row. For bottom-aligned filters, report the largest minus smallest `bottom` in CSS pixels. Measure the Assignee wrapper, since its input excludes the border. Use `getComputedStyle()` to check the intended minimum height. Distinguish wrapped actions and permitted table scrolling from page overflow (`document.documentElement.scrollWidth > document.documentElement.clientWidth`).
+3. At initial scroll, compare the first useful result or action's top and bottom with the viewport area unobstructed by fixed navigation. Record what is visible and how much scrolling the task requires. Evaluate density against the task in the independent visual pass in [impeccable](../impeccable/SKILL.md#9-verify-in-bounded-passes).
+
 ### 5. Run required completion checks
 
 Before a meaningful PR, run `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build`, as required by `docs/development-workflow.md`. Run focused checks while iterating; do not repeat the full suite after every small edit. Before full `npm test`, use `local-database-workflow` to prepare the migrations-only database with `npm run db:start` and `npm run db:reset`. Never run the full database-backed suite against arbitrary or seeded local database state.
@@ -101,6 +109,10 @@ For documentation changes, check behavior and deployment claims against current 
 ### 7. Report evidence
 
 For real-app verification, record the journey driven, environment, tested revision, observed behavior and side effects, and sanitized evidence artifacts. Screenshots or recordings supplement explicit assertions; do not treat visual appearance alone as proof of persistence or correctness.
+
+For rendered UI, use one compact record per distinct result. Group equivalent states.
+
+`Context (route, role, state, theme, width × height) | Expected (contract) | Observed (measurements and visual observations) | Impact on task | Coverage (inspected, measured, skipped or unavailable, with gaps)`
 
 Report each meaningful check and its actual result, identifying the exact
 revision it evaluated. For PR verification, capture the current head SHA and
