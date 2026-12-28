@@ -214,13 +214,12 @@ export function formatRecurrenceSummary({
   endMode: "count" | "until";
   count?: number | null;
   untilLabel?: string | null;
-}): string {
-  const safeInterval =
-    Number.isInteger(interval) && interval >= 1 ? interval : 1;
+}): string | null {
+  if (!Number.isInteger(interval) || interval < 1 || interval > 52) return null;
   let cadence: string;
 
   if (frequency === "daily") {
-    cadence = safeInterval === 1 ? "Every day" : `Every ${safeInterval} days`;
+    cadence = interval === 1 ? "Every day" : `Every ${interval} days`;
   } else {
     const ordered = WEEKDAY_ORDER.filter((day) => weekdays.includes(day));
     const isWeekdays =
@@ -228,11 +227,10 @@ export function formatRecurrenceSummary({
     const isEveryDay = ordered.length === 7;
 
     if (ordered.length === 0) {
-      cadence =
-        safeInterval === 1 ? "Every week" : `Every ${safeInterval} weeks`;
-    } else if (isEveryDay && safeInterval === 1) {
+      cadence = interval === 1 ? "Every week" : `Every ${interval} weeks`;
+    } else if (isEveryDay && interval === 1) {
       cadence = "Every day of the week";
-    } else if (isWeekdays && safeInterval === 1) {
+    } else if (isWeekdays && interval === 1) {
       cadence = "Every weekday (Mon–Fri)";
     } else {
       const names =
@@ -241,9 +239,9 @@ export function formatRecurrenceSummary({
           : ordered.map((d) => WEEKDAY_SHORT_NAMES[d]);
       const dayList = joinNaturalList(names);
       cadence =
-        safeInterval === 1
+        interval === 1
           ? `Every ${dayList}`
-          : `Every ${safeInterval} weeks on ${dayList}`;
+          : `Every ${interval} weeks on ${dayList}`;
     }
   }
 

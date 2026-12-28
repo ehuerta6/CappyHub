@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   WEEKDAY_FULL_NAMES,
   expandRecurrenceDates,
@@ -59,6 +59,7 @@ export function RecurrenceFields({
   };
 }) {
   const prefix = recordType.toLowerCase();
+  const firstWeekdayRef = useRef<HTMLInputElement>(null);
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
   const [frequency, setFrequency] = useState(() =>
     submittedValue(
@@ -76,6 +77,20 @@ export function RecurrenceFields({
       ? "until"
       : "count",
   );
+  function activateEndRow(
+    event: MouseEvent<HTMLDivElement>,
+    mode: "count" | "until",
+  ) {
+    // Leave native radio navigation intact and avoid stealing focus on Tab.
+    if (!event.detail || (event.target as Element).closest("label")) return;
+    const field = event.currentTarget.querySelector<HTMLInputElement>(
+      "input:not([type=radio])",
+    );
+    if (field === event.target) return;
+    setEndMode(mode);
+    requestAnimationFrame(() => field?.focus());
+  }
+
   const [interval, setInterval] = useState(() =>
     submittedValue(
       values,
@@ -89,11 +104,22 @@ export function RecurrenceFields({
   const [until, setUntil] = useState(() =>
     submittedValue(values, "recurrence_until", initial?.until ?? ""),
   );
-  const [selectedWeekdays, setSelectedWeekdays] = useState<string[]>(() =>
-    values
-      ? submittedValues(values, "recurrence_weekdays")
-      : (initial?.weekdays ?? []),
-  );
+  // An unset selection follows the first date. An explicit empty selection
+  // must stay empty, including after a failed submission.
+  const [chosenWeekdays, setChosenWeekdays] = useState<
+    RecurrenceWeekday[] | null
+  >(() => {
+    if (
+      values?.recurrence_frequency === "weekly" &&
+      values.recurrence_weekdays !== undefined
+    ) {
+      const submitted = submittedValues(values, "recurrence_weekdays");
+      return weekdays
+        .map(([day]) => day)
+        .filter((day) => submitted.includes(day));
+    }
+    return initial?.weekdays.length ? initial.weekdays : null;
+  });
   const [previewDate, setPreviewDate] = useState(firstDate);
 
   useEffect(() => {
@@ -115,80 +141,59 @@ export function RecurrenceFields({
 
   const effectiveStartDate = (() => {
     if (!previewDate) return "";
-    if (!editPreview) return previewDate;
+    if (!editPreview) return initial ? "" : previewDate;
     try {
       return recurrenceEditStart({
         ...editPreview,
         editedDate: previewDate,
       });
     } catch {
-      return previewDate;
+      return "";
     }
   })();
 
   const startWeekday = weekdayFromDate(effectiveStartDate);
 
-  const handleFrequencyChange = (next: string) => {
-    setFrequency(next);
-    if (next === "weekly" && selectedWeekdays.length === 0 && startWeekday) {
-      setSelectedWeekdays([startWeekday]);
-    }
-  };
+  const selectedWeekdays =
+    chosenWeekdays ?? (startWeekday ? [startWeekday] : []);
 
   const toggleWeekday = (day: RecurrenceWeekday) => {
-    setSelectedWeekdays((selected) =>
-      selected.includes(day)
-        ? selected.filter((item) => item !== day)
-        : [...selected, day],
+    setChosenWeekdays(
+      selectedWeekdays.includes(day)
+        ? selectedWeekdays.filter((item) => item !== day)
+        : [...selectedWeekdays, day],
     );
   };
 
+  let summarySentence: string | null = null;
   let previewDates: string[] | null = null;
   if (frequency === "daily" || frequency === "weekly") {
     const recurrence: RecurrenceInput = {
       frequency,
       interval: Number(interval),
-      weekdays:
-        frequency === "weekly"
-          ? (selectedWeekdays as RecurrenceInput["weekdays"])
-          : [],
+      weekdays: frequency === "weekly" ? selectedWeekdays : [],
       count: endMode === "count" ? Number(count) : null,
       until: endMode === "until" ? until : null,
     };
     try {
-      if (effectiveStartDate && (!initial || editPreview)) {
+      if (effectiveStartDate && (endMode === "count" || until)) {
         previewDates = expandRecurrenceDates(
           effectiveStartDate,
           recurrence,
           Boolean(editPreview),
         );
+        summarySentence = formatRecurrenceSummary({
+          ...recurrence,
+          endMode,
+          untilLabel: recurrence.until
+            ? formatPreviewDate(recurrence.until)
+            : null,
+        });
       }
     } catch {
       // This preview is informational; server validation remains authoritative.
     }
   }
-
-  const parsedInterval = Number(interval);
-  const parsedCount = Number(count);
-  const untilLabel =
-    until && /^\d{4}-\d{2}-\d{2}$/.test(until)
-      ? formatPreviewDate(until)
-      : null;
-
-  const summarySentence =
-    frequency === "daily" || frequency === "weekly"
-      ? formatRecurrenceSummary({
-          frequency,
-          interval: Number.isInteger(parsedInterval) ? parsedInterval : 1,
-          weekdays: selectedWeekdays as RecurrenceWeekday[],
-          endMode,
-          count:
-            endMode === "count" && Number.isInteger(parsedCount)
-              ? parsedCount
-              : null,
-          untilLabel,
-        })
-      : null;
 
   const missingStartWeekday =
     frequency === "weekly" &&
@@ -243,7 +248,7 @@ export function RecurrenceFields({
                     name="recurrence_frequency"
                     value={option.value}
                     checked={active}
-                    onChange={() => handleFrequencyChange(option.value)}
+                    onChange={() => setFrequency(option.value)}
                     className="sr-only"
                   />
                   <span>{option.label}</span>
@@ -326,6 +331,7 @@ export function RecurrenceFields({
                     >
                       <input
                         type="checkbox"
+                        ref={isStartDay ? firstWeekdayRef : undefined}
                         name="recurrence_weekdays"
                         value={value}
                         checked={checked}
@@ -346,13 +352,10 @@ export function RecurrenceFields({
                   <button
                     type="button"
                     className="button-secondary min-h-7 px-2 py-0.5 text-xs"
-                    onClick={() =>
-                      setSelectedWeekdays((prev) =>
-                        prev.includes(startWeekday)
-                          ? prev
-                          : [...prev, startWeekday],
-                      )
-                    }
+                    onClick={() => {
+                      toggleWeekday(startWeekday);
+                      firstWeekdayRef.current?.focus();
+                    }}
                   >
                     + Include {WEEKDAY_FULL_NAMES[startWeekday]}
                   </button>
@@ -377,7 +380,7 @@ export function RecurrenceFields({
             <div className="recurrence-ends-options">
               <div
                 className={`recurrence-end-row${endMode === "count" ? " recurrence-end-row--active" : ""}`}
-                onClick={() => setEndMode("count")}
+                onClick={(event) => activateEndRow(event, "count")}
               >
                 <label className="recurrence-end-radio">
                   <input
@@ -404,10 +407,9 @@ export function RecurrenceFields({
                   max="500"
                   step="1"
                   value={count}
-                  onFocus={() => setEndMode("count")}
                   onChange={(event) => setCount(event.target.value)}
                   required={endMode === "count"}
-                  className="recurrence-number-input"
+                  className="recurrence-number-input disabled:pointer-events-none"
                 />
                 <span className="recurrence-unit-label">
                   occurrences{" "}
@@ -420,7 +422,7 @@ export function RecurrenceFields({
 
               <div
                 className={`recurrence-end-row${endMode === "until" ? " recurrence-end-row--active" : ""}`}
-                onClick={() => setEndMode("until")}
+                onClick={(event) => activateEndRow(event, "until")}
               >
                 <label className="recurrence-end-radio">
                   <input
@@ -444,10 +446,9 @@ export function RecurrenceFields({
                       : undefined
                   }
                   value={until}
-                  onFocus={() => setEndMode("until")}
                   onChange={(event) => setUntil(event.target.value)}
                   required={endMode === "until"}
-                  className="recurrence-date-input"
+                  className="recurrence-date-input disabled:pointer-events-none"
                 />
                 <span className="text-xs text-muted">inclusive</span>
               </div>

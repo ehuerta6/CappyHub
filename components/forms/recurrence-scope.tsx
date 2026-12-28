@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { RecurrenceFields } from "./recurrence-fields";
-import { formatRecurrenceSummary, recurrenceFromRule } from "@/lib/recurrence";
+import {
+  formatRecurrenceSummary,
+  recurrenceFromRule,
+  weekdayFromDate,
+} from "@/lib/recurrence";
 import type { FormFieldErrors, FormValues } from "@/lib/form-feedback";
 
 export const recurrenceScopeLabels = {
@@ -58,11 +62,15 @@ export function RecurrenceScope({
     }
   })();
 
+  const seriesWeekday = weekdayFromDate(series.starts_on ?? "");
   const currentRuleSummary = parsedSeriesRule
     ? formatRecurrenceSummary({
         frequency: parsedSeriesRule.frequency,
         interval: parsedSeriesRule.interval,
-        weekdays: parsedSeriesRule.weekdays,
+        weekdays:
+          parsedSeriesRule.weekdays.length || !seriesWeekday
+            ? parsedSeriesRule.weekdays
+            : [seriesWeekday],
         endMode: parsedSeriesRule.until ? "until" : "count",
         count: parsedSeriesRule.count,
         untilLabel: parsedSeriesRule.until
