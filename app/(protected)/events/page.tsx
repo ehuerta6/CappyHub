@@ -254,7 +254,7 @@ export default async function EventsPage({
     const signedUp = personalSignup !== undefined;
     const canAct = signupActionsOpen && eventSignupOpen(event, now.getTime());
     return canAct ? (
-      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
+      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap lg:flex-wrap">
         <SelfSignupForm
           eventId={event.id}
           eventName={event.name}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClassName } from "@/components/ui";
 import { Check, ClipboardList, Copy, Link2, Mail } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import { displayPoints } from "@/lib/participation";
@@ -78,7 +79,7 @@ export function CopyCanonicalLinkButton({
       type="button"
       onClick={() => void handleCopy()}
       aria-label={label}
-      className="button-secondary inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium lg:min-h-0"
+      className={buttonClassName()}
     >
       {copied ? (
         <Check aria-hidden="true" size={14} className="text-success" />
@@ -123,7 +124,7 @@ export function CopyEmailsButton({
       type="button"
       onClick={() => void handleCopy()}
       aria-label={`${label} (${uniqueEmails.length})`}
-      className="button-secondary inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium lg:min-h-0"
+      className={buttonClassName()}
     >
       {copied ? (
         <Check aria-hidden="true" size={14} className="text-success" />
@@ -191,7 +192,7 @@ export function CopyDetailsButton(props: DetailsProps) {
       type="button"
       onClick={() => void handleCopy()}
       aria-label={label}
-      className="button-secondary inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm font-medium lg:min-h-0"
+      className={buttonClassName()}
     >
       {copied ? (
         <Check aria-hidden="true" size={14} className="text-success" />

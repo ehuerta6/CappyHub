@@ -1641,6 +1641,7 @@ it("shows Task-specific details and inline self-assignment in the flat Tasks tab
     },
   ];
   const html = await render(TasksPage);
+  expect(html).toContain('aria-label="Tasks table"');
   expect(html).toContain("<table");
   expect(html).toContain('<th scope="col">Task</th>');
   for (const heading of ["Due", "Type", "Branch", "Officers", "Status"])

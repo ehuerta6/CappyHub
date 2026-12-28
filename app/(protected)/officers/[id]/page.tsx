@@ -408,7 +408,7 @@ export default async function OfficerDetailPage({
             />
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground lg:font-bold">
                   {officer.name}
                 </h1>
                 <StatusBadge status={officer.status} />

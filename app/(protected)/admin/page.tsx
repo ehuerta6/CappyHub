@@ -180,7 +180,7 @@ export default async function AdminPage({
                       <span className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface-muted text-brand">
                         <Icon aria-hidden="true" size={16} />
                       </span>
-                      <h2 className="font-semibold text-foreground">
+                      <h2 className="font-semibold text-foreground lg:text-base">
                         {area.title}
                       </h2>
                     </div>

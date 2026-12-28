@@ -726,6 +726,16 @@
   font-size: 0.75rem;
 }
 
+@media (min-width: 1024px) {
+  .branchLabel,
+  .jumpLabel,
+  .jumpCount,
+  .dateCue,
+  .nestedTasksTitle {
+    font-size: 0.75rem;
+  }
+}
+
 /* Touch ergonomics for coarse pointers */
 @media (pointer: coarse) {
   .timelineRoot .segmentedGroup button.segmentedBtn,

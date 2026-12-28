@@ -26,6 +26,7 @@ import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { ViewTabs } from "@/components/ui/view-tabs";
 import {
   ActionLink,
+  buttonClassName,
   Badge,
   BranchBadges,
   ListFilterBar,
@@ -246,7 +247,7 @@ export default async function OfficersPage({
                   href={
                     `/officers/catalogs${params.period ? `?period=${params.period}` : ""}` as Route
                   }
-                  className="button-secondary inline-flex min-h-11 items-center justify-center rounded-md px-3 py-2 text-sm font-medium lg:min-h-0"
+                  className={buttonClassName({ className: "max-lg:border-0" })}
                 >
                   Manage catalogs
                 </Link>

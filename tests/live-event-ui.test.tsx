@@ -50,7 +50,9 @@ it("updates live status and removes ended events without navigation", () => {
   );
   expect(container.textContent).toContain("Starts in 1m");
   act(() => vi.advanceTimersByTime(60000));
-  expect(container.textContent).toContain("Live now");
+  expect(
+    container.querySelector(".status-badge.badge-green")?.textContent,
+  ).toContain("Live now");
   act(() => vi.advanceTimersByTime(60000));
   expect(container.textContent).toBe("");
 });

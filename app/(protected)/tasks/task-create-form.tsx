@@ -276,7 +276,7 @@ export default function TaskCreateForm({
               {fieldErrors.description}
             </FieldError>
           </label>
-          <label className={fieldLabelClassName}>
+          <label className={`${fieldLabelClassName} lg:col-span-full`}>
             Type
             <select
               name="task_type"
