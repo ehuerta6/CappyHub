@@ -200,13 +200,12 @@ A simple interface can still be deliberate.
 
 ### 9. Verify in bounded passes
 
-When implementation tools allow rendered inspection:
+For implementation work, finish the intended change before critique. When rendered inspection is available, use the local browser policy and [rendered UI checks](../verify-change/SKILL.md#rendered-ui-checks) in `verify-change`.
 
-1. build the complete intended change;
-2. inspect relevant desktop and smaller-screen states;
-3. collect problems into one batch;
-4. fix the batch;
-5. perform one final confirmation pass.
+1. Inspect the affected desktop and smaller-screen states in a separate critique pass without editing. Judge the rendered experience against the user's task independently of the implementation rationale.
+2. Identify what draws attention first, which actions and results are visible before scrolling, and whether controls crowd out useful content. Compare this assessment with measured geometry. An intentional wrap or scroll can support the task.
+3. Report confirmed defects separately from open questions and preferences. Explain the observed impact. A pass may find no defects.
+4. For implementation work, batch in-scope fixes and confirm once under the same conditions. For review only, stop at findings.
 
 Do not enter an endless polish loop.
 

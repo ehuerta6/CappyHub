@@ -4,9 +4,9 @@
 
 The committed `.agents/skills/` directory is the source agents use in this repository. These files make Cappy Hub workflows available to contributors without requiring a personal global installation.
 
-The 13 reusable workflow skills listed below are adapted from the shared workflow catalog. Cappy Hub's copies add project-specific requirements and remain authoritative for this repository. The latest source revision reconciled here is `4ad5454ceaf5f6362acb9a4bc3c98f516c68fd5d`.
+The 13 reusable workflow skills listed below are adapted from the shared workflow catalog. Cappy Hub's copies add project-specific requirements and remain authoritative for this repository. The latest source revision reconciled here is `fe0624d03cda3dd367bbed45c7c45a386cf69ccd`.
 
-This reconciliation applies reusable improvements to scope discovery, direct implementation, bounded delegation, verification evidence, durable context, handoffs, and issue/spec formatting. Cappy Hub's issue forms, product source order, database safety rules, and documented delivery checks remain authoritative where they are more specific.
+This reconciliation applies reusable improvements to scope discovery, direct implementation, bounded delegation, rendered UI measurements and visual critique, verification evidence, durable context, handoffs, and issue/spec formatting. Cappy Hub's issue forms, product source order, database safety rules, and documented delivery checks remain authoritative where they are more specific.
 
 | Cappy Hub skill       | Shared workflow source                | Local responsibility                                                               |
 | --------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
