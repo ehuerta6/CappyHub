@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { RecurrenceFields } from "./recurrence-fields";
-import { recurrenceFromRule } from "@/lib/recurrence";
+import {
+  formatRecurrenceSummary,
+  recurrenceFromRule,
+  weekdayFromDate,
+} from "@/lib/recurrence";
 import type { FormFieldErrors, FormValues } from "@/lib/form-feedback";
 
 export const recurrenceScopeLabels = {
@@ -10,6 +14,16 @@ export const recurrenceScopeLabels = {
   following: "This and following occurrences",
   series: "All occurrences",
 } as const;
+
+const recurrenceScopeDescriptions = {
+  occurrence:
+    "Updates only this single record. Other occurrences in the series stay unchanged.",
+  following:
+    "Applies changed fields to this record and all future occurrences. Removed occurrences stay removed.",
+  series:
+    "Applies changed fields across every occurrence in the series. Each record keeps its own workflow history.",
+} as const;
+
 export type RecurrenceSeries = {
   id: number;
   revision: number;
@@ -36,8 +50,40 @@ export function RecurrenceScope({
   values?: FormValues;
   fieldErrors?: FormFieldErrors;
 }) {
-  const [scope, setScope] = useState("occurrence");
+  const [scope, setScope] =
+    useState<keyof typeof recurrenceScopeLabels>("occurrence");
   const [changeRecurrence, setChangeRecurrence] = useState(false);
+
+  const parsedSeriesRule = (() => {
+    try {
+      return recurrenceFromRule(series.recurrence_rule);
+    } catch {
+      return null;
+    }
+  })();
+
+  const seriesWeekday = weekdayFromDate(series.starts_on ?? "");
+  const currentRuleSummary = parsedSeriesRule
+    ? formatRecurrenceSummary({
+        frequency: parsedSeriesRule.frequency,
+        interval: parsedSeriesRule.interval,
+        weekdays:
+          parsedSeriesRule.weekdays.length || !seriesWeekday
+            ? parsedSeriesRule.weekdays
+            : [seriesWeekday],
+        endMode: parsedSeriesRule.until ? "until" : "count",
+        count: parsedSeriesRule.count,
+        untilLabel: parsedSeriesRule.until
+          ? new Intl.DateTimeFormat("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(`${parsedSeriesRule.until}T12:00:00Z`))
+          : null,
+      })
+    : null;
+
   return (
     <fieldset className="event-recurrence-scope lg:col-span-2 space-y-3">
       <legend>
@@ -60,43 +106,75 @@ export function RecurrenceScope({
           />
         </>
       )}
-      {Object.entries(recurrenceScopeLabels).map(([value, label]) => (
-        <label key={value} className="flex items-center gap-2">
-          <input
-            type="radio"
-            name="scope"
-            value={value}
-            checked={scope === value}
-            onChange={() => setScope(value)}
-          />
-          {label}
-        </label>
-      ))}
+
+      {currentRuleSummary && (
+        <p className="m-0 text-xs font-medium text-secondary">
+          Current schedule:{" "}
+          <span className="font-semibold text-foreground">
+            {currentRuleSummary}
+          </span>
+        </p>
+      )}
+
+      <div
+        className="segmented-control segmented-control--wrap"
+        role="radiogroup"
+        aria-label={`${editing ? "Edit" : "Apply"} scope`}
+      >
+        {(
+          Object.entries(recurrenceScopeLabels) as [
+            keyof typeof recurrenceScopeLabels,
+            string,
+          ][]
+        ).map(([value, label]) => {
+          const active = scope === value;
+          return (
+            <label
+              key={value}
+              data-active={active ? "true" : undefined}
+              className="segmented-control__item"
+            >
+              <input
+                type="radio"
+                name="scope"
+                value={value}
+                checked={active}
+                onChange={() => setScope(value)}
+                className="sr-only"
+              />
+              <span>{label}</span>
+            </label>
+          );
+        })}
+      </div>
+
+      <p className="m-0 text-xs text-muted">
+        {recurrenceScopeDescriptions[scope]}
+      </p>
+
       {editing && scope !== "occurrence" && (
-        <>
-          <p>
-            Only changed fields are applied. Each occurrence keeps its own
-            workflow history. Removed occurrences stay removed and keep their
-            details.
-          </p>
-          <label>
+        <div className="space-y-3 border-t border-border pt-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
             <input
               type="checkbox"
               name="change_recurrence"
               checked={changeRecurrence}
               onChange={(event) => setChangeRecurrence(event.target.checked)}
-            />{" "}
-            Change repeating schedule
+            />
+            <span>Change repeating schedule</span>
           </label>
           {changeRecurrence && (
-            <>
-              <p>
+            <div className="space-y-2.5">
+              <p className="m-0 text-xs text-muted">
                 The count applies to the selected scope. For all occurrences,
-                the date shifts the series by the same number of calendar days.
+                changing the date shifts the entire series by the same number of
+                calendar days.
               </p>
               <RecurrenceFields
                 recordType={recordType}
-                initial={recurrenceFromRule(series.recurrence_rule)}
+                initial={
+                  parsedSeriesRule ?? recurrenceFromRule(series.recurrence_rule)
+                }
                 values={values}
                 fieldErrors={fieldErrors}
                 firstDate={selectedDate ?? ""}
@@ -111,9 +189,9 @@ export function RecurrenceScope({
                     : undefined
                 }
               />
-            </>
+            </div>
           )}
-        </>
+        </div>
       )}
     </fieldset>
   );

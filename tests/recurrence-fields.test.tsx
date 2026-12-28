@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { RecurrenceScope } from "@/components/forms/recurrence-scope";
 import { RecurrenceFields } from "@/components/forms/recurrence-fields";
 import {
   expandRecurrenceDates,
@@ -99,6 +100,7 @@ it("previews the inclusive end date and suppresses an end date before the start"
 
   const invalid = renderFields({ ...recurrence, until: "2026-10-05" });
   expect(invalid).toContain("Complete valid recurrence details");
+  expect(invalid).not.toContain("Every Tuesday");
   expect(invalid).not.toContain("<li>");
 });
 
@@ -223,4 +225,150 @@ it("uses the same recurrence preview behavior for Tasks as for Events", () => {
     expect(taskHtml).toContain(labelDate(date));
   }
   expect(taskHtml).toContain("Each Task keeps");
+});
+
+it("renders a concise natural-language schedule summary and missing-start-day hint", () => {
+  const validHtml = renderFields(
+    {
+      frequency: "weekly",
+      interval: 1,
+      weekdays: ["TU", "TH"],
+      count: 6,
+      until: null,
+    },
+    "2026-10-06",
+    "Event",
+  );
+  expect(validHtml).toContain("Every Tuesday and Thursday for 6 occurrences.");
+
+  const mismatchedHtml = renderFields(
+    {
+      frequency: "weekly",
+      interval: 1,
+      weekdays: ["MO"],
+      count: 6,
+      until: null,
+    },
+    "2026-10-06",
+    "Event",
+  );
+  expect(mismatchedHtml).toContain(
+    "Include Tuesday (the first date) to generate this weekly schedule.",
+  );
+  expect(mismatchedHtml).toContain("+ Include Tuesday");
+  expect(mismatchedHtml).not.toContain("Every Monday");
+});
+
+it.each(["", "0", "1.5", "53"])(
+  "withholds the schedule for invalid interval %j",
+  (interval) => {
+    const html = renderToStaticMarkup(
+      <RecurrenceFields
+        recordType="Task"
+        firstDate="2026-10-06"
+        values={{
+          recurrence_frequency: "weekly",
+          recurrence_interval: interval,
+          recurrence_weekdays: ["TU"],
+          recurrence_end_mode: "count",
+          recurrence_count: "4",
+        }}
+      />,
+    );
+    expect(html).toContain("Complete valid recurrence details");
+    expect(html).not.toContain("Every ");
+    expect(html).not.toContain("Last occurrence:");
+  },
+);
+
+it("preserves an explicitly cleared weekday selection", () => {
+  const html = renderFields({
+    frequency: "weekly",
+    interval: 1,
+    weekdays: [],
+    count: 2,
+    until: null,
+  });
+  expect(html).toContain("+ Include Tuesday");
+  expect(html).not.toContain("Every ");
+});
+
+it.each(["following", "series"] as const)(
+  "previews an implicit weekly rule from the %s anchor despite a moved occurrence",
+  (scope) => {
+    const html = renderToStaticMarkup(
+      <RecurrenceFields
+        recordType="Event"
+        firstDate="2026-10-14"
+        initial={{
+          frequency: "weekly",
+          interval: 1,
+          weekdays: [],
+          count: 2,
+          until: null,
+        }}
+        editPreview={{
+          scope,
+          seriesStart: "2026-10-06",
+          selectedKey: "2026-10-13",
+          selectedDate: "2026-10-14",
+        }}
+      />,
+    );
+    expect(html).toContain("Every Tuesday for 2 occurrences.");
+    expect(html).toContain(
+      scope === "following" ? "Oct 20, 2026" : "Oct 6, 2026",
+    );
+    expect(html).not.toContain("+ Include");
+  },
+);
+
+it("describes an implicit weekly series using its start and keeps its stored rule intact", () => {
+  const rule = "RRULE:FREQ=WEEKLY;INTERVAL=1;COUNT=2";
+  const html = renderToStaticMarkup(
+    <RecurrenceScope
+      series={{
+        id: 1,
+        revision: 3,
+        recurrence_rule: rule,
+        starts_on: "2026-10-06",
+      }}
+      requestKey="edit-test"
+      recordType="Task"
+      editing
+      selectedKey="2026-10-13"
+      selectedDate="2026-10-14"
+    />,
+  );
+  expect(html).toContain("Every Tuesday for 2 occurrences");
+  expect(html).toContain(`name="recurrence_original_rule" value="${rule}"`);
+});
+
+it("enables only the selected ending field for validation and submission", () => {
+  const daily = { frequency: "daily", interval: 2 } as const;
+  const byCount = renderFields({
+    ...daily,
+    weekdays: [],
+    count: 3,
+    until: null,
+  });
+  const byDate = renderFields({
+    ...daily,
+    weekdays: [],
+    count: null,
+    until: "2026-10-10",
+  });
+  expect(byDate).toContain("Every 2 days until Oct 10, 2026.");
+  expect(byCount).toContain("Every 2 days for 3 occurrences.");
+  for (const [html, active, inactive] of [
+    [byCount, "count", "until"],
+    [byDate, "until", "count"],
+  ]) {
+    const field = (name: string) =>
+      html.match(new RegExp(`<input[^>]*name="recurrence_${name}"[^>]*>`))?.[0];
+    expect(field(active)).toContain(" required=");
+    expect(field(active)).not.toContain(" disabled=");
+    expect(field(inactive)).toContain(" disabled=");
+    expect(field(inactive)).not.toContain(" required=");
+  }
 });

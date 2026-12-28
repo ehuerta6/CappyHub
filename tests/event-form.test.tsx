@@ -186,7 +186,8 @@ it("keeps recurring edit scope choices as inline radio labels", () => {
   expect(html).toContain(
     'class="event-recurrence-scope lg:col-span-2 space-y-3"',
   );
-  expect(html.match(/class="flex items-center gap-2"/g)).toHaveLength(3);
+  expect(html).toContain("Current schedule:");
+  expect(html.match(/class="segmented-control__item"/g)).toHaveLength(3);
   expect(html.indexOf("Participation and capacity")).toBeLessThan(
     html.indexOf("event-recurrence-scope"),
   );

@@ -148,3 +148,114 @@ export function recurrenceFromRule(rule: string): RecurrenceInput {
     until: options.until?.toISOString().slice(0, 10) ?? null,
   };
 }
+
+const WEEKDAY_ORDER: readonly RecurrenceWeekday[] = [
+  "MO",
+  "TU",
+  "WE",
+  "TH",
+  "FR",
+  "SA",
+  "SU",
+];
+
+export const WEEKDAY_FULL_NAMES: Record<RecurrenceWeekday, string> = {
+  MO: "Monday",
+  TU: "Tuesday",
+  WE: "Wednesday",
+  TH: "Thursday",
+  FR: "Friday",
+  SA: "Saturday",
+  SU: "Sunday",
+};
+
+const WEEKDAY_SHORT_NAMES: Record<RecurrenceWeekday, string> = {
+  MO: "Mon",
+  TU: "Tue",
+  WE: "Wed",
+  TH: "Thu",
+  FR: "Fri",
+  SA: "Sat",
+  SU: "Sun",
+};
+
+/** Returns the RecurrenceWeekday code for a YYYY-MM-DD date string, or null if invalid. */
+export function weekdayFromDate(date: string): RecurrenceWeekday | null {
+  if (!date) return null;
+  try {
+    const parsed = Temporal.PlainDate.from(date);
+    return WEEKDAY_ORDER[parsed.dayOfWeek - 1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function joinNaturalList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+/**
+ * Formats a concise human-readable recurrence summary for UI display.
+ * Pure presentation helper — does not alter recurrence calculation or storage.
+ */
+export function formatRecurrenceSummary({
+  frequency,
+  interval,
+  weekdays,
+  endMode,
+  count,
+  untilLabel,
+}: {
+  frequency: RecurrenceFrequency;
+  interval: number;
+  weekdays: RecurrenceWeekday[];
+  endMode: "count" | "until";
+  count?: number | null;
+  untilLabel?: string | null;
+}): string | null {
+  if (!Number.isInteger(interval) || interval < 1 || interval > 52) return null;
+  let cadence: string;
+
+  if (frequency === "daily") {
+    cadence = interval === 1 ? "Every day" : `Every ${interval} days`;
+  } else {
+    const ordered = WEEKDAY_ORDER.filter((day) => weekdays.includes(day));
+    const isWeekdays =
+      ordered.length === 5 && ordered.every((d, i) => d === WEEKDAY_ORDER[i]);
+    const isEveryDay = ordered.length === 7;
+
+    if (ordered.length === 0) {
+      cadence = interval === 1 ? "Every week" : `Every ${interval} weeks`;
+    } else if (isEveryDay && interval === 1) {
+      cadence = "Every day of the week";
+    } else if (isWeekdays && interval === 1) {
+      cadence = "Every weekday (Mon–Fri)";
+    } else {
+      const names =
+        ordered.length <= 2
+          ? ordered.map((d) => WEEKDAY_FULL_NAMES[d])
+          : ordered.map((d) => WEEKDAY_SHORT_NAMES[d]);
+      const dayList = joinNaturalList(names);
+      cadence =
+        interval === 1
+          ? `Every ${dayList}`
+          : `Every ${interval} weeks on ${dayList}`;
+    }
+  }
+
+  if (
+    endMode === "count" &&
+    count !== null &&
+    count !== undefined &&
+    Number.isInteger(count) &&
+    count >= 1
+  ) {
+    return `${cadence} for ${count} ${count === 1 ? "occurrence" : "occurrences"}`;
+  }
+  if (endMode === "until" && untilLabel) {
+    return `${cadence} until ${untilLabel}`;
+  }
+  return cadence;
+}

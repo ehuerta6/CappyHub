@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
+  WEEKDAY_FULL_NAMES,
   expandRecurrenceDates,
+  formatRecurrenceSummary,
   recurrenceEditStart,
+  weekdayFromDate,
   type RecurrenceEditScope,
   type RecurrenceInput,
+  type RecurrenceWeekday,
 } from "@/lib/recurrence";
 import {
   submittedValue,
@@ -15,7 +19,7 @@ import {
 } from "@/lib/form-feedback";
 import { FieldError } from "@/components/ui";
 
-const weekdays = [
+const weekdays: readonly [RecurrenceWeekday, string][] = [
   ["MO", "Mon"],
   ["TU", "Tue"],
   ["WE", "Wed"],
@@ -23,7 +27,16 @@ const weekdays = [
   ["FR", "Fri"],
   ["SA", "Sat"],
   ["SU", "Sun"],
-] as const;
+];
+
+function formatPreviewDate(date: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T12:00:00Z`));
+}
 
 export function RecurrenceFields({
   recordType,
@@ -46,6 +59,7 @@ export function RecurrenceFields({
   };
 }) {
   const prefix = recordType.toLowerCase();
+  const firstWeekdayRef = useRef<HTMLInputElement>(null);
   const fieldsRef = useRef<HTMLFieldSetElement>(null);
   const [frequency, setFrequency] = useState(() =>
     submittedValue(
@@ -54,13 +68,29 @@ export function RecurrenceFields({
       initial?.frequency ?? "none",
     ),
   );
-  const [endMode, setEndMode] = useState(() =>
+  const [endMode, setEndMode] = useState<"count" | "until">(() =>
     submittedValue(
       values,
       "recurrence_end_mode",
       initial?.until ? "until" : "count",
-    ),
+    ) === "until"
+      ? "until"
+      : "count",
   );
+  function activateEndRow(
+    event: MouseEvent<HTMLDivElement>,
+    mode: "count" | "until",
+  ) {
+    // Leave native radio navigation intact and avoid stealing focus on Tab.
+    if (!event.detail || (event.target as Element).closest("label")) return;
+    const field = event.currentTarget.querySelector<HTMLInputElement>(
+      "input:not([type=radio])",
+    );
+    if (field === event.target) return;
+    setEndMode(mode);
+    requestAnimationFrame(() => field?.focus());
+  }
+
   const [interval, setInterval] = useState(() =>
     submittedValue(
       values,
@@ -74,11 +104,22 @@ export function RecurrenceFields({
   const [until, setUntil] = useState(() =>
     submittedValue(values, "recurrence_until", initial?.until ?? ""),
   );
-  const [selectedWeekdays, setSelectedWeekdays] = useState<string[]>(() =>
-    values
-      ? submittedValues(values, "recurrence_weekdays")
-      : (initial?.weekdays ?? []),
-  );
+  // An unset selection follows the first date. An explicit empty selection
+  // must stay empty, including after a failed submission.
+  const [chosenWeekdays, setChosenWeekdays] = useState<
+    RecurrenceWeekday[] | null
+  >(() => {
+    if (
+      values?.recurrence_frequency === "weekly" &&
+      values.recurrence_weekdays !== undefined
+    ) {
+      const submitted = submittedValues(values, "recurrence_weekdays");
+      return weekdays
+        .map(([day]) => day)
+        .filter((day) => submitted.includes(day));
+    }
+    return initial?.weekdays.length ? initial.weekdays : null;
+  });
   const [previewDate, setPreviewDate] = useState(firstDate);
 
   useEffect(() => {
@@ -98,44 +139,80 @@ export function RecurrenceFields({
     };
   }, [recordType]);
 
+  const effectiveStartDate = (() => {
+    if (!previewDate) return "";
+    if (!editPreview) return initial ? "" : previewDate;
+    try {
+      return recurrenceEditStart({
+        ...editPreview,
+        editedDate: previewDate,
+      });
+    } catch {
+      return "";
+    }
+  })();
+
+  const startWeekday = weekdayFromDate(effectiveStartDate);
+
+  const selectedWeekdays =
+    chosenWeekdays ?? (startWeekday ? [startWeekday] : []);
+
+  const toggleWeekday = (day: RecurrenceWeekday) => {
+    setChosenWeekdays(
+      selectedWeekdays.includes(day)
+        ? selectedWeekdays.filter((item) => item !== day)
+        : [...selectedWeekdays, day],
+    );
+  };
+
+  let summarySentence: string | null = null;
   let previewDates: string[] | null = null;
   if (frequency === "daily" || frequency === "weekly") {
     const recurrence: RecurrenceInput = {
       frequency,
       interval: Number(interval),
-      weekdays:
-        frequency === "weekly"
-          ? (selectedWeekdays as RecurrenceInput["weekdays"])
-          : [],
+      weekdays: frequency === "weekly" ? selectedWeekdays : [],
       count: endMode === "count" ? Number(count) : null,
       until: endMode === "until" ? until : null,
     };
     try {
-      if (previewDate && (!initial || editPreview)) {
-        const startDate = editPreview
-          ? recurrenceEditStart({
-              ...editPreview,
-              editedDate: previewDate,
-            })
-          : previewDate;
+      if (effectiveStartDate && (endMode === "count" || until)) {
         previewDates = expandRecurrenceDates(
-          startDate,
+          effectiveStartDate,
           recurrence,
           Boolean(editPreview),
         );
+        summarySentence = formatRecurrenceSummary({
+          ...recurrence,
+          endMode,
+          untilLabel: recurrence.until
+            ? formatPreviewDate(recurrence.until)
+            : null,
+        });
       }
     } catch {
       // This preview is informational; server validation remains authoritative.
     }
   }
 
-  const dateLabel = (date: string) =>
-    new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(new Date(`${date}T12:00:00Z`));
+  const missingStartWeekday =
+    frequency === "weekly" &&
+    Boolean(startWeekday) &&
+    !selectedWeekdays.includes(startWeekday!);
+
+  const frequencyOptions: readonly { value: string; label: string }[] = initial
+    ? [
+        { value: "daily", label: "Daily" },
+        { value: "weekly", label: "Weekly" },
+      ]
+    : [
+        { value: "none", label: "Does not repeat" },
+        { value: "daily", label: "Daily" },
+        { value: "weekly", label: "Weekly" },
+      ];
+
+  const minCount = initial ? 1 : 2;
+  const intervalUnit = `${frequency === "daily" ? "day" : "week"}${Number(interval) === 1 ? "" : "s"}`;
 
   return (
     <fieldset
@@ -143,58 +220,89 @@ export function RecurrenceFields({
       className={`recurrence-fields${frequency === "none" ? "" : " recurrence-fields-expanded"}`}
     >
       <legend>Optional recurrence</legend>
-      <label>
-        Repeat
-        <select
-          name="recurrence_frequency"
-          value={frequency}
+
+      <div className="recurrence-header-row">
+        <div
+          className="recurrence-frequency-group"
+          role="radiogroup"
+          aria-label="Repeat"
           aria-invalid={Boolean(fieldErrors.recurrence_frequency)}
           aria-describedby={
             fieldErrors.recurrence_frequency
               ? `${prefix}-recurrence-frequency-error`
               : undefined
           }
-          onChange={(event) => setFrequency(event.target.value)}
         >
-          {!initial && <option value="none">Does not repeat</option>}
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-        </select>
-        <FieldError id={`${prefix}-recurrence-frequency-error`}>
-          {fieldErrors.recurrence_frequency}
-        </FieldError>
-      </label>
-      {frequency !== "none" && (
-        <>
-          <label className="recurrence-interval">
-            Repeat every
-            <input
-              aria-label="Repeat interval"
-              name="recurrence_interval"
-              type="number"
-              aria-invalid={Boolean(fieldErrors.recurrence_interval)}
-              aria-describedby={
-                fieldErrors.recurrence_interval
-                  ? `${prefix}-recurrence-interval-error`
-                  : undefined
-              }
-              min="1"
-              max="52"
-              step="1"
-              value={interval}
-              onChange={(event) => setInterval(event.target.value)}
-              required
-            />
-            <span>
-              {frequency === "daily" ? "day" : "week"}
-              {Number(interval) === 1 ? "" : "s"}
-            </span>
+          <span className="recurrence-field-label">Repeat</span>
+          <div className="segmented-control">
+            {frequencyOptions.map((option) => {
+              const active = frequency === option.value;
+              return (
+                <label
+                  key={option.value}
+                  data-active={active ? "true" : undefined}
+                  className="segmented-control__item"
+                >
+                  <input
+                    type="radio"
+                    name="recurrence_frequency"
+                    value={option.value}
+                    checked={active}
+                    onChange={() => setFrequency(option.value)}
+                    className="sr-only"
+                  />
+                  <span>{option.label}</span>
+                </label>
+              );
+            })}
+          </div>
+          <FieldError id={`${prefix}-recurrence-frequency-error`}>
+            {fieldErrors.recurrence_frequency}
+          </FieldError>
+        </div>
+
+        {frequency !== "none" && (
+          <div className="recurrence-interval-group">
+            <label
+              htmlFor={`${prefix}-recurrence-interval`}
+              className="recurrence-field-label"
+            >
+              Repeat every
+            </label>
+            <div className="recurrence-interval-control">
+              <input
+                id={`${prefix}-recurrence-interval`}
+                aria-label="Repeat interval"
+                name="recurrence_interval"
+                type="number"
+                aria-invalid={Boolean(fieldErrors.recurrence_interval)}
+                aria-describedby={
+                  fieldErrors.recurrence_interval
+                    ? `${prefix}-recurrence-interval-error`
+                    : undefined
+                }
+                min="1"
+                max="52"
+                step="1"
+                value={interval}
+                onChange={(event) => setInterval(event.target.value)}
+                required
+                className="recurrence-number-input"
+              />
+              <span className="recurrence-unit-label">{intervalUnit}</span>
+            </div>
             <FieldError id={`${prefix}-recurrence-interval-error`}>
               {fieldErrors.recurrence_interval}
             </FieldError>
-          </label>
+          </div>
+        )}
+      </div>
+
+      {frequency !== "none" && (
+        <div className="recurrence-builder-body">
           {frequency === "weekly" && (
             <fieldset
+              className="recurrence-weekdays-group"
               aria-invalid={Boolean(fieldErrors.recurrence_weekdays)}
               aria-describedby={
                 fieldErrors.recurrence_weekdays
@@ -202,128 +310,208 @@ export function RecurrenceFields({
                   : undefined
               }
             >
-              <legend>On these weekdays (include the first date)</legend>
-              <div className="flex flex-wrap gap-3">
-                {weekdays.map(([value, label]) => (
-                  <label key={value} className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      name="recurrence_weekdays"
-                      value={value}
-                      checked={selectedWeekdays.includes(value)}
-                      onChange={(event) =>
-                        setSelectedWeekdays((selected) =>
-                          event.target.checked
-                            ? [...selected, value]
-                            : selected.filter((day) => day !== value),
-                        )
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
+              <legend className="recurrence-field-label">
+                Repeat on
+                {startWeekday ? (
+                  <span className="ml-1.5 font-normal text-muted">
+                    (starts on {WEEKDAY_FULL_NAMES[startWeekday]})
+                  </span>
+                ) : null}
+              </legend>
+              <div className="recurrence-weekday-pills">
+                {weekdays.map(([value, label]) => {
+                  const checked = selectedWeekdays.includes(value);
+                  const isStartDay = startWeekday === value;
+                  return (
+                    <label
+                      key={value}
+                      data-active={checked ? "true" : undefined}
+                      data-start-day={isStartDay ? "true" : undefined}
+                      className="recurrence-weekday-pill"
+                    >
+                      <input
+                        type="checkbox"
+                        ref={isStartDay ? firstWeekdayRef : undefined}
+                        name="recurrence_weekdays"
+                        value={value}
+                        checked={checked}
+                        onChange={() => toggleWeekday(value)}
+                        className="sr-only"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  );
+                })}
               </div>
+              {missingStartWeekday && startWeekday && (
+                <div className="recurrence-inline-hint">
+                  <span>
+                    Include {WEEKDAY_FULL_NAMES[startWeekday]} (the first date)
+                    to generate this weekly schedule.
+                  </span>
+                  <button
+                    type="button"
+                    className="button-secondary min-h-7 px-2 py-0.5 text-xs"
+                    onClick={() => {
+                      toggleWeekday(startWeekday);
+                      firstWeekdayRef.current?.focus();
+                    }}
+                  >
+                    + Include {WEEKDAY_FULL_NAMES[startWeekday]}
+                  </button>
+                </div>
+              )}
               <FieldError id={`${prefix}-recurrence-weekdays-error`}>
                 {fieldErrors.recurrence_weekdays}
               </FieldError>
             </fieldset>
           )}
-          <label>
-            End recurrence by
-            <select
-              name="recurrence_end_mode"
-              value={endMode}
-              aria-invalid={Boolean(fieldErrors.recurrence_end_mode)}
-              aria-describedby={
-                fieldErrors.recurrence_end_mode
-                  ? `${prefix}-recurrence-end-mode-error`
-                  : undefined
-              }
-              onChange={(event) => setEndMode(event.target.value)}
-            >
-              <option value="count">Number of occurrences</option>
-              <option value="until">End date</option>
-            </select>
-            <FieldError id={`${prefix}-recurrence-end-mode-error`}>
-              {fieldErrors.recurrence_end_mode}
-            </FieldError>
-          </label>
-          {endMode === "count" ? (
-            <label>
-              Occurrences (records generated; {initial ? "1" : "2"}–500)
-              <input
-                name="recurrence_count"
-                type="number"
-                aria-invalid={Boolean(fieldErrors.recurrence_count)}
-                aria-describedby={
-                  fieldErrors.recurrence_count
-                    ? `${prefix}-recurrence-count-error`
-                    : undefined
-                }
-                min={initial ? 1 : 2}
-                max="500"
-                step="1"
-                value={count}
-                onChange={(event) => setCount(event.target.value)}
-                required
-              />
+
+          <fieldset
+            className="recurrence-ends-group"
+            aria-invalid={Boolean(fieldErrors.recurrence_end_mode)}
+            aria-describedby={
+              fieldErrors.recurrence_end_mode
+                ? `${prefix}-recurrence-end-mode-error`
+                : undefined
+            }
+          >
+            <legend className="recurrence-field-label">Ends</legend>
+            <div className="recurrence-ends-options">
+              <div
+                className={`recurrence-end-row${endMode === "count" ? " recurrence-end-row--active" : ""}`}
+                onClick={(event) => activateEndRow(event, "count")}
+              >
+                <label className="recurrence-end-radio">
+                  <input
+                    type="radio"
+                    name="recurrence_end_mode"
+                    value="count"
+                    checked={endMode === "count"}
+                    onChange={() => setEndMode("count")}
+                  />
+                  <span>After</span>
+                </label>
+                <input
+                  aria-label={`Occurrences (records generated; ${minCount}–500)`}
+                  name="recurrence_count"
+                  type="number"
+                  disabled={endMode !== "count"}
+                  aria-invalid={Boolean(fieldErrors.recurrence_count)}
+                  aria-describedby={
+                    fieldErrors.recurrence_count
+                      ? `${prefix}-recurrence-count-error`
+                      : undefined
+                  }
+                  min={minCount}
+                  max="500"
+                  step="1"
+                  value={count}
+                  onChange={(event) => setCount(event.target.value)}
+                  required={endMode === "count"}
+                  className="recurrence-number-input disabled:pointer-events-none"
+                />
+                <span className="recurrence-unit-label">
+                  occurrences{" "}
+                  <span className="text-xs text-muted">({minCount}–500)</span>
+                </span>
+              </div>
               <FieldError id={`${prefix}-recurrence-count-error`}>
                 {fieldErrors.recurrence_count}
               </FieldError>
-            </label>
-          ) : (
-            <label>
-              End date (inclusive)
-              <input
-                name="recurrence_until"
-                type="date"
-                aria-invalid={Boolean(fieldErrors.recurrence_until)}
-                aria-describedby={
-                  fieldErrors.recurrence_until
-                    ? `${prefix}-recurrence-until-error`
-                    : undefined
-                }
-                value={until}
-                onChange={(event) => setUntil(event.target.value)}
-                required
-              />
+
+              <div
+                className={`recurrence-end-row${endMode === "until" ? " recurrence-end-row--active" : ""}`}
+                onClick={(event) => activateEndRow(event, "until")}
+              >
+                <label className="recurrence-end-radio">
+                  <input
+                    type="radio"
+                    name="recurrence_end_mode"
+                    value="until"
+                    checked={endMode === "until"}
+                    onChange={() => setEndMode("until")}
+                  />
+                  <span>On date</span>
+                </label>
+                <input
+                  aria-label="End date (inclusive)"
+                  name="recurrence_until"
+                  type="date"
+                  disabled={endMode !== "until"}
+                  aria-invalid={Boolean(fieldErrors.recurrence_until)}
+                  aria-describedby={
+                    fieldErrors.recurrence_until
+                      ? `${prefix}-recurrence-until-error`
+                      : undefined
+                  }
+                  value={until}
+                  onChange={(event) => setUntil(event.target.value)}
+                  required={endMode === "until"}
+                  className="recurrence-date-input disabled:pointer-events-none"
+                />
+                <span className="text-xs text-muted">inclusive</span>
+              </div>
               <FieldError id={`${prefix}-recurrence-until-error`}>
                 {fieldErrors.recurrence_until}
               </FieldError>
-            </label>
-          )}
-          <p>
-            Occurrences are created as separate records. Each {recordType} keeps
-            its own workflow and points. Recurring occurrences support
-            individual, following, and whole-series changes.
-          </p>
-          <section aria-label="Schedule preview" aria-live="polite">
-            <p className="font-semibold">Schedule preview</p>
+            </div>
+            <FieldError id={`${prefix}-recurrence-end-mode-error`}>
+              {fieldErrors.recurrence_end_mode}
+            </FieldError>
+          </fieldset>
+
+          <section
+            aria-label="Schedule preview"
+            aria-live="polite"
+            className="recurrence-summary-card"
+          >
+            <div className="recurrence-summary-header">
+              <span className="recurrence-summary-kicker">
+                Schedule summary
+              </span>
+              {previewDates && (
+                <span className="recurrence-summary-meta tabular-nums">
+                  {previewDates.length}{" "}
+                  {previewDates.length === 1 ? "occurrence" : "occurrences"}
+                  {" · "}Last occurrence:{" "}
+                  {formatPreviewDate(previewDates.at(-1)!)}
+                </span>
+              )}
+            </div>
+
+            {summarySentence && (
+              <p className="recurrence-summary-sentence">{summarySentence}.</p>
+            )}
+
             {previewDates ? (
-              <>
-                <ol>
+              <div className="recurrence-upcoming-block">
+                <ol className="recurrence-preview-dates">
                   {previewDates.slice(0, 5).map((date) => (
-                    <li key={date}>{dateLabel(date)}</li>
+                    <li key={date}>{formatPreviewDate(date)}</li>
                   ))}
                 </ol>
                 {previewDates.length > 5 && (
-                  <p>Showing the first 5 dates of {previewDates.length}.</p>
+                  <p className="recurrence-preview-more">
+                    Showing the first 5 dates of {previewDates.length}.
+                  </p>
                 )}
-                <p>
-                  {previewDates.length}{" "}
-                  {previewDates.length === 1 ? "occurrence" : "occurrences"}
-                  {" · "}Last occurrence: {dateLabel(previewDates.at(-1)!)}
-                </p>
-              </>
+              </div>
             ) : (
-              <p>
+              <p className="recurrence-preview-empty">
                 {initial && !editPreview
                   ? "A schedule preview is unavailable for this edit scope."
                   : "Complete valid recurrence details and choose a first date to preview the schedule."}
               </p>
             )}
           </section>
-        </>
+
+          <p className="recurrence-semantics-note">
+            Each {recordType} keeps its own workflow and points as a separate
+            record, and can be edited individually, from a date forward, or
+            across the whole series.
+          </p>
+        </div>
       )}
     </fieldset>
   );

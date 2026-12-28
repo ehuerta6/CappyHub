@@ -24,18 +24,25 @@ export function SearchableOfficerChecklist({
   initialSelectedIds = [],
   disabled = false,
   columns = 2,
+  onSelectionChange,
 }: {
   officers: OfficerOption[];
   name?: string;
   initialSelectedIds?: number[];
   disabled?: boolean;
   columns?: 1 | 2;
+  onSelectionChange?: (count: number) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [selectedCount, setSelectedCount] = useState(initialSelectedIds.length);
   const initialSet = new Set(initialSelectedIds);
   const normalized = query.trim().toLowerCase();
+  const visibleMatchCount = normalized
+    ? officers.filter((officer) =>
+        officer.name.toLowerCase().includes(normalized),
+      ).length
+    : officers.length;
 
   const branchGroups = (() => {
     const map = new Map<string, number[]>();
@@ -59,6 +66,7 @@ export function SearchableOfficerChecklist({
       if (box.checked) count += 1;
     });
     setSelectedCount(count);
+    onSelectionChange?.(count);
   };
 
   const selectBranch = (officerIds: number[]) => {
@@ -81,6 +89,7 @@ export function SearchableOfficerChecklist({
       box.checked = false;
     });
     setSelectedCount(0);
+    onSelectionChange?.(0);
   };
 
   if (officers.length === 0) {
@@ -139,6 +148,11 @@ export function SearchableOfficerChecklist({
           columns === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
         }`}
       >
+        {visibleMatchCount === 0 && (
+          <p className="col-span-full m-0 px-2 py-2 text-xs text-muted">
+            No officers match &ldquo;{query.trim()}&rdquo;.
+          </p>
+        )}
         {officers.map((officer) => {
           const matches =
             !normalized || officer.name.toLowerCase().includes(normalized);

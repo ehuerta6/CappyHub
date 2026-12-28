@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Disclosure, fieldLabelClassName } from "@/components/ui";
+import { formatLabel } from "@/lib/presentation";
 import { submittedValue, submittedValues } from "@/lib/form-feedback";
 import type { FormValues } from "@/lib/form-feedback";
 
@@ -13,24 +14,28 @@ const reminderUnits: {
   value: ReminderUnit;
   label: string;
   singularLabel: string;
+  shortUnit: string;
   minutes: number;
 }[] = [
   {
     value: "minutes",
     label: "minutes before",
     singularLabel: "minute before",
+    shortUnit: "m",
     minutes: 1,
   },
   {
     value: "hours",
     label: "hours before",
     singularLabel: "hour before",
+    shortUnit: "h",
     minutes: 60,
   },
   {
     value: "days",
     label: "days before",
     singularLabel: "day before",
+    shortUnit: "d",
     minutes: 1440,
   },
 ];
@@ -48,6 +53,13 @@ function reminderDraft(minutes: number): ReminderDraft {
 function reminderMinutes(reminder: ReminderDraft) {
   const unit = reminderUnits.find((option) => option.value === reminder.unit);
   return Number(reminder.amount) * (unit?.minutes ?? 1);
+}
+
+function formatReminderChip(reminder: ReminderDraft) {
+  const unit = reminderUnits.find((option) => option.value === reminder.unit);
+  const amount = Number(reminder.amount);
+  if (!Number.isFinite(amount) || amount <= 0 || !unit) return null;
+  return `${amount}${unit.shortUnit}`;
 }
 
 function sameSelections(current: number[], original: number[]) {
@@ -113,6 +125,8 @@ export default function NotificationSettingsFields({
     );
   });
   const hasCustomAudience =
+    all || branchIds.length > 0 || positionIds.length > 0;
+  const initiallyCustomAudience =
     all || submittedBranches.length > 0 || submittedPositions.length > 0;
   const audienceChanged =
     all !== allActive ||
@@ -123,6 +137,37 @@ export default function NotificationSettingsFields({
     reminders.map(reminderMinutes),
     defaults,
   );
+
+  const audienceSummary = (() => {
+    if (all) return "All active Officers";
+    if (branchIds.length === 0 && positionIds.length === 0) {
+      return isEvent
+        ? "Default audience (Event Branches)"
+        : "Default audience (Task assignees)";
+    }
+    const parts: string[] = [];
+    if (branchIds.length > 0) {
+      parts.push(
+        `${branchIds.length} ${branchIds.length === 1 ? "Branch" : "Branches"}`,
+      );
+    }
+    if (positionIds.length > 0) {
+      parts.push(
+        `${positionIds.length} ${positionIds.length === 1 ? "Position" : "Positions"}`,
+      );
+    }
+    return `Custom audience (${parts.join(", ")})`;
+  })();
+
+  const reminderChips = reminders
+    .map(formatReminderChip)
+    .filter((item): item is string => Boolean(item));
+  const reminderSummary =
+    reminders.length === 0
+      ? "no reminders"
+      : reminderChips.length > 0
+        ? `${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"} (${reminderChips.join(", ")} before)`
+        : `${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"}`;
 
   return (
     <fieldset className="event-form-section lg:col-span-2 notification-settings">
@@ -139,19 +184,16 @@ export default function NotificationSettingsFields({
       )}
       <Disclosure
         variant="row"
-        open={hasCustomAudience}
+        open={initiallyCustomAudience}
         contentClassName="notification-settings-content mt-3 border-t border-border pt-3"
         summary={
           <>
-            <span className="text-sm text-muted group-hover:text-foreground">
-              {hasCustomAudience
-                ? "Custom notification audience"
-                : isEvent
-                  ? "Default audience (Event Branches) · "
-                  : "Default audience (Task assignees) · "}
-              {reminders.length === 0
-                ? "no reminders"
-                : `${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"}`}
+            <span
+              className={`text-sm group-hover:text-foreground ${
+                hasCustomAudience ? "font-medium text-foreground" : "text-muted"
+              }`}
+            >
+              {audienceSummary} · {reminderSummary}
             </span>
             <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
               Customize
@@ -161,12 +203,11 @@ export default function NotificationSettingsFields({
       >
         <div className="notification-audience">
           <p className="event-form-section-description">
-            Choose who receives an in-app notice. This does not sign anyone up,
-            assign work, or change Points or Warnings. If you leave the audience
-            empty, notices go to the default{" "}
+            In-app notices only (never changes signups, assignments, or Points).
+            Leave empty to notify{" "}
             {isEvent
-              ? "Event Branches (or all active Officers for a global Event)"
-              : "Task assignees"}
+              ? "the Event Branches (or all active Officers if global)"
+              : "assigned Officers"}
             .
           </p>
           <label className="notification-audience-all">
@@ -180,8 +221,8 @@ export default function NotificationSettingsFields({
           </label>
           {all && (
             <p className="mt-1 text-xs text-muted">
-              All active Officers are already included; specific branch and
-              position filters are disabled.
+              All active Officers are already included; branch and position
+              filters are disabled.
             </p>
           )}
           <div
@@ -205,7 +246,7 @@ export default function NotificationSettingsFields({
                       );
                     }}
                   />
-                  {branch.name}
+                  {formatLabel(branch.name)}
                 </label>
               ))}
             </fieldset>
@@ -350,7 +391,7 @@ export default function NotificationSettingsFields({
                   />
                   <button
                     type="button"
-                    className="button-link notification-remove-reminder"
+                    className="button-secondary min-h-8 px-2.5 py-1 text-xs"
                     aria-label={`Remove reminder ${index + 1}`}
                     onClick={() =>
                       setReminders((current) =>
