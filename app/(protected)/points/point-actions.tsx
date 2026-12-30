@@ -86,13 +86,13 @@ export default function PointActions({
           <button
             ref={editTrigger}
             type="button"
-            className="button-secondary inline-flex items-center gap-1"
+            className={buttonClassName({ variant: "secondary" })}
             onClick={() => {
               setEditSuccess("");
               setEditing(true);
             }}
           >
-            <Pencil aria-hidden="true" size={12} />
+            <Pencil aria-hidden="true" size={14} />
             <span>Edit points</span>
           </button>
           <form action={removeAction} className="point-remove-form">
@@ -105,7 +105,6 @@ export default function PointActions({
               confirmLabel="Remove transaction"
               destructive
               pending={removing}
-              triggerClassName="button-secondary button-danger"
             />
           </form>
         </div>

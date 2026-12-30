@@ -15,6 +15,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
+import { RotateCw } from "lucide-react";
+import { buttonClassName } from "@/components/ui";
 import { useTheme } from "@/components/layout/theme";
 import { filterCalendarEntries, type CalendarEntry } from "./calendar-events";
 import { fetchCalendarRange } from "./calendar-actions";
@@ -170,10 +172,11 @@ export default function CalendarView({
           </span>
           <button
             type="button"
-            className="button-secondary"
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
             onClick={() => router.refresh()}
           >
-            Retry
+            <RotateCw aria-hidden="true" size={13} />
+            <span>Retry</span>
           </button>
         </div>
       )}

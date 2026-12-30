@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { ActionFeedback, FieldError } from "@/components/ui";
+import { Check } from "lucide-react";
+import { ActionFeedback, buttonClassName, FieldError } from "@/components/ui";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import { changeParticipationRate } from "./actions";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
@@ -39,8 +40,14 @@ export default function RateForm({ rate }: { rate: number }) {
           {fieldErrors.rate}
         </FieldError>
       </label>
-      <button disabled={pending} aria-busy={pending}>
-        {pending ? "Saving…" : "Save rate"}
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        className={buttonClassName({ variant: "primary" })}
+      >
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Saving…" : "Save rate"}</span>
       </button>
       <ActionFeedback state={state} />
     </form>

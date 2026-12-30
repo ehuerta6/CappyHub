@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus } from "lucide-react";
+import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import {
@@ -269,7 +269,14 @@ function WarningFields({
           className={buttonClassName({ variant: "primary" })}
           disabled={pending}
         >
-          {pending ? "Saving…" : warning ? "Save changes" : "Create warning"}
+          {warning ? (
+            <Check aria-hidden="true" size={14} />
+          ) : (
+            <Plus aria-hidden="true" size={14} />
+          )}
+          <span>
+            {pending ? "Saving…" : warning ? "Save changes" : "Create warning"}
+          </span>
         </button>
       </div>
     </form>
@@ -305,7 +312,6 @@ export function DeleteWarningForm({
         confirmLabel="Delete warning"
         destructive
         pending={pending}
-        triggerClassName="button-secondary button-danger"
       />
       <ActionFeedback state={state} />
     </form>
@@ -338,9 +344,10 @@ export function RestoreWarningForm({
             : "This returns the Warning to its previous status. Rejected and pending Warnings remain inactive."
         }
         triggerLabel={pending ? "Restoring…" : "Restore"}
+        triggerIcon={<RotateCcw aria-hidden="true" size={14} />}
         confirmLabel="Restore warning"
         pending={pending}
-        triggerClassName="button-secondary"
+        triggerClassName={buttonClassName({ variant: "secondary" })}
       />
       <ActionFeedback state={state} />
     </form>

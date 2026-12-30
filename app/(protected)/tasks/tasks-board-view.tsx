@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { GripVertical, Lock } from "lucide-react";
+import { ArrowUpRight, GripVertical, Lock } from "lucide-react";
 import {
   Badge,
   BranchBadges,
@@ -1358,9 +1358,10 @@ export default function TasksBoardView({
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                   <Link
                     href={withReturnTo(`/tasks/${rosterTask.id}`, returnTo)}
-                    className="text-xs font-medium text-brand hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
                   >
-                    Open full Task details →
+                    <span>Open full Task details</span>
+                    <ArrowUpRight aria-hidden="true" size={13} />
                   </Link>
                   <span className="text-xs text-muted">Esc to close</span>
                 </div>

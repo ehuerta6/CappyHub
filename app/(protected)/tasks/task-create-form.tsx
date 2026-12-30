@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { formatLabel } from "@/lib/presentation";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/form-feedback";
 import {
   ActionFeedback,
+  buttonClassName,
   Disclosure,
   FieldError,
   fieldLabelClassName,
@@ -509,14 +511,30 @@ export default function TaskCreateForm({
             title="Change awarded Task Points?"
             description={pointsImpactMessage}
             triggerLabel={submitLabel}
+            triggerIcon={
+              task ? (
+                <Check aria-hidden="true" size={14} />
+              ) : (
+                <Plus aria-hidden="true" size={14} />
+              )
+            }
             confirmLabel="Save task"
             pending={pending}
-            triggerClassName=""
+            triggerClassName={buttonClassName({ variant: "primary" })}
             validateFormBeforeOpen
           />
         ) : (
-          <button type="submit" disabled={pending}>
-            {submitLabel}
+          <button
+            type="submit"
+            disabled={pending}
+            className={buttonClassName({ variant: "primary" })}
+          >
+            {task ? (
+              <Check aria-hidden="true" size={14} />
+            ) : (
+              <Plus aria-hidden="true" size={14} />
+            )}
+            <span>{submitLabel}</span>
           </button>
         )}
       </div>

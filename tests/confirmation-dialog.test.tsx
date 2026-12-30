@@ -106,7 +106,7 @@ it("uses one presentation recipe across existing native dialogs", () => {
   expect(dialogTitleClassName).toContain("text-lg font-semibold");
   expect(dialogDescriptionClassName).toBe("text-sm leading-5 text-secondary");
   expect(dialogFooterClassName).toContain("border-t border-border");
-  expect(html).toContain("bg-danger-bg");
+  expect(html).toContain("button-danger");
 });
 
 it("restores focus only to a connected enabled trigger when submission is idle", () => {

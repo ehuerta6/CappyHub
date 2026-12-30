@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { Check, LogOut, Plus, UserMinus } from "lucide-react";
 import {
   ActionFeedback,
   buttonClassName,
@@ -50,7 +51,7 @@ function SingleSelectionAction({
     if (state.success) emitToast(state.success, "success");
   }, [state.success]);
   const pendingLabel =
-    mode === "join_all" || mode === "join_selected" ? "Joined" : "Removed";
+    mode === "join_all" || mode === "join_selected" ? "Joining…" : "Removing…";
   return (
     <form action={action} className="inline-flex flex-wrap items-center gap-2">
       <AcademicPeriodWriteContextField />
@@ -67,9 +68,18 @@ function SingleSelectionAction({
         type="submit"
         disabled={pending || disabled}
         aria-busy={pending}
-        className={`button-secondary px-3 py-1.5 transition-opacity ${destructive ? "button-danger" : ""} ${pending ? "opacity-80" : ""}`}
+        className={buttonClassName({
+          variant: destructive ? "danger" : "secondary",
+          size: "sm",
+          className: pending ? "opacity-80" : undefined,
+        })}
       >
-        {pending ? pendingLabel : label}
+        {destructive ? (
+          <LogOut aria-hidden="true" size={13} />
+        ) : (
+          <Check aria-hidden="true" size={13} />
+        )}
+        <span>{pending ? pendingLabel : label}</span>
       </button>
       <ActionFeedback state={state} />
     </form>
@@ -197,8 +207,10 @@ export function JoinSelectedTimeSlotsForm({
       <button
         type="submit"
         disabled={pending || slots.length === 0 || conflicts.length > 0}
+        className={buttonClassName({ variant: "primary" })}
       >
-        {pending ? "Joining…" : "Join selected slots"}
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Joining…" : "Join selected slots"}</span>
       </button>
     </form>
   );
@@ -324,8 +336,13 @@ export function AssignOfficerToTimeSlotForm({
           No eligible Officer is available for this slot.
         </InlineEmpty>
       )}
-      <button type="submit" disabled={pending || officers.length === 0}>
-        {pending ? "Adding…" : "Add to slot"}
+      <button
+        type="submit"
+        disabled={pending || officers.length === 0}
+        className={buttonClassName({ variant: "primary" })}
+      >
+        <Plus aria-hidden="true" size={14} />
+        <span>{pending ? "Adding…" : "Add to slot"}</span>
       </button>
       <ActionFeedback state={state} />
     </form>
@@ -361,7 +378,8 @@ export function RemoveOfficerFromTimeSlotForm({
         disabled={pending}
         className={buttonClassName({ variant: "danger", size: "sm" })}
       >
-        {pending ? "Removing…" : `Remove ${officerName}`}
+        <UserMinus aria-hidden="true" size={13} />
+        <span>{pending ? "Removing…" : `Remove ${officerName}`}</span>
       </button>
       <ActionFeedback state={state} />
     </form>
@@ -498,8 +516,10 @@ export function BulkAssignOfficersToSlotsForm({
           conflicts.length > 0 ||
           selectedFullSlots.length > 0
         }
+        className={buttonClassName({ variant: "primary" })}
       >
-        {pending ? "Adding…" : "Add Officers to selected slots"}
+        <Plus aria-hidden="true" size={14} />
+        <span>{pending ? "Adding…" : "Add Officers to selected slots"}</span>
       </button>
     </form>
   );
@@ -570,9 +590,10 @@ export function CorrectHistoricalTimeSlotAssignmentsForm({
           type="submit"
           disabled={pending}
           aria-busy={pending}
-          className="button-secondary px-3 py-1.5"
+          className={buttonClassName({ variant: "secondary", size: "sm" })}
         >
-          {pending ? "Saving…" : "Save Time Slots"}
+          <Check aria-hidden="true" size={13} />
+          <span>{pending ? "Saving…" : "Save Time Slots"}</span>
         </button>
       </form>
     </Disclosure>

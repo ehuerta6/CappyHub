@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { X } from "lucide-react";
 import { formatLabel } from "@/lib/presentation";
-import { InlineEmpty } from "@/components/ui";
+import { buttonClassName, InlineEmpty } from "@/components/ui";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 
 export type OfficerOption = {
@@ -114,11 +115,12 @@ export function SearchableOfficerChecklist({
         {selectedCount > 0 && (
           <button
             type="button"
-            className="button-secondary min-h-8 px-2.5 py-1 text-xs"
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
             disabled={disabled}
             onClick={clearAll}
           >
-            Clear
+            <X aria-hidden="true" size={13} />
+            <span>Clear</span>
           </button>
         )}
       </div>

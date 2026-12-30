@@ -255,7 +255,7 @@ it("renders a concise natural-language schedule summary and missing-start-day hi
   expect(mismatchedHtml).toContain(
     "Include Tuesday (the first date) to generate this weekly schedule.",
   );
-  expect(mismatchedHtml).toContain("+ Include Tuesday");
+  expect(mismatchedHtml).toContain("<span>Include Tuesday</span>");
   expect(mismatchedHtml).not.toContain("Every Monday");
 });
 
@@ -289,7 +289,7 @@ it("preserves an explicitly cleared weekday selection", () => {
     count: 2,
     until: null,
   });
-  expect(html).toContain("+ Include Tuesday");
+  expect(html).toContain("<span>Include Tuesday</span>");
   expect(html).not.toContain("Every ");
 });
 
@@ -319,7 +319,7 @@ it.each(["following", "series"] as const)(
     expect(html).toContain(
       scope === "following" ? "Oct 20, 2026" : "Oct 6, 2026",
     );
-    expect(html).not.toContain("+ Include");
+    expect(html).not.toContain("<span>Include ");
   },
 );
 

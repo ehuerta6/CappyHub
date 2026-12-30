@@ -1,4 +1,5 @@
-import { SectionHeading } from "@/components/ui";
+import { ExternalLink, Link2 } from "lucide-react";
+import { buttonClassName, SectionHeading } from "@/components/ui";
 
 type ResourceLinkListItem = {
   id: number;
@@ -24,7 +25,10 @@ export function ResourceLinksList({
 
   return (
     <section aria-label="Resource links" className="space-y-2.5">
-      <SectionHeading title="Resource links" />
+      <SectionHeading
+        title="Resource links"
+        icon={<Link2 aria-hidden="true" size={14} />}
+      />
       <ul className="flex flex-wrap gap-2">
         {resources.map((resource) => {
           const host = formatResourceHost(resource.url);
@@ -34,7 +38,11 @@ export function ResourceLinksList({
                 href={resource.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="button-secondary inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium no-underline"
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "max-w-full",
+                })}
               >
                 <span className="truncate">{resource.label}</span>
                 {host && (
@@ -42,6 +50,11 @@ export function ResourceLinksList({
                     · {host}
                   </span>
                 )}
+                <ExternalLink
+                  aria-hidden="true"
+                  size={12}
+                  className="shrink-0 opacity-75"
+                />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </li>

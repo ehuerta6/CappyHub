@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { ActionFeedback } from "@/components/ui";
+import { Trash2 } from "lucide-react";
+import { ActionFeedback, buttonClassName } from "@/components/ui";
 import { initialFormActionState } from "@/lib/form-feedback";
 import { removeParticipationAward } from "./actions";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
@@ -27,11 +28,13 @@ export default function RemoveAwardForm({
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="transaction_id" value={transactionId} />
       <button
+        type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="button-secondary button-danger"
+        className={buttonClassName({ variant: "danger" })}
       >
-        {pending ? "Removing…" : "Remove award"}
+        <Trash2 aria-hidden="true" size={14} />
+        <span>{pending ? "Removing…" : "Remove award"}</span>
       </button>
       <ActionFeedback state={state} />
     </form>

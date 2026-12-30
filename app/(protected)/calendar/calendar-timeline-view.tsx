@@ -5,7 +5,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, History, Link2, MapPin, Search, X } from "lucide-react";
-import { Badge, CatalogValueBadge, FilterPill } from "@/components/ui";
+import {
+  Badge,
+  buttonClassName,
+  CatalogValueBadge,
+  FilterPill,
+} from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import {
   formatEventPointsSummary,
@@ -552,15 +557,23 @@ export default function CalendarTimelineView({
               <button
                 type="button"
                 onClick={clearFilters}
-                className={`button-secondary ${styles.emptyClearBtn}`}
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                  className: styles.emptyClearBtn,
+                })}
               >
-                Clear filters
+                <X aria-hidden="true" size={13} />
+                <span>Clear filters</span>
               </button>
             )}
             {search.trim().length > 0 && canCreateEvent && (
               <Link
                 href={withPeriodParam("/events/new", periodQuery)}
-                className="button-primary inline-flex min-h-9 items-center rounded-md px-3 py-1.5 text-xs font-medium"
+                className={buttonClassName({
+                  variant: "primary",
+                  size: "sm",
+                })}
               >
                 + New event
               </Link>
@@ -568,7 +581,10 @@ export default function CalendarTimelineView({
             {search.trim().length > 0 && canCreateTask && (
               <Link
                 href={withPeriodParam("/tasks/new", periodQuery)}
-                className="button-secondary inline-flex min-h-9 items-center rounded-md border px-3 py-1.5 text-xs font-medium"
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                })}
               >
                 + New task
               </Link>

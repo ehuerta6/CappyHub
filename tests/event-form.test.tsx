@@ -66,8 +66,8 @@ const renderEventForm = (editing = false, recurring = false, location = "") =>
   );
 
 it("uses operation-specific primary action wording for new and edited Events", () => {
-  expect(renderEventForm()).toContain(">Create event</button>");
-  expect(renderEventForm(true)).toContain(">Save event</button>");
+  expect(renderEventForm()).toContain("<span>Create event</span></button>");
+  expect(renderEventForm(true)).toContain("<span>Save event</span></button>");
 });
 
 it("uses the Event Location Autocomplete while keeping location as required text", () => {

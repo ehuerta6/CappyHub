@@ -230,7 +230,7 @@ export function ConfirmationDialog({
               type="button"
               autoFocus
               disabled={pending}
-              className="button-secondary min-h-11"
+              className={buttonClassName({ variant: "secondary" })}
               onClick={() => dialogRef.current?.close()}
             >
               {cancelLabel}
@@ -240,11 +240,9 @@ export function ConfirmationDialog({
               name={confirmName}
               value={confirmValue}
               disabled={busy}
-              className={
-                destructive
-                  ? "min-h-11 border border-danger-border bg-danger-bg px-3 py-2 text-sm font-medium text-danger hover:border-danger hover:bg-danger-bg hover:text-danger"
-                  : "min-h-11"
-              }
+              className={buttonClassName({
+                variant: destructive ? "danger" : "primary",
+              })}
               onClick={handleConfirm}
             >
               {confirmLabel}

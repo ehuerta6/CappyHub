@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { buttonClassName } from "@/components/ui";
 
 export type TimeSlotDraft = {
   id?: number;
@@ -431,7 +433,10 @@ export default function TimeSlotsEditor({
                           </label>
                           <button
                             type="button"
-                            className="button-secondary"
+                            className={buttonClassName({
+                              variant: "secondary",
+                              size: "sm",
+                            })}
                             disabled={customSlots.length < 2}
                             onClick={() => {
                               const next = customSlots.filter(
@@ -443,7 +448,8 @@ export default function TimeSlotsEditor({
                               );
                             }}
                           >
-                            Remove slot {index + 1}
+                            <Trash2 aria-hidden="true" size={13} />
+                            <span>Remove slot {index + 1}</span>
                           </button>
                         </div>
                       </div>
@@ -451,7 +457,10 @@ export default function TimeSlotsEditor({
                   })}
                   <button
                     type="button"
-                    className="button-secondary"
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                     onClick={() => {
                       const next = [
                         ...customSlots,
@@ -465,7 +474,8 @@ export default function TimeSlotsEditor({
                       onSlotsChange?.(JSON.stringify(serializeSlots(next)));
                     }}
                   >
-                    Add custom slot
+                    <Plus aria-hidden="true" size={13} />
+                    <span>Add custom slot</span>
                   </button>
                 </div>
               )}
