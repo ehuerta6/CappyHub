@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { ExternalLink, Presentation } from "lucide-react";
 import type { Tables } from "@/lib/database.types";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
-import { SectionHeading } from "@/components/ui";
+import { SectionHeading, buttonClassName } from "@/components/ui";
 
 export type PresenterSlot = Pick<
   Tables<"presentation_slots">,
@@ -26,9 +27,12 @@ export default function PresenterSlotsSection({
   return (
     <section
       aria-label="Historical presentations"
-      className="min-w-0 space-y-3"
+      className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
     >
-      <SectionHeading title="Historical presentations" />
+      <SectionHeading
+        title="Historical presentations"
+        icon={<Presentation aria-hidden="true" size={15} />}
+      />
       <ol className="space-y-3">
         {slots.map((slot) => (
           <li
@@ -66,9 +70,13 @@ export default function PresenterSlotsSection({
                 href={slot.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="button-secondary inline-flex min-h-8 items-center rounded-md border px-2.5 py-1 text-xs font-medium no-underline"
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                })}
               >
                 <span>Resource link</span>
+                <ExternalLink aria-hidden="true" size={12} />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}

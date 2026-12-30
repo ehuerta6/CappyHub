@@ -1,4 +1,5 @@
 "use client";
+import { RefreshCw, RotateCcw } from "lucide-react";
 import {
   ActionFeedback,
   buttonClassName,
@@ -57,7 +58,8 @@ export function RetryGoogleCalendarSyncForm({
         }
         className={buttonClassName({ variant: "secondary" })}
       >
-        {pending ? "Retrying…" : "Retry Calendar sync"}
+        <RefreshCw aria-hidden="true" size={14} />
+        <span>{pending ? "Retrying…" : "Retry Calendar sync"}</span>
       </button>
       <ActionFeedback state={state} />
     </form>
@@ -330,7 +332,9 @@ export function SignupForm({
         <button
           type="submit"
           disabled={pending}
-          className={remove ? "button-secondary" : ""}
+          className={buttonClassName({
+            variant: remove ? "secondary" : "primary",
+          })}
         >
           {pending
             ? remove
@@ -551,6 +555,7 @@ export function RestoreDeletedEventForm({
           title="Restore recurring Event?"
           description="Only occurrences deleted by the same Delete action are eligible. Independently deleted occurrences remain deleted, and signups, Volunteer Time Slots, Points, and occurrence history are preserved."
           triggerLabel={pending ? "Restoring…" : "Restore Event"}
+          triggerIcon={<RotateCcw aria-hidden="true" size={14} />}
           confirmLabel="Restore selected scope"
           context={lifecycleScopeContext}
           pending={pending}
@@ -563,7 +568,8 @@ export function RestoreDeletedEventForm({
           disabled={pending}
           className={buttonClassName({ variant: "secondary" })}
         >
-          {pending ? "Restoring…" : "Restore Event"}
+          <RotateCcw aria-hidden="true" size={14} />
+          <span>{pending ? "Restoring…" : "Restore Event"}</span>
         </button>
       )}
     </form>
@@ -587,7 +593,8 @@ export function RestoreCancelledEventForm({ eventId }: { eventId: number }) {
         disabled={pending}
         className={buttonClassName({ variant: "secondary" })}
       >
-        {pending ? "Restoring…" : "Restore cancellation"}
+        <RotateCcw aria-hidden="true" size={14} />
+        <span>{pending ? "Restoring…" : "Restore cancellation"}</span>
       </button>
     </form>
   );
@@ -626,7 +633,6 @@ export function DeleteEventForm({
         destructive
         context={seriesId !== undefined ? lifecycleScopeContext : undefined}
         pending={pending}
-        triggerClassName="button-secondary button-danger"
       >
         {seriesId !== undefined && <RecurrenceLifecycleScope />}
       </ConfirmationDialog>

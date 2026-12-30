@@ -8,7 +8,9 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { Trash2 } from "lucide-react";
 import {
+  buttonClassName,
   dialogContentClassName,
   dialogDescriptionClassName,
   dialogFooterClassName,
@@ -49,11 +51,12 @@ export function ConfirmationDialog({
   title,
   description,
   triggerLabel,
+  triggerIcon,
   cancelLabel = "Cancel",
   confirmLabel,
   destructive = false,
   pending = false,
-  triggerClassName = "button-secondary",
+  triggerClassName,
   confirmName,
   confirmValue,
   context,
@@ -64,6 +67,7 @@ export function ConfirmationDialog({
   title: string;
   description: string;
   triggerLabel: string;
+  triggerIcon?: ReactNode;
   cancelLabel?: string;
   confirmLabel: string;
   destructive?: boolean;
@@ -144,16 +148,30 @@ export function ConfirmationDialog({
     focusTriggerWhenReady(triggerRef.current, deferFocus);
   }
 
+  const isCompactTrigger = Boolean(
+    triggerClassName?.includes("compact-action-button"),
+  );
+  const resolvedTriggerClassName =
+    triggerClassName ??
+    buttonClassName({ variant: destructive ? "danger" : "secondary" });
+  const resolvedTriggerIcon =
+    triggerIcon !== undefined
+      ? triggerIcon
+      : destructive && !isCompactTrigger
+        ? <Trash2 aria-hidden="true" size={14} />
+        : null;
+
   return (
     <>
       <button
         ref={triggerRef}
         type="button"
-        className={triggerClassName}
+        className={resolvedTriggerClassName}
         disabled={busy}
         onClick={openDialog}
       >
-        {triggerLabel}
+        {resolvedTriggerIcon}
+        <span>{triggerLabel}</span>
       </button>
       <dialog
         ref={dialogRef}

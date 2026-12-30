@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { ArrowUpRight, CheckSquare, History } from "lucide-react";
 import { withReturnTo } from "@/lib/return-context";
 import { displayPoints } from "@/lib/participation";
 import PointTransactionTable from "@/components/points/point-transaction-table";
-import { SectionHeading, TableFrame } from "@/components/ui";
+import { ActionLink, SectionHeading, TableFrame } from "@/components/ui";
 import type { ComponentProps } from "react";
 
 export function EventLinkedTasksSection({
@@ -25,7 +26,10 @@ export function EventLinkedTasksSection({
       aria-label="Linked Tasks"
       className="space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
     >
-      <SectionHeading title={`Linked Tasks (${linkedTasks.length})`} />
+      <SectionHeading
+        title={`Linked Tasks (${linkedTasks.length})`}
+        icon={<CheckSquare aria-hidden="true" size={15} />}
+      />
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface-muted/30 px-4 text-sm">
         {linkedTasks.map((linkedTask) => (
           <li
@@ -81,15 +85,17 @@ export function EventPointHistorySection({
     >
       <SectionHeading
         title={`Event point history (${transactions.length})`}
+        icon={<History aria-hidden="true" size={15} />}
         action={
-          <Link
+          <ActionLink
             href={
               `/points?${new URLSearchParams({ view: "history", event: String(eventId), ...(period ? { period } : {}) })}` as Route
             }
-            className="text-xs font-medium text-brand hover:underline"
+            variant="secondary"
           >
-            View in Points history
-          </Link>
+            <span>View in Points history</span>
+            <ArrowUpRight aria-hidden="true" size={14} />
+          </ActionLink>
         }
       />
       <TableFrame compact label="Event point history">

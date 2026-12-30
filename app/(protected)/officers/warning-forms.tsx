@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil, Plus } from "lucide-react";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import {
@@ -115,7 +116,12 @@ function WarningForm({
           setOpen(true);
         }}
       >
-        {title}
+        {warning ? (
+          <Pencil aria-hidden="true" size={14} />
+        ) : (
+          <Plus aria-hidden="true" size={14} />
+        )}
+        <span>{title}</span>
       </button>
       {success && <FormMessage kind="success">{success}</FormMessage>}
       <ModalDialog

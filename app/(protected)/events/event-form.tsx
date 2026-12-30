@@ -340,7 +340,7 @@ export default function EventForm({
             </FieldError>
           </label>
 
-          <label className="lg:col-span-full">
+          <label className="col-span-full">
             Type
             <select
               name="event_type_id"

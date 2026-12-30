@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { formatLabel } from "@/lib/presentation";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/form-feedback";
 import {
   ActionFeedback,
+  buttonClassName,
   FieldError,
   fieldLabelClassName,
 } from "@/components/ui";
@@ -249,8 +251,15 @@ export default function OfficerForm({
         <div className="min-w-0 flex-1">
           {(state.error || state.success) && <ActionFeedback state={state} />}
         </div>
-        <button type="submit" disabled={pending}>
-          {pending ? (officer ? "Saving…" : "Creating…") : "Save officer"}
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "primary" })}
+        >
+          <Check aria-hidden="true" size={14} />
+          <span>
+            {pending ? (officer ? "Saving…" : "Creating…") : "Save officer"}
+          </span>
         </button>
       </div>
     </form>

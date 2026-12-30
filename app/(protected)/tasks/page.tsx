@@ -5,6 +5,7 @@ import {
   GitBranch,
   Kanban,
   List,
+  Plus,
   User,
 } from "lucide-react";
 import {
@@ -628,7 +629,8 @@ export default async function TasksPage({
                     `/tasks/new${params.period ? `?period=${params.period}` : ""}` as Route
                   }
                 >
-                  + New task
+                  <Plus aria-hidden="true" size={14} />
+                  <span>New task</span>
                 </ActionLink>
               )}
           </div>

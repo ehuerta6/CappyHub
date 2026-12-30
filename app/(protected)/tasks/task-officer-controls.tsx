@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { CheckCheck, UserPlus } from "lucide-react";
 import {
   ActionFeedback,
   buttonClassName,
@@ -73,7 +74,8 @@ export function BulkTaskOfficersForm({
         disabled={officers.length === 0}
         onClick={() => setOpen(true)}
       >
-        Add officers
+        <UserPlus aria-hidden="true" size={14} />
+        <span>Add officers</span>
       </button>
       {state.success && (
         <FormMessage kind="success">{state.success}</FormMessage>
@@ -293,13 +295,16 @@ export function ApproveAllPendingButton({
           type="submit"
           disabled={pending}
           data-tone="success"
-          className="compact-action-button compact-action-button--primary"
+          className="compact-action-button compact-action-button--primary gap-1"
         >
-          {pending
-            ? "Approving…"
-            : officerIds.length === 1
-              ? "Approve pending (1)"
-              : `Approve all pending (${officerIds.length})`}
+          <CheckCheck aria-hidden="true" size={13} />
+          <span>
+            {pending
+              ? "Approving…"
+              : officerIds.length === 1
+                ? "Approve pending (1)"
+                : `Approve all pending (${officerIds.length})`}
+          </span>
         </button>
       </div>
       {state.error && <ActionFeedback state={state} />}

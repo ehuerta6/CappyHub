@@ -460,7 +460,7 @@ export default function TasksBoardView({
       Number.isFinite(task.points) &&
       task.points > 0;
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <BranchBadges branches={[task.branches]} />
           <CatalogValueBadge color={task.task_types?.color}>
@@ -570,6 +570,14 @@ export default function TasksBoardView({
         </div>
       )}
 
+      {!isHistorical && (
+        <p className="hidden text-xs text-muted md:block">
+          {mode === "personal"
+            ? "Drag cards between columns or use card actions to update your status."
+            : "Team overview — open Roster or Review on a card to update assignments."}
+        </p>
+      )}
+
       {/* Mobile column switcher for clean narrow-screen navigation */}
       <div
         role="group"
@@ -649,7 +657,7 @@ export default function TasksBoardView({
                   aria-label={`${column.label} (${items.length})`}
                   className={`${
                     mobileColumn === column.id ? "flex" : "hidden md:flex"
-                  } min-w-0 flex-col rounded-lg border p-2 transition-all duration-150 md:h-[calc(100vh-14.5rem)] md:min-h-[24rem] md:w-[15rem] md:shrink-0 xl:w-auto xl:min-w-[11.5rem] xl:flex-1 ${
+                  } min-w-0 flex-col rounded-lg border p-2 transition-all duration-150 md:min-h-[24rem] md:w-[15.5rem] md:shrink-0 2xl:w-auto 2xl:min-w-[14.5rem] 2xl:flex-1 ${
                     isDropHighlighted
                       ? "border-dashed border-brand bg-brand-bg/35 ring-1 ring-brand/40"
                       : isValidDropTarget
@@ -657,7 +665,7 @@ export default function TasksBoardView({
                         : "border-border bg-surface-muted/45"
                   } ${isDimmedColumn ? "opacity-55" : ""}`}
                 >
-                  <header className="mb-2 flex shrink-0 items-center justify-between gap-2 px-1 pt-0.5">
+                  <header className="mb-2 flex shrink-0 items-center justify-between gap-2 rounded-md px-1 py-1 md:sticky md:top-0 md:z-10 md:bg-surface-muted/95">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
@@ -685,7 +693,7 @@ export default function TasksBoardView({
                     </div>
                   )}
 
-                  <div className="min-h-0 flex flex-1 flex-col overflow-y-auto pr-0.5">
+                  <div className="min-h-0 flex flex-1 flex-col">
                     {items.length === 0 ? (
                       <div
                         className={`flex min-h-[7.5rem] flex-1 items-center justify-center rounded-md border border-dashed px-3 py-6 text-center text-xs transition-colors ${
@@ -844,9 +852,9 @@ export default function TasksBoardView({
                   aria-label={`${column.label} (${items.length})`}
                   className={`${
                     mobileColumn === column.id ? "flex" : "hidden md:flex"
-                  } min-w-0 flex-col rounded-lg border border-border bg-surface-muted/45 p-2.5 md:h-[calc(100vh-14.5rem)] md:min-h-[24rem]`}
+                  } min-w-0 flex-col rounded-lg border border-border bg-surface-muted/45 p-2.5 md:min-h-[24rem]`}
                 >
-                  <header className="mb-2.5 flex shrink-0 items-center justify-between gap-2 px-1 pt-0.5">
+                  <header className="mb-2.5 flex shrink-0 items-center justify-between gap-2 rounded-md px-1 py-1 md:sticky md:top-0 md:z-10 md:bg-surface-muted/95">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         aria-hidden="true"
@@ -861,7 +869,7 @@ export default function TasksBoardView({
                     </span>
                   </header>
 
-                  <div className="min-h-0 flex flex-1 flex-col overflow-y-auto pr-0.5">
+                  <div className="min-h-0 flex flex-1 flex-col">
                     {items.length === 0 ? (
                       <div className="flex min-h-[7.5rem] flex-1 items-center justify-center rounded-md border border-dashed border-border/80 px-3 py-6 text-center text-xs text-muted">
                         {column.emptyLabel}
@@ -908,16 +916,9 @@ export default function TasksBoardView({
                                         : `${summary.approved}/${summary.total} approved`}
                                     </span>
                                     {summary.pendingReview > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setRosterError(null);
-                                          setRosterTaskId(task.id);
-                                        }}
-                                        className="min-h-6 rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning transition-opacity hover:opacity-90"
-                                      >
+                                      <Badge tone="amber">
                                         {summary.pendingReview} pending review
-                                      </button>
+                                      </Badge>
                                     )}
                                   </div>
                                   {summary.total > 0 && (

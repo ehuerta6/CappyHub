@@ -9,11 +9,20 @@ import {
   useTransition,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  Pencil,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
   ActionFeedback,
   Badge,
+  buttonClassName,
   FieldError,
   SectionHeading,
 } from "@/components/ui";
@@ -66,7 +75,6 @@ function PhraseRowActions({
         confirmLabel="Delete phrase"
         destructive
         pending={pending}
-        triggerClassName="button-secondary button-danger"
         context={{
           label: "Phrase",
           fieldName: "text",
@@ -132,13 +140,14 @@ function PhraseInlineEdit({
         <button
           ref={editButtonRef}
           type="button"
-          className="button-secondary"
+          className={buttonClassName({ variant: "secondary" })}
           onClick={() => {
             setEditRevision(revision);
             setEditing(true);
           }}
         >
-          Edit
+          <Pencil aria-hidden="true" size={13} />
+          <span>Edit</span>
         </button>
         {state.success && <ActionFeedback state={state} />}
       </div>
@@ -170,12 +179,17 @@ function PhraseInlineEdit({
         }
         placeholder="Phrase text"
       />
-      <button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "primary" })}
+      >
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Saving…" : "Save"}</span>
       </button>
       <button
         type="button"
-        className="button-secondary"
+        className={buttonClassName({ variant: "secondary" })}
         disabled={pending}
         onClick={() => {
           focusEditButtonRef.current = true;
@@ -381,18 +395,21 @@ export default function CappyPhrasesManager({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              className={buttonClassName({ variant: "primary" })}
               onClick={() => openEditor("add")}
               disabled={editorMode !== null}
             >
-              Add phrases
+              <Plus aria-hidden="true" size={14} />
+              <span>Add phrases</span>
             </button>
             <button
               type="button"
-              className="button-secondary"
+              className={buttonClassName({ variant: "secondary" })}
               onClick={() => openEditor("edit_all")}
               disabled={editorMode !== null}
             >
-              Edit all
+              <Pencil aria-hidden="true" size={14} />
+              <span>Edit all</span>
             </button>
           </div>
         )}
@@ -440,11 +457,12 @@ export default function CappyPhrasesManager({
               {needsRefresh && (
                 <button
                   type="button"
-                  className="button-secondary"
+                  className={buttonClassName({ variant: "secondary" })}
                   disabled={isSavingBatch}
                   onClick={() => startSaveTransition(() => router.refresh())}
                 >
-                  Refresh latest phrases
+                  <RefreshCw aria-hidden="true" size={14} />
+                  <span>Refresh latest phrases</span>
                 </button>
               )}
             </div>
@@ -482,13 +500,14 @@ export default function CappyPhrasesManager({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="button-secondary"
+                    className={buttonClassName({ variant: "secondary" })}
                     onClick={closeEditor}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
+                    className={buttonClassName({ variant: "primary" })}
                     disabled={needsRefresh || isSavingBatch}
                     onClick={() => {
                       setReviewRevision(revision);
@@ -497,7 +516,8 @@ export default function CappyPhrasesManager({
                       setEditorStep("review");
                     }}
                   >
-                    Preview changes
+                    <Eye aria-hidden="true" size={14} />
+                    <span>Preview changes</span>
                   </button>
                 </div>
               </div>
@@ -566,16 +586,17 @@ export default function CappyPhrasesManager({
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <button
                   type="button"
-                  className="button-secondary"
+                  className={buttonClassName({ variant: "secondary" })}
                   disabled={isSavingBatch}
                   onClick={() => setEditorStep("draft")}
                 >
-                  Back to edit
+                  <ArrowLeft aria-hidden="true" size={14} />
+                  <span>Back to edit</span>
                 </button>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="button-secondary"
+                    className={buttonClassName({ variant: "secondary" })}
                     disabled={isSavingBatch}
                     onClick={closeEditor}
                   >
@@ -583,12 +604,14 @@ export default function CappyPhrasesManager({
                   </button>
                   <button
                     type="button"
+                    className={buttonClassName({ variant: "primary" })}
                     disabled={
                       isSavingBatch || reviewChanged || !hasBatchChanges
                     }
                     onClick={handleSaveBatch}
                   >
-                    {isSavingBatch ? "Saving…" : "Save changes"}
+                    <Check aria-hidden="true" size={14} />
+                    <span>{isSavingBatch ? "Saving…" : "Save changes"}</span>
                   </button>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  Pencil,
   Tag,
   UserCheck,
   Users,
@@ -54,6 +55,7 @@ import {
   formatTaskDeadline,
 } from "@/lib/presentation";
 import { formatEventPointsSummary } from "@/lib/participation";
+import { formatRecurrenceRuleSummary } from "@/lib/recurrence";
 import { taskStatusFromCounts } from "@/lib/task-status";
 import Link from "next/link";
 import {
@@ -241,6 +243,12 @@ export default async function TaskDetailPage({
   const pendingApprovalCount = assignments.filter(
     (a) => a.completion_approval_pending,
   ).length;
+  const recurrenceLabel = series?.data
+    ? formatRecurrenceRuleSummary(
+        series.data.recurrence_rule,
+        formatCalendarDate,
+      )
+    : null;
   const yourAssignmentLabel = myAssignment?.completion_approval_pending
     ? "Awaiting approval"
     : myAssignment?.completed_at
@@ -276,7 +284,8 @@ export default async function TaskDetailPage({
                   editPeriod,
                 )}
               >
-                {series?.data ? "Edit recurring task" : "Edit task"}
+                <Pencil aria-hidden="true" size={14} />
+                <span>{series?.data ? "Edit recurring task" : "Edit task"}</span>
               </ActionLink>
             )}
           </div>
@@ -297,6 +306,13 @@ export default async function TaskDetailPage({
         <SummaryStatCard
           label="Due"
           icon={<Clock size={13} aria-hidden="true" />}
+          meta={
+            recurrenceLabel ? (
+              <span className="font-medium text-secondary">
+                Repeats: {recurrenceLabel}
+              </span>
+            ) : undefined
+          }
         >
           <p className="text-sm font-semibold text-foreground">
             {formatTaskDeadline(task.due_date, task.due_time)}
@@ -353,17 +369,58 @@ export default async function TaskDetailPage({
               <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
                 Description
               </h3>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-                {task.description || "No description"}
-              </p>
+              {task.description ? (
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                  {task.description}
+                </p>
+              ) : (
+                <InlineEmpty>No description.</InlineEmpty>
+              )}
             </div>
             <ResourceLinksList resources={resourceLinksResult.data} />
             {series?.data && (
               <p className="rounded-md border border-border bg-surface-muted/40 px-3 py-2 text-xs text-muted">
-                Recurring occurrence. Its due date, Officer assignments,
-                completion, and points belong to this Task only.
+                Recurring occurrence
+                {recurrenceLabel ? ` (${recurrenceLabel})` : ""}. Its due date,
+                Officer assignments, completion, and points belong to this Task
+                only.
               </p>
             )}
+            {hasActions &&
+              (canManageTask ||
+                (canChangeNeedStatus &&
+                  !task.removed_at &&
+                  (task.no_longer_needed_at || task.due_date < today))) && (
+                <div className="space-y-2 border-t border-border pt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                    Task controls
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5 [&>form]:w-auto">
+                    {canChangeNeedStatus &&
+                      !task.removed_at &&
+                      (task.no_longer_needed_at || task.due_date < today) && (
+                        <TaskNeedStatusForm
+                          taskId={task.id}
+                          noLongerNeeded={Boolean(task.no_longer_needed_at)}
+                        />
+                      )}
+                    {canManageTask && task.removed_at && (
+                      <TaskRestoreForm
+                        taskId={task.id}
+                        series={series?.data ?? undefined}
+                        requestKey={crypto.randomUUID()}
+                      />
+                    )}
+                    {canManageTask && !task.removed_at && (
+                      <TaskDeleteForm
+                        taskId={task.id}
+                        series={series?.data ?? undefined}
+                        requestKey={crypto.randomUUID()}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
           </section>
 
           <section
@@ -459,9 +516,6 @@ export default async function TaskDetailPage({
                               "Awaiting approval"
                             ) : completed ? (
                               "Completed"
-                            ) : assignment.officer_id === actor.id &&
-                              !isHistorical ? (
-                              <TaskSelfCompletionForm taskId={task.id} />
                             ) : (
                               "Not completed"
                             )}
@@ -514,41 +568,6 @@ export default async function TaskDetailPage({
                   {myAssignment && !myAssignment.completed_at && (
                     <TaskSelfCompletionForm taskId={task.id} />
                   )}
-                </div>
-              )}
-            {hasActions &&
-              (canManageTask ||
-                (canChangeNeedStatus &&
-                  !task.removed_at &&
-                  (task.no_longer_needed_at || task.due_date < today))) && (
-                <div className="space-y-2 border-t border-border pt-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Task controls
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2.5 [&>form]:w-auto">
-                    {canChangeNeedStatus &&
-                      !task.removed_at &&
-                      (task.no_longer_needed_at || task.due_date < today) && (
-                        <TaskNeedStatusForm
-                          taskId={task.id}
-                          noLongerNeeded={Boolean(task.no_longer_needed_at)}
-                        />
-                      )}
-                    {canManageTask && task.removed_at && (
-                      <TaskRestoreForm
-                        taskId={task.id}
-                        series={series?.data ?? undefined}
-                        requestKey={crypto.randomUUID()}
-                      />
-                    )}
-                    {canManageTask && !task.removed_at && (
-                      <TaskDeleteForm
-                        taskId={task.id}
-                        series={series?.data ?? undefined}
-                        requestKey={crypto.randomUUID()}
-                      />
-                    )}
-                  </div>
                 </div>
               )}
           </section>

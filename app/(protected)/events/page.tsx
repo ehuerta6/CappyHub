@@ -1,4 +1,4 @@
-import { CalendarDays, GitBranch, User } from "lucide-react";
+import { CalendarDays, GitBranch, Plus, User } from "lucide-react";
 import {
   formatEventSchedule,
   formatLabel,
@@ -300,7 +300,8 @@ export default async function EventsPage({
                   `/events/new${params.period ? `?period=${params.period}` : ""}` as Route
                 }
               >
-                + New event
+                <Plus aria-hidden="true" size={14} />
+                <span>New event</span>
               </ActionLink>
             )}
           </div>
@@ -530,8 +531,9 @@ export default async function EventsPage({
                   title={section.title}
                   description={`${section.events.length} event${section.events.length === 1 ? "" : "s"}`}
                 />
-                <TableFrame compact label="Events table">
-                  <table>
+                <div className="hidden md:block">
+                  <TableFrame compact label="Events table">
+                    <table>
                     <thead>
                       <tr>
                         <th scope="col">Event</th>
@@ -558,9 +560,9 @@ export default async function EventsPage({
                               {event.name}
                             </IntentLink>
                           </td>
-                          <td className="whitespace-nowrap lg:whitespace-normal">
+                          <td className="min-w-36 whitespace-normal">
                             <span className="inline-flex flex-wrap items-center gap-1.5">
-                              <span className="lg:wrap-normal lg:text-balance">
+                              <span className="wrap-normal text-balance">
                                 {formatEventSchedule(
                                   event.starts_at,
                                   event.ends_at,
@@ -654,7 +656,99 @@ export default async function EventsPage({
                       ))}
                     </tbody>
                   </table>
-                </TableFrame>
+                  </TableFrame>
+                </div>
+                <ul
+                  aria-label="Events list"
+                  className="m-0 list-none divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface p-0 md:hidden"
+                >
+                  {section.events.map((event) => {
+                    const currentEventStatus = eventStatus(
+                      event,
+                      now.getTime(),
+                    );
+                    const cue = formatRelativeDayCue(event.event_date, now);
+                    const pts = formatEventPointsSummary(
+                      event.starts_at,
+                      event.ends_at,
+                      event,
+                    );
+                    const signupControls = signupActionsOpen
+                      ? renderSignupControls(event)
+                      : null;
+                    return (
+                      <li
+                        key={event.id}
+                        className="space-y-2 px-3.5 py-3"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <IntentLink
+                            href={withReturnTo(`/events/${event.id}`, returnTo)}
+                            className="min-w-0 break-words text-sm font-medium text-foreground hover:text-brand hover:underline underline-offset-3"
+                          >
+                            {event.name}
+                          </IntentLink>
+                          <span className="inline-flex shrink-0 items-center gap-1.5">
+                            {currentEventStatus === "happening" && (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block size-2 rounded-full bg-success"
+                              />
+                            )}
+                            <StatusBadge status={currentEventStatus} />
+                          </span>
+                        </div>
+                        <div className="text-xs leading-relaxed text-muted">
+                          <span className="whitespace-nowrap">
+                            {formatEventSchedule(
+                              event.starts_at,
+                              event.ends_at,
+                            )}
+                          </span>
+                          {cue && (
+                            <>
+                              {" "}
+                              <span className="rounded bg-surface-muted px-1.5 py-0.5 font-medium text-muted">
+                                {cue}
+                              </span>
+                            </>
+                          )}
+                          {pts && (
+                            <>
+                              {" · "}
+                              <span
+                                title={pts.title}
+                                aria-label={pts.ariaLabel}
+                                className="whitespace-nowrap font-medium tabular-nums text-success"
+                              >
+                                {pts.label}
+                              </span>
+                            </>
+                          )}
+                          {" · "}
+                          <span className="whitespace-nowrap tabular-nums">
+                            {eventSignupCountLabel(event)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <CatalogValueBadge color={event.event_types.color}>
+                            {event.event_types.name}
+                          </CatalogValueBadge>
+                          {event.event_branches.length > 0 && (
+                            <BranchBadges
+                              branches={event.event_branches.map(
+                                (eventBranch) => eventBranch.branches,
+                              )}
+                            />
+                          )}
+                        </div>
+                        {signupControls && (
+                          <div className="pt-0.5">{signupControls}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
             );
           })}

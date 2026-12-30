@@ -71,7 +71,7 @@ it("keeps the bulk Officer checklist behind an on-demand dialog", () => {
     />,
   );
 
-  expect(html).toContain(">Add officers</button>");
+  expect(html).toContain("<span>Add officers</span></button>");
   expect(html).toContain('<dialog aria-labelledby="task-officers-title"');
   expect(html).toContain("Add officers to this task");
   expect(html).toContain("Choose one or more active officers");
@@ -80,7 +80,7 @@ it("keeps the bulk Officer checklist behind an on-demand dialog", () => {
   expect(html).toContain('name="officer_ids" value="4"');
   expect(html).not.toContain("<dialog open");
   expect(html).toContain(">Cancel</button>");
-  expect(html).toContain(">Add selected officers</button>");
+  expect(html).toMatch(/(?:<span>)?Add selected officers(?:<\/span>)?<\/button>/);
 });
 
 it("offers an immediate, mutually exclusive completion choice", () => {
@@ -336,7 +336,7 @@ it("reports when there are no active Officers left to add", () => {
 
   expect(html).toContain("No active officers are available to add.");
   expect(html).toMatch(
-    /<button type="button" class="button-secondary [^"]*min-h-11[^"]*" disabled="">Add officers<\/button>/,
+    /<button type="button" class="button-secondary [^"]*min-h-11[^"]*" disabled="">.*<span>Add officers<\/span><\/button>/,
   );
 });
 

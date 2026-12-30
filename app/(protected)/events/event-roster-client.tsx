@@ -165,15 +165,16 @@ export default function EventRosterTableClient({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="compact-action-button compact-action-button--option"
+                  className="compact-action-button compact-action-button--option gap-1"
                 >
-                  Clear filters
+                  <X aria-hidden="true" size={12} />
+                  <span>Clear filters</span>
                 </button>
               )}
             </div>
           </div>
 
-          {canCopyEmails && emails.length > 0 && (
+          {hasActiveFilters && canCopyEmails && emails.length > 0 && (
             <button
               type="button"
               onClick={() => void copyEmails()}
@@ -207,10 +208,11 @@ export default function EventRosterTableClient({
                 onClick={clearFilters}
                 className={buttonClassName({
                   variant: "secondary",
-                  className: "min-h-8 px-3 py-1 text-xs",
+                  size: "sm",
                 })}
               >
-                Clear filters
+                <X aria-hidden="true" size={13} />
+                <span>Clear filters</span>
               </button>
             </div>
           )}

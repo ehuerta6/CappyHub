@@ -1,8 +1,9 @@
 "use client";
 
+import { Ban, RotateCcw } from "lucide-react";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useActionState, useEffect } from "react";
-import { ActionFeedback } from "@/components/ui";
+import { ActionFeedback, buttonClassName } from "@/components/ui";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState } from "@/lib/form-feedback";
@@ -87,7 +88,6 @@ export function TaskDeleteForm({
         destructive
         context={series ? lifecycleScopeContext : undefined}
         pending={pending}
-        triggerClassName="button-secondary button-danger"
       >
         {series && <RecurrenceLifecycleScope />}
       </ConfirmationDialog>
@@ -115,12 +115,23 @@ export function TaskNeedStatusForm({
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
       <input type="hidden" name="no_longer_needed" value={String(nextValue)} />
-      <button type="submit" className="button-secondary" disabled={pending}>
-        {pending
-          ? "Saving…"
-          : noLongerNeeded
-            ? "Restore to Needed"
-            : "Mark no longer needed"}
+      <button
+        type="submit"
+        className={buttonClassName({ variant: "secondary" })}
+        disabled={pending}
+      >
+        {noLongerNeeded ? (
+          <RotateCcw aria-hidden="true" size={14} />
+        ) : (
+          <Ban aria-hidden="true" size={14} />
+        )}
+        <span>
+          {pending
+            ? "Saving…"
+            : noLongerNeeded
+              ? "Restore to Needed"
+              : "Mark no longer needed"}
+        </span>
       </button>
       {!pending && <ActionFeedback state={state} />}
     </form>
@@ -154,6 +165,7 @@ export function TaskRestoreForm({
           title="Restore recurring Tasks?"
           description="Only occurrences deleted by the same Delete action are eligible. Independently deleted occurrences remain deleted, and assignments, completion, Points, and history are preserved."
           triggerLabel={pending ? "Restoring…" : "Restore Task"}
+          triggerIcon={<RotateCcw aria-hidden="true" size={14} />}
           confirmLabel="Restore selected scope"
           context={lifecycleScopeContext}
           pending={pending}
@@ -161,8 +173,13 @@ export function TaskRestoreForm({
           <RecurrenceLifecycleScope />
         </ConfirmationDialog>
       ) : (
-        <button type="submit" disabled={pending} className="button-secondary">
-          {pending ? "Restoring…" : "Restore Task"}
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "secondary" })}
+        >
+          <RotateCcw aria-hidden="true" size={14} />
+          <span>{pending ? "Restoring…" : "Restore Task"}</span>
         </button>
       )}
     </form>

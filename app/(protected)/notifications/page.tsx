@@ -32,7 +32,7 @@ export default async function NotificationsPage() {
   );
 
   return (
-    <div className={styles.page} data-page-width="wide">
+    <div className={`${styles.page} mx-auto w-full max-w-4xl`}>
       <PageHeader
         title="Notifications"
         description="Your in-app notification history, with read status."

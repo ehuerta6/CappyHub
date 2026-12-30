@@ -65,7 +65,7 @@ export function TaskEventCombobox({
   }
 
   return (
-    <div className="lg:col-span-2 min-w-0 space-y-1.5">
+    <div className="col-span-full min-w-0 space-y-1.5">
       <label htmlFor={inputId} className={fieldLabelClassName}>
         Linked Events
       </label>
@@ -94,7 +94,7 @@ export function TaskEventCombobox({
                     </span>
                     <Combobox.ChipRemove
                       aria-label={`Remove ${label}`}
-                      className="inline-flex min-h-5 h-5 w-5 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-secondary hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+                      className="inline-flex min-h-6 h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-secondary hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
                     >
                       <X aria-hidden="true" size={14} />
                     </Combobox.ChipRemove>
@@ -109,7 +109,7 @@ export function TaskEventCombobox({
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${helpId} ${errorId}` : helpId}
             placeholder="Search and select Events"
-            className="min-w-40 flex-1 border-0! bg-transparent! px-1! py-1.5! text-sm text-foreground outline-none! placeholder:text-subtle focus-visible:outline-none!"
+            className="min-w-[min(12rem,100%)] flex-1 border-0! bg-transparent! px-1! py-1.5! text-sm text-foreground outline-none! placeholder:text-subtle focus-visible:outline-none!"
           />
         </Combobox.Chips>
         <Combobox.Portal>

@@ -259,3 +259,21 @@ export function formatRecurrenceSummary({
   }
   return cadence;
 }
+
+/**
+ * Formats a persisted canonical RRULE string into a human-readable summary.
+ */
+export function formatRecurrenceRuleSummary(
+  rule: string,
+  formatDate: (date: string) => string = (date) => date,
+): string | null {
+  const recurrence = recurrenceFromRule(rule);
+  return formatRecurrenceSummary({
+    frequency: recurrence.frequency,
+    interval: recurrence.interval,
+    weekdays: recurrence.weekdays,
+    endMode: recurrence.count !== null ? "count" : "until",
+    count: recurrence.count,
+    untilLabel: recurrence.until ? formatDate(recurrence.until) : null,
+  });
+}

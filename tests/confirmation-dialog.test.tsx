@@ -273,11 +273,11 @@ it("explains that Point transaction removal is logical and retains feedback", ()
   expect(pointHtml).toContain("Remove Point transaction?");
   expect(pointHtml).toContain("marks the Point transaction as removed");
   expect(pointHtml).toContain("The removal is recorded in the audit history.");
-  expect(pointHtml).toContain(
-    'type="button" class="button-secondary">Edit points</button>',
+  expect(pointHtml).toMatch(
+    /type="button" class="button-secondary[^"]*">.*<span>Edit points<\/span><\/button>/,
   );
   expect(pointHtml).not.toContain('name="points"');
-  expect(pointHtml).toContain(">Remove</button>");
+  expect(pointHtml).toContain("<span>Remove</span></button>");
   expect(feedbackHtml).toContain('role="status"');
   expect(feedbackHtml).toContain('role="alert"');
 });

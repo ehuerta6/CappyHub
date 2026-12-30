@@ -15,6 +15,8 @@ import {
   GraduationCap,
   Mail,
   Pencil,
+  Plus,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -249,14 +251,16 @@ export default async function OfficersPage({
                   }
                   className={buttonClassName({ className: "max-lg:border-0" })}
                 >
-                  Manage catalogs
+                  <SlidersHorizontal aria-hidden="true" size={14} />
+                  <span>Manage catalogs</span>
                 </Link>
                 <ActionLink
                   href={
                     `/officers/new${params.period ? `?period=${params.period}` : ""}` as Route
                   }
                 >
-                  + Add officer
+                  <Plus aria-hidden="true" size={14} />
+                  <span>Add officer</span>
                 </ActionLink>
               </>
             )}

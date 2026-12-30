@@ -1494,7 +1494,7 @@ it("keeps Task filters in returnTo and offers Clear filters", async () => {
   expect(html).toContain(
     'href="/tasks/15?returnTo=%2Ftasks%3Fq%3Ddesign%26branch%3D2%26assignee%3D9"',
   );
-  expect(html).toContain('href="/tasks">Clear filters</a>');
+  expect(html).toMatch(/href="\/tasks">.*<span>Clear filters<\/span><\/a>/);
 });
 
 it("keeps basic Points filters and passes filter context into returnTo", async () => {

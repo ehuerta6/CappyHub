@@ -3,9 +3,13 @@ import type { Route } from "next";
 import {
   Calendar,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   GitBranch,
   List,
+  Plus,
+  RotateCw,
   User,
 } from "lucide-react";
 import {
@@ -270,12 +274,14 @@ export default async function CalendarPage({
                   variant="secondary"
                   href={withPeriodParam("/tasks/new", periodQuery)}
                 >
-                  + New task
+                  <Plus aria-hidden="true" size={14} />
+                  <span>New task</span>
                 </ActionLink>
               )}
               {canCreateEvent && (
                 <ActionLink href={withPeriodParam("/events/new", periodQuery)}>
-                  + New event
+                  <Plus aria-hidden="true" size={14} />
+                  <span>New event</span>
                 </ActionLink>
               )}
             </div>
@@ -410,7 +416,8 @@ export default async function CalendarPage({
                       size: "sm",
                     })}
                   >
-                    Prev 60d
+                    <ChevronLeft aria-hidden="true" size={13} />
+                    <span>Prev 60d</span>
                   </Link>
                   {agendaAnchor !== initialDate && (
                     <Link
@@ -432,7 +439,8 @@ export default async function CalendarPage({
                       size: "sm",
                     })}
                   >
-                    Next 60d
+                    <span>Next 60d</span>
+                    <ChevronRight aria-hidden="true" size={13} />
                   </Link>
                 </div>
               )}
@@ -454,7 +462,8 @@ export default async function CalendarPage({
                   size: "sm",
                 })}
               >
-                Retry
+                <RotateCw aria-hidden="true" size={13} />
+                <span>Retry</span>
               </Link>
             </div>
           ) : agendaGroups.length === 0 ? (
@@ -555,7 +564,8 @@ export default async function CalendarPage({
                 size: "sm",
               })}
             >
-              Retry
+              <RotateCw aria-hidden="true" size={13} />
+              <span>Retry</span>
             </Link>
           </div>
         ) : (

@@ -6,7 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActionFeedback, FieldError } from "@/components/ui";
+import { Check, Pencil } from "lucide-react";
+import { ActionFeedback, buttonClassName, FieldError } from "@/components/ui";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
@@ -77,7 +78,6 @@ export default function PointActions({
               confirmLabel="Remove transaction"
               destructive
               pending={removing}
-              triggerClassName="button-secondary button-danger"
             />
           </form>
         </>
@@ -86,13 +86,14 @@ export default function PointActions({
           <button
             ref={editTrigger}
             type="button"
-            className="button-secondary"
+            className="button-secondary inline-flex items-center gap-1"
             onClick={() => {
               setEditSuccess("");
               setEditing(true);
             }}
           >
-            Edit points
+            <Pencil aria-hidden="true" size={12} />
+            <span>Edit points</span>
           </button>
           <form action={removeAction} className="point-remove-form">
             <AcademicPeriodWriteContextField />
@@ -181,12 +182,17 @@ function EditPointForm({
           {fieldErrors.points}
         </FieldError>
       </label>
-      <button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save points"}
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "primary", size: "sm" })}
+      >
+        <Check aria-hidden="true" size={13} />
+        <span>{pending ? "Saving…" : "Save points"}</span>
       </button>
       <button
         type="button"
-        className="button-secondary"
+        className={buttonClassName({ variant: "secondary", size: "sm" })}
         disabled={pending}
         onClick={onCancel}
       >
@@ -214,9 +220,9 @@ export function PrematureParticipationConfirmation({
         title="Confirm this award was premature?"
         description="Confirm this removed award was issued before the Event actually happened. Its removal and history stay intact. Eligible participation may be awarded once after the corrected Event ends. Use only after verifying the original award was premature."
         triggerLabel="Confirm premature award"
+        triggerIcon={<Check aria-hidden="true" size={14} />}
         confirmLabel="Confirm verified premature award"
         pending={pending}
-        triggerClassName="button-secondary"
       >
         <label>
           Verification reason

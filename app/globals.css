@@ -443,6 +443,16 @@
     }
   }
 
+  @media (max-width: 639px) {
+    .event-form-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-form-page] :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+      min-height: 2.75rem;
+    }
+  }
+
   tbody tr:hover {
     background: color-mix(in srgb, var(--hover) 32%, transparent);
   }

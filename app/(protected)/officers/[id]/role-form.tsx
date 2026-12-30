@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { ActionFeedback, FieldError } from "@/components/ui";
+import { Check } from "lucide-react";
+import { ActionFeedback, buttonClassName, FieldError } from "@/components/ui";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
@@ -28,15 +29,16 @@ export default function RoleForm({
     <form
       action={action}
       onReset={(event) => event.preventDefault()}
-      className="flex flex-wrap items-end gap-3"
+      className="grid max-w-none grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
     >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="officer_id" value={officerId} />
-      <label>
+      <label className="min-w-0">
         Access level
         <select
           key={role}
           name="role"
+          className="w-full"
           disabled={pending}
           aria-invalid={Boolean(fieldErrors.role)}
           aria-describedby={fieldErrors.role ? "officer-role-error" : undefined}
@@ -47,10 +49,22 @@ export default function RoleForm({
         </select>
         <FieldError id="officer-role-error">{fieldErrors.role}</FieldError>
       </label>
-      <button type="submit" className="button-secondary" disabled={pending}>
-        {pending ? "Saving…" : "Save role"}
+      <button
+        type="submit"
+        className={buttonClassName({
+          variant: "secondary",
+          className: "min-h-10 sm:w-auto",
+        })}
+        disabled={pending}
+      >
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Saving…" : "Save role"}</span>
       </button>
-      <ActionFeedback state={state} />
+      {(state.error || state.success) && (
+        <div className="sm:col-span-2">
+          <ActionFeedback state={state} />
+        </div>
+      )}
     </form>
   );
 }

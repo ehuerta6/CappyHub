@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { SearchableSelect } from "@/components/forms/searchable-select";
+import { Plus } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import { addTransaction } from "./actions";
 import { EventSearchSelect } from "./event-search-select";
@@ -77,20 +78,16 @@ export default function TransactionForm({
       <button
         ref={triggerRef}
         type="button"
-        className={
-          compact
-            ? buttonClassName({
-                variant: "secondary",
-                className: "min-h-9 px-3 py-1.5 text-xs",
-              })
-            : buttonClassName({ variant: "primary" })
-        }
+        className={buttonClassName({
+          variant: compact ? "secondary" : "primary",
+        })}
         onClick={() => {
           setSuccess("");
           setOpen(true);
         }}
       >
-        Add adjustment
+        <Plus aria-hidden="true" size={14} />
+        <span>Add adjustment</span>
       </button>
       {success && <FormMessage kind="success">{success}</FormMessage>}
       <ModalDialog
