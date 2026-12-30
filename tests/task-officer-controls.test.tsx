@@ -80,7 +80,9 @@ it("keeps the bulk Officer checklist behind an on-demand dialog", () => {
   expect(html).toContain('name="officer_ids" value="4"');
   expect(html).not.toContain("<dialog open");
   expect(html).toContain(">Cancel</button>");
-  expect(html).toMatch(/(?:<span>)?Add selected officers(?:<\/span>)?<\/button>/);
+  expect(html).toMatch(
+    /(?:<span>)?Add selected officers(?:<\/span>)?<\/button>/,
+  );
 });
 
 it("offers an immediate, mutually exclusive completion choice", () => {

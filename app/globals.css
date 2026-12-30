@@ -448,7 +448,8 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    [data-form-page] :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+    [data-form-page]
+      :is(input:not([type="checkbox"]):not([type="radio"]), select) {
       min-height: 2.75rem;
     }
   }

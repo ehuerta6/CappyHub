@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  MapPin,
-  QrCode,
-  Users,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, QrCode, Users } from "lucide-react";
 import { Badge, CatalogValueBadge, buttonClassName } from "@/components/ui";
 import { eventSignupCountLabel } from "@/lib/event-list";
 import { formatEventSchedule } from "@/lib/presentation";

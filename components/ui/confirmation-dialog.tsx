@@ -155,11 +155,11 @@ export function ConfirmationDialog({
     triggerClassName ??
     buttonClassName({ variant: destructive ? "danger" : "secondary" });
   const resolvedTriggerIcon =
-    triggerIcon !== undefined
-      ? triggerIcon
-      : destructive && !isCompactTrigger
-        ? <Trash2 aria-hidden="true" size={14} />
-        : null;
+    triggerIcon !== undefined ? (
+      triggerIcon
+    ) : destructive && !isCompactTrigger ? (
+      <Trash2 aria-hidden="true" size={14} />
+    ) : null;
 
   return (
     <>

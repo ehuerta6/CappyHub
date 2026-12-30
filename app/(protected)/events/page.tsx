@@ -1,4 +1,10 @@
-import { AlertTriangle, CalendarDays, GitBranch, Plus, User } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarDays,
+  GitBranch,
+  Plus,
+  User,
+} from "lucide-react";
 import {
   formatEventSchedule,
   formatLabel,
@@ -538,128 +544,130 @@ export default async function EventsPage({
                 <div className="hidden md:block">
                   <TableFrame compact label="Events table">
                     <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Event</th>
-                        <th scope="col">Schedule (El Paso)</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Branches</th>
-                        <th scope="col">Points</th>
-                        <th scope="col">Officers</th>
-                        <th scope="col">Status</th>
-                        {signupActionsOpen && <th scope="col">Action</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {section.events.map((event) => (
-                        <tr key={event.id}>
-                          <td className="min-w-0">
-                            <IntentLink
-                              href={withReturnTo(
-                                `/events/${event.id}`,
-                                returnTo,
-                              )}
-                              className="break-words"
-                            >
-                              {event.name}
-                            </IntentLink>
-                          </td>
-                          <td className="min-w-36 whitespace-normal tabular-nums">
-                            <span className="inline-flex flex-wrap items-center gap-1.5">
-                              <span className="wrap-normal text-balance">
-                                {formatEventSchedule(
+                      <thead>
+                        <tr>
+                          <th scope="col">Event</th>
+                          <th scope="col">Schedule (El Paso)</th>
+                          <th scope="col">Type</th>
+                          <th scope="col">Branches</th>
+                          <th scope="col">Points</th>
+                          <th scope="col">Officers</th>
+                          <th scope="col">Status</th>
+                          {signupActionsOpen && <th scope="col">Action</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {section.events.map((event) => (
+                          <tr key={event.id}>
+                            <td className="min-w-0">
+                              <IntentLink
+                                href={withReturnTo(
+                                  `/events/${event.id}`,
+                                  returnTo,
+                                )}
+                                className="break-words"
+                              >
+                                {event.name}
+                              </IntentLink>
+                            </td>
+                            <td className="min-w-36 whitespace-normal tabular-nums">
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                <span className="wrap-normal text-balance">
+                                  {formatEventSchedule(
+                                    event.starts_at,
+                                    event.ends_at,
+                                  )}
+                                </span>
+                                {(() => {
+                                  const cue = formatRelativeDayCue(
+                                    event.event_date,
+                                    now,
+                                  );
+                                  return cue ? (
+                                    <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-muted">
+                                      {cue}
+                                    </span>
+                                  ) : null;
+                                })()}
+                              </span>
+                            </td>
+                            <td>
+                              <CatalogValueBadge
+                                color={event.event_types.color}
+                              >
+                                {event.event_types.name}
+                              </CatalogValueBadge>
+                            </td>
+                            <td>
+                              <BranchBadges
+                                branches={event.event_branches.map(
+                                  (eventBranch) => eventBranch.branches,
+                                )}
+                              />
+                            </td>
+                            <td className="whitespace-nowrap tabular-nums">
+                              {(() => {
+                                const pts = formatEventPointsSummary(
                                   event.starts_at,
                                   event.ends_at,
-                                )}
-                              </span>
-                              {(() => {
-                                const cue = formatRelativeDayCue(
-                                  event.event_date,
-                                  now,
+                                  event,
                                 );
-                                return cue ? (
-                                  <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-muted">
-                                    {cue}
+                                return pts ? (
+                                  <span
+                                    title={pts.title}
+                                    aria-label={pts.ariaLabel}
+                                    className="font-medium text-success"
+                                  >
+                                    {pts.label}
                                   </span>
-                                ) : null;
+                                ) : (
+                                  <span className="text-muted">—</span>
+                                );
                               })()}
-                            </span>
-                          </td>
-                          <td>
-                            <CatalogValueBadge color={event.event_types.color}>
-                              {event.event_types.name}
-                            </CatalogValueBadge>
-                          </td>
-                          <td>
-                            <BranchBadges
-                              branches={event.event_branches.map(
-                                (eventBranch) => eventBranch.branches,
-                              )}
-                            />
-                          </td>
-                          <td className="whitespace-nowrap tabular-nums">
-                            {(() => {
-                              const pts = formatEventPointsSummary(
-                                event.starts_at,
-                                event.ends_at,
-                                event,
-                              );
-                              return pts ? (
-                                <span
-                                  title={pts.title}
-                                  aria-label={pts.ariaLabel}
-                                  className="font-medium text-success"
-                                >
-                                  {pts.label}
+                            </td>
+                            <td className="tabular-nums">
+                              {event.max_volunteers == null ? (
+                                <span className="whitespace-nowrap">
+                                  {eventSignupCountLabel(event)}
                                 </span>
                               ) : (
-                                <span className="text-muted">—</span>
-                              );
-                            })()}
-                          </td>
-                          <td className="tabular-nums">
-                            {event.max_volunteers == null ? (
-                              <span className="whitespace-nowrap">
-                                {eventSignupCountLabel(event)}
-                              </span>
-                            ) : (
-                              <CapacityProgress
-                                value={event.confirmed_count ?? 0}
-                                max={event.max_volunteers}
-                                unit="confirmed"
-                                label="Event signup capacity"
-                                fullLabel={`Full (${event.confirmed_count ?? 0}/${event.max_volunteers})`}
-                              />
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap">
-                            {(() => {
-                              const currentEventStatus = eventStatus(
-                                event,
-                                now.getTime(),
-                              );
-                              return (
-                                <span className="inline-flex items-center gap-1.5">
-                                  {currentEventStatus === "happening" && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="inline-block size-2 rounded-full bg-success"
-                                    />
-                                  )}
-                                  <StatusBadge status={currentEventStatus} />
-                                </span>
-                              );
-                            })()}
-                          </td>
-                          {signupActionsOpen && (
-                            <td className="min-w-0">
-                              {renderSignupControls(event)}
+                                <CapacityProgress
+                                  value={event.confirmed_count ?? 0}
+                                  max={event.max_volunteers}
+                                  unit="confirmed"
+                                  label="Event signup capacity"
+                                  fullLabel={`Full (${event.confirmed_count ?? 0}/${event.max_volunteers})`}
+                                />
+                              )}
                             </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            <td className="whitespace-nowrap">
+                              {(() => {
+                                const currentEventStatus = eventStatus(
+                                  event,
+                                  now.getTime(),
+                                );
+                                return (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    {currentEventStatus === "happening" && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="inline-block size-2 rounded-full bg-success"
+                                      />
+                                    )}
+                                    <StatusBadge status={currentEventStatus} />
+                                  </span>
+                                );
+                              })()}
+                            </td>
+                            {signupActionsOpen && (
+                              <td className="min-w-0">
+                                {renderSignupControls(event)}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </TableFrame>
                 </div>
                 <ul
@@ -681,10 +689,7 @@ export default async function EventsPage({
                       ? renderSignupControls(event)
                       : null;
                     return (
-                      <li
-                        key={event.id}
-                        className="space-y-2 px-3.5 py-3"
-                      >
+                      <li key={event.id} className="space-y-2 px-3.5 py-3">
                         <div className="flex items-start justify-between gap-2.5">
                           <IntentLink
                             href={withReturnTo(`/events/${event.id}`, returnTo)}

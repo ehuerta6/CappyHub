@@ -285,7 +285,9 @@ export default async function TaskDetailPage({
                 )}
               >
                 <Pencil aria-hidden="true" size={14} />
-                <span>{series?.data ? "Edit recurring task" : "Edit task"}</span>
+                <span>
+                  {series?.data ? "Edit recurring task" : "Edit task"}
+                </span>
               </ActionLink>
             )}
           </div>
