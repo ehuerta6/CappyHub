@@ -232,7 +232,9 @@ export default function HistoryTable({
                             </div>
                           </>
                         )}
-                        <div>{formatDate(transaction.removed_at)}</div>
+                        <div className="tabular-nums">
+                          {formatDate(transaction.removed_at)}
+                        </div>
                       </div>
                     )}
                   </td>
@@ -246,7 +248,9 @@ export default function HistoryTable({
                         />
                       )}
                     {transaction.participation_superseded_at && (
-                      <span>Confirmed premature; history preserved</span>
+                      <span className="text-xs text-muted">
+                        Confirmed premature; history preserved
+                      </span>
                     )}
                     {transaction.id && !transaction.removed_at && (
                       <PointActions

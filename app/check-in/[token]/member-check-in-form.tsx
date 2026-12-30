@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowUpRight, Check, CheckCircle2, RotateCcw } from "lucide-react";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import {
   FormMessage,
@@ -105,7 +105,8 @@ export default function MemberCheckInForm({ token }: { token: string }) {
           disabled={busy}
           aria-busy={busy}
         >
-          {isPending ? "Saving check-in…" : "Check in"}
+          <Check aria-hidden="true" size={14} />
+          <span>{isPending ? "Saving check-in…" : "Check in"}</span>
         </button>
       </form>
     </section>
@@ -157,7 +158,8 @@ export function CheckInConfirmation({
               fullWidth: true,
             })}
           >
-            Open Event in Cappy Hub
+            <span>Open Event in Cappy Hub</span>
+            <ArrowUpRight aria-hidden="true" size={14} />
           </Link>
         )}
         <button
@@ -169,7 +171,10 @@ export function CheckInConfirmation({
             fullWidth: true,
           })}
         >
-          {isOfficer ? "Change shifts or signup" : "Check in another person"}
+          <RotateCcw aria-hidden="true" size={14} />
+          <span>
+            {isOfficer ? "Change shifts or signup" : "Check in another person"}
+          </span>
         </button>
       </div>
     </div>

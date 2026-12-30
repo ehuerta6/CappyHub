@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Check,
   Eye,
+  MessageSquareQuote,
   Pencil,
   Plus,
   RefreshCw,
@@ -24,6 +25,7 @@ import {
   Badge,
   buttonClassName,
   FieldError,
+  InlineEmpty,
   SectionHeading,
 } from "@/components/ui";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
@@ -345,7 +347,11 @@ export default function CappyPhrasesManager({
   return (
     <section className="catalog-manager space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionHeading title="Cappy Phrases" id="catalog-category-heading" />
+        <SectionHeading
+          title="Cappy Phrases"
+          id="catalog-category-heading"
+          icon={<MessageSquareQuote aria-hidden="true" size={15} />}
+        />
         <ExportCsvButton
           href="/api/exports/cappy-phrases"
           label="Export CSV"
@@ -635,11 +641,11 @@ export default function CappyPhrasesManager({
       )}
 
       {visibleRecords.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-8 text-center text-sm text-muted">
+        <InlineEmpty>
           {normalizedQuery
             ? `No ${groupLabel.toLowerCase()} phrases match “${filterQuery.trim()}”.`
             : `No ${groupLabel.toLowerCase()} phrases yet.`}
-        </p>
+        </InlineEmpty>
       ) : (
         <ul className="catalog-record-list">
           {visibleRecords.map((record) => (

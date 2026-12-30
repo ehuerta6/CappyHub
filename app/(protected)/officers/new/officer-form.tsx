@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { formatLabel } from "@/lib/presentation";
@@ -256,9 +256,19 @@ export default function OfficerForm({
           disabled={pending}
           className={buttonClassName({ variant: "primary" })}
         >
-          <Check aria-hidden="true" size={14} />
+          {officer ? (
+            <Check aria-hidden="true" size={14} />
+          ) : (
+            <Plus aria-hidden="true" size={14} />
+          )}
           <span>
-            {pending ? (officer ? "Saving…" : "Creating…") : "Save officer"}
+            {pending
+              ? officer
+                ? "Saving…"
+                : "Creating…"
+              : officer
+                ? "Save officer"
+                : "Create officer"}
           </span>
         </button>
       </div>

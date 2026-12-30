@@ -1,5 +1,5 @@
 "use client";
-import { RefreshCw, RotateCcw } from "lucide-react";
+import { RefreshCw, RotateCcw, UserMinus, UserPlus } from "lucide-react";
 import {
   ActionFeedback,
   buttonClassName,
@@ -336,13 +336,20 @@ export function SignupForm({
             variant: remove ? "secondary" : "primary",
           })}
         >
-          {pending
-            ? remove
-              ? "Removing…"
-              : "Adding…"
-            : remove
-              ? "Remove signup"
-              : "Add officer"}
+          {remove ? (
+            <UserMinus aria-hidden="true" size={14} />
+          ) : (
+            <UserPlus aria-hidden="true" size={14} />
+          )}
+          <span>
+            {pending
+              ? remove
+                ? "Removing…"
+                : "Adding…"
+              : remove
+                ? "Remove signup"
+                : "Add officer"}
+          </span>
         </button>
       )}
     </form>
@@ -461,14 +468,21 @@ export function BulkAddOfficersForm({
         </p>
       )}
       <ActionFeedback state={state} />
-      <button type="submit" disabled={pending || officers.length === 0}>
-        {pending
-          ? "Adding…"
-          : past
-            ? attendanceEnabled
-              ? "Add attendees"
-              : "Add attendees and award points"
-            : "Add selected officers"}
+      <button
+        type="submit"
+        disabled={pending || officers.length === 0}
+        className={buttonClassName({ variant: "primary" })}
+      >
+        <UserPlus aria-hidden="true" size={14} />
+        <span>
+          {pending
+            ? "Adding…"
+            : past
+              ? attendanceEnabled
+                ? "Add attendees"
+                : "Add attendees and award points"
+              : "Add selected officers"}
+        </span>
       </button>
     </form>
   );

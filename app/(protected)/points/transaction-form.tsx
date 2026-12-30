@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { SearchableSelect } from "@/components/forms/searchable-select";
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import { addTransaction } from "./actions";
 import { EventSearchSelect } from "./event-search-select";
@@ -340,7 +340,8 @@ function TransactionFields({
           className={buttonClassName({ variant: "primary" })}
           disabled={pending}
         >
-          {pending ? "Saving…" : "Save adjustment"}
+          <Check aria-hidden="true" size={14} />
+          <span>{pending ? "Saving…" : "Save adjustment"}</span>
         </button>
       </div>
     </form>

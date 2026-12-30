@@ -34,7 +34,7 @@ export default function TaskSelfAssignForm({ taskId }: { taskId: number }) {
           aria-busy={pending}
           aria-label="Assign this task to me"
         >
-          {pending ? "Assigned" : "Assign to me"}
+          {pending ? "Assigning…" : "Assign to me"}
         </button>
       </div>
       {pending && (
@@ -85,7 +85,7 @@ export function TaskSelfCompletionForm({
           aria-busy={pending}
           aria-label="Mark this task complete"
         >
-          {pending ? "Submitted" : "Mark complete"}
+          {pending ? "Submitting…" : "Mark complete"}
         </button>
       </div>
       <ActionFeedback state={state} />

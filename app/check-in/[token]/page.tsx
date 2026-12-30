@@ -7,6 +7,7 @@ import { Calendar, Clock, LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { memberCheckInOpen, eventStatus } from "@/lib/event-status";
 import { formatCalendarDate, formatEventSchedule } from "@/lib/presentation";
+import { buttonClassName } from "@/components/ui";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
 import MemberCheckInForm from "./member-check-in-form";
@@ -213,7 +214,10 @@ export default async function CheckInPage({
             ) : memberOpen ? (
               <MemberCheckInForm token={token} />
             ) : (
-              <p role="status">
+              <p
+                role="status"
+                className="rounded-md border border-border bg-surface-muted/50 px-3.5 py-2.5 text-sm text-secondary"
+              >
                 Member check-in opens 30 minutes before the Event and closes
                 when it ends. Refresh this page during that window.
               </p>
@@ -225,10 +229,13 @@ export default async function CheckInPage({
           <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-border bg-surface px-6 py-3.5 shadow-xs sm:flex-row">
             <p className="text-sm text-secondary">Are you a CIC Officer?</p>
             <Link
-              className="button-secondary inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium sm:w-auto lg:min-h-0"
+              className={buttonClassName({
+                variant: "secondary",
+                className: "w-full sm:w-auto",
+              })}
               href={`/login?returnTo=${encodeURIComponent(`/check-in/${token}`)}`}
             >
-              <LogIn aria-hidden="true" size={15} />
+              <LogIn aria-hidden="true" size={14} />
               <span>Sign in as Officer</span>
             </Link>
           </div>

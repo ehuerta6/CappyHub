@@ -1,7 +1,17 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
+import {
+  Briefcase,
+  Check,
+  GitBranch,
+  ListChecks,
+  MapPin,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Tag,
+} from "lucide-react";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   ActionFeedback,
@@ -9,6 +19,7 @@ import {
   buttonClassName,
   CatalogValueBadge,
   FieldError,
+  InlineEmpty,
   SectionHeading,
 } from "@/components/ui";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
@@ -552,9 +563,26 @@ export default function CatalogManager({
       )
     : records;
 
+  const catalogIcon =
+    catalog === "position" ? (
+      <Briefcase aria-hidden="true" size={15} />
+    ) : catalog === "branch" ? (
+      <GitBranch aria-hidden="true" size={15} />
+    ) : catalog === "event_location" ? (
+      <MapPin aria-hidden="true" size={15} />
+    ) : catalog === "event_type" ? (
+      <Tag aria-hidden="true" size={15} />
+    ) : (
+      <ListChecks aria-hidden="true" size={15} />
+    );
+
   return (
     <section className="catalog-manager space-y-3">
-      <SectionHeading title={title} id="catalog-category-heading" />
+      <SectionHeading
+        title={title}
+        id="catalog-category-heading"
+        icon={catalogIcon}
+      />
       {showCreate && !readOnly && (
         <CatalogForm catalog={catalog} operation="create" />
       )}
@@ -571,9 +599,9 @@ export default function CatalogManager({
         </div>
       )}
       {visibleRecords.length === 0 && normalizedQuery ? (
-        <p className="text-sm text-muted">
+        <InlineEmpty>
           No {title.toLowerCase()} match “{filterQuery.trim()}”.
-        </p>
+        </InlineEmpty>
       ) : null}
       <ul
         className={

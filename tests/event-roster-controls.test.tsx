@@ -31,7 +31,7 @@ it("keeps bulk Event additions as a compact, grouped checkbox form", () => {
   expect(html).toContain("Select officers to add");
   expect(html).toContain("event-bulk-officer-list");
   expect(html).toContain('type="checkbox" name="officer_ids" value="2"');
-  expect(html).toContain(">Add selected officers</button>");
+  expect(html).toContain("<span>Add selected officers</span></button>");
   expect(html).not.toContain("<dialog");
 });
 
@@ -47,5 +47,7 @@ it("keeps historical attendee and award wording in the past Event form", () => {
 
   expect(html).toContain("Select attendees");
   expect(html).toContain("Each new award: 2.5 points");
-  expect(html).toContain(">Add attendees and award points</button>");
+  expect(html).toContain(
+    "<span>Add attendees and award points</span></button>",
+  );
 });

@@ -1,4 +1,4 @@
-import { CalendarDays, GitBranch, Plus, User } from "lucide-react";
+import { AlertTriangle, CalendarDays, GitBranch, Plus, User } from "lucide-react";
 import {
   formatEventSchedule,
   formatLabel,
@@ -316,7 +316,10 @@ export default async function EventsPage({
           <div className="mb-2 flex items-center gap-3">
             <CappyMascot scene="pluggedOut" height={44} />
             <div className="min-w-0 flex-1">
-              <SectionHeading title="Google Calendar needs attention" />
+              <SectionHeading
+                title="Google Calendar needs attention"
+                icon={<AlertTriangle aria-hidden="true" size={15} />}
+              />
             </div>
           </div>
           <p className="mb-3 text-sm">
@@ -529,6 +532,7 @@ export default async function EventsPage({
               >
                 <SectionHeading
                   title={section.title}
+                  icon={<CalendarDays aria-hidden="true" size={15} />}
                   description={`${section.events.length} event${section.events.length === 1 ? "" : "s"}`}
                 />
                 <div className="hidden md:block">
@@ -560,7 +564,7 @@ export default async function EventsPage({
                               {event.name}
                             </IntentLink>
                           </td>
-                          <td className="min-w-36 whitespace-normal">
+                          <td className="min-w-36 whitespace-normal tabular-nums">
                             <span className="inline-flex flex-wrap items-center gap-1.5">
                               <span className="wrap-normal text-balance">
                                 {formatEventSchedule(
