@@ -63,7 +63,23 @@ select throws_ok(format($sql$select save_academic_period(
 select is((select count(*) from academic_periods), 3::bigint,
   'rejected overlapping period was not saved');
 
+select throws_ok($$select save_academic_period('Gap',current_setting('test.period_today')::date+10,
+  current_setting('test.period_today')::date+11)$$,'23514','Academic periods must be consecutive',
+  'inserting after an uncovered day is rejected');
+select throws_ok($$select save_academic_period('Gap edit',current_setting('test.period_today')::date+5,
+  current_setting('test.period_today')::date+8,current_setting('test.period_future_id')::bigint)$$,
+  '23514','Academic periods must be consecutive','edits cannot introduce gaps');
+select lives_ok($$select move_academic_period_boundary(current_setting('test.period_current_id')::bigint,
+  current_setting('test.period_future_id')::bigint,current_setting('test.period_today')::date+3,
+  current_setting('test.period_today')::date+5)$$,'Admin moves both boundaries atomically');
+select is((select starts_on from academic_periods where id=current_setting('test.period_future_id')::bigint),
+  current_setting('test.period_today')::date+6, 'later period now starts the very next day');
+select throws_ok($$select move_academic_period_boundary(current_setting('test.period_current_id')::bigint,
+  current_setting('test.period_future_id')::bigint,current_setting('test.period_today')::date+3,
+  current_setting('test.period_today')::date+4)$$,'P0001','Period boundary changed','stale edit rejected');
 reset role;
+select throws_ok($$delete from academic_periods where id=current_setting('test.period_current_id')::bigint$$,
+  '23514','Academic periods must be consecutive','direct deletion cannot disconnect periods');
 insert into point_transactions(officer_id,points,reason,award_type,created_at)
 select -9692, 1, 'Period aggregate fixture', 'manual',
   ((current_setting('test.period_today')::date::timestamp + interval '12 hours')
@@ -89,7 +105,15 @@ select throws_ok($$select save_academic_period(
   'Unauthorized period', current_date + 20, current_date + 25)$$,
   'P0001', 'Admin required', 'non-admin cannot create periods');
 
+select throws_ok($$select move_academic_period_boundary(1,2,current_date,current_date)$$,
+  'P0001','Admin required','Officer cannot change a shared boundary');
 reset role;
+delete from academic_periods where id in (current_setting('test.period_future_id')::bigint,
+  current_setting('test.period_current_id')::bigint);
+select is((select current_period_id from academic_period_context()),null::bigint,
+  'past coverage alone does not fabricate a current period');
+select is((select count(*) from point_transactions where officer_id=-9692),1001::bigint,
+  'removing definitions retains dated activity');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000009693',true);
 set local role authenticated;
 select is((select count(*) from academic_periods), 0::bigint,

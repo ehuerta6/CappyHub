@@ -229,6 +229,7 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.get_event_member_count(bigint)'::regprocedure
       ,'public.save_event_member(bigint,text,text,bigint)'::regprocedure
       ,'public.delete_event_member(bigint,bigint)'::regprocedure
+      ,'public.move_academic_period_boundary(bigint,bigint,date,date)'::regprocedure
       ,'public.save_academic_period(text,date,date,bigint)'::regprocedure
       ,'public.academic_period_context()'::regprocedure
       ,'public.assert_academic_period_writable(bigint)'::regprocedure

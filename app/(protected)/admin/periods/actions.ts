@@ -50,7 +50,9 @@ export async function saveAcademicPeriodAction(
     const message =
       error.code === "23P01"
         ? "This date range overlaps another academic period. Periods cannot share a date."
-        : "The period could not be saved.";
+        : error.code === "23514"
+          ? "Leave no gaps between periods. To change a shared date, use Move boundary."
+          : "The period could not be saved.";
     return formFailure(message, formData, ["name", "starts_on", "ends_on"]);
   }
   revalidatePeriodPaths();
@@ -93,4 +95,30 @@ export async function saveAcademicPeriod(formData: FormData) {
   }
   revalidatePeriodPaths();
   redirect("/admin/periods?saved=1");
+}
+
+export async function moveBoundaryAction(
+  _previous: FormActionState,
+  formData: FormData,
+): Promise<FormActionState> {
+  const actor = await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: formData.get("writable_period"),
+  });
+  if (!isAdmin(actor)) return formFailure("Admin access is required.");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("move_academic_period_boundary", {
+    p_first_id: Number(formData.get("first_id")),
+    p_second_id: Number(formData.get("second_id")),
+    p_expected_end: String(formData.get("expected_end")),
+    p_new_end: String(formData.get("new_end")),
+  });
+  if (error)
+    return formFailure(
+      error.message === "Period boundary changed"
+        ? "This boundary changed. Refresh and try again."
+        : "Could not move the boundary. Check both periods and try again.",
+    );
+  revalidatePeriodPaths();
+  return { error: "", success: "Both periods updated" };
 }

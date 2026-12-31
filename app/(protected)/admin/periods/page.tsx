@@ -16,7 +16,7 @@ import {
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
 import { formatCalendarDate } from "@/lib/presentation";
-import { AcademicPeriodForm } from "./period-form";
+import { AcademicPeriodForm, BoundaryForm } from "./period-form";
 
 const messages: Record<string, string> = {
   admin: "Admin access is required.",
@@ -78,7 +78,7 @@ export default async function AcademicPeriodsPage({
       </ContextualBackLink>
       <PageHeader
         title="Academic periods"
-        description="Create periods for history and planning. Period dates use America/Denver calendar days."
+        description="Add consecutive periods using America/Denver dates. Include summer break in Spring and winter break in Fall."
       />
       {error && <FormMessage kind="error">{error}</FormMessage>}
       {params.saved && <FormMessage kind="success">Period saved.</FormMessage>}
@@ -106,7 +106,7 @@ export default async function AcademicPeriodsPage({
           />
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {periods.map((period) => {
+            {periods.map((period, index) => {
               const status =
                 period.id === currentPeriodId
                   ? { label: "Current", tone: "green" as const }
@@ -155,7 +155,17 @@ export default async function AcademicPeriodsPage({
                         </>
                       }
                     >
-                      <AcademicPeriodForm period={period} />
+                      <AcademicPeriodForm
+                        key={period.updated_at}
+                        period={period}
+                      />
+                      {index > 0 && (
+                        <BoundaryForm
+                          key={period.ends_on}
+                          first={period}
+                          second={periods[index - 1]}
+                        />
+                      )}
                     </Disclosure>
                   )}
                 </li>

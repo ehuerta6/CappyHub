@@ -16,17 +16,17 @@ insert into officers(id, name, utep_email, position_id, application_role, auth_u
     '00000000-0000-4000-8000-000000004841');
 
 -- Configure one ended historical period and one current open period, leaving a
--- gap date outside any period (clear seeded periods inside this rolled-back tx
+-- date before any period (clear seeded periods inside this rolled-back tx
 -- so current-date ranges never collide with academic_periods_no_overlap).
 delete from academic_periods;
 insert into academic_periods(id, name, starts_on, ends_on) values
-  (-4841, 'Historical Guard Term', '2020-01-01', '2020-05-15'),
+  (-4841, 'Historical Guard Term', '2020-01-01', ((now() at time zone 'America/Denver')::date - 6)),
   (-4842, 'Current Guard Term',
     ((now() at time zone 'America/Denver')::date - 5),
     ((now() at time zone 'America/Denver')::date + 30));
 
 -- Seed Events across:
---   1. Gap date (2022-06-15): writable until a retroactive historical period covers it.
+--   1. Uncovered date (2019-06-15): writable until a retroactive historical period covers it.
 --   2. Historical period (2020-03-10): always read-only.
 --   3. Current open period past Event: writable for authorized historical corrections.
 --   4. Recurring series spanning historical + future occurrences.
@@ -36,7 +36,7 @@ select rows.id, rows.name, 'Details', wt.id, 'Campus', event_date, starts_at, en
 from wt, (values
   (-48410, 'Gap Unslotted Event', '2098-06-15'::date, '2098-06-15 16:00Z'::timestamptz, '2098-06-15 17:00Z'::timestamptz, 'upcoming', '2098-06-15'::date),
   (-48411, 'Gap Slotted Event', '2098-06-16'::date, '2098-06-16 16:00Z'::timestamptz, '2098-06-16 17:00Z'::timestamptz, 'upcoming', '2098-06-16'::date),
-  (-48412, 'Gap Retroactive Event', '2022-06-15'::date, '2022-06-15 16:00Z'::timestamptz, '2022-06-15 17:00Z'::timestamptz, 'past', '2022-06-15'::date),
+  (-48412, 'Gap Retroactive Event', '2019-06-15'::date, '2019-06-15 16:00Z'::timestamptz, '2019-06-15 17:00Z'::timestamptz, 'past', '2019-06-15'::date),
   (-48413, 'Historical Unslotted Event', '2020-03-10'::date, '2020-03-10 16:00Z'::timestamptz, '2020-03-10 17:00Z'::timestamptz, 'past', '2020-03-10'::date),
   (-48414, 'Historical Slotted Event', '2020-03-11'::date, '2020-03-11 16:00Z'::timestamptz, '2020-03-11 17:00Z'::timestamptz, 'past', '2020-03-11'::date),
   (-48415, 'Historical Cancelled Event', '2020-03-12'::date, '2020-03-12 16:00Z'::timestamptz, '2020-03-12 17:00Z'::timestamptz, 'cancelled', '2020-03-12'::date),
@@ -196,7 +196,7 @@ select is(
 
 -- 4. Retroactively creating a historical period covering a gap-date Event immediately blocks writes.
 select lives_ok(
-  $$select public.save_academic_period('Retroactive 2022 Term', '2022-06-01', '2022-06-30')$$,
+  $$select public.save_academic_period('Retroactive 2019 Term', '2019-06-01', '2019-12-31')$$,
   'Admin creates a retroactive historical academic period'
 );
 select throws_ok(

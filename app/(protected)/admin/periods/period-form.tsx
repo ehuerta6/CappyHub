@@ -6,7 +6,8 @@ import { AcademicPeriodWriteContextField } from "@/components/layout/academic-pe
 import { ActionFeedback, buttonClassName } from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
-import { saveAcademicPeriodAction } from "./actions";
+import type { AcademicPeriod } from "@/lib/academic-periods";
+import { saveAcademicPeriodAction, moveBoundaryAction } from "./actions";
 
 function formatDurationPreview(
   startsOn: string,
@@ -67,17 +68,12 @@ export function AcademicPeriodForm({
     {
       label: `Spring ${defaultYear}`,
       starts: `${defaultYear}-01-12`,
-      ends: `${defaultYear}-05-15`,
-    },
-    {
-      label: `Summer ${defaultYear}`,
-      starts: `${defaultYear}-05-16`,
       ends: `${defaultYear}-08-15`,
     },
     {
       label: `Fall ${defaultYear}`,
       starts: `${defaultYear}-08-16`,
-      ends: `${defaultYear}-12-20`,
+      ends: `${defaultYear + 1}-01-11`,
     },
   ];
   const durationPreview = formatDurationPreview(startsOn, endsOn);
@@ -189,6 +185,60 @@ export function AcademicPeriodForm({
           </span>
         </button>
       </div>
+    </form>
+  );
+}
+
+export function BoundaryForm({
+  first,
+  second,
+}: {
+  first: AcademicPeriod;
+  second: AcademicPeriod;
+}) {
+  const [state, action, pending] = useActionState(
+    moveBoundaryAction,
+    initialFormActionState,
+  );
+  const [end, setEnd] = useState(first.ends_on);
+  function shift(day: string, offset: number) {
+    const date = new Date(day + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+  return (
+    <form
+      action={action}
+      className="event-form-fields mt-3 flex flex-wrap items-end gap-3 border-t border-border pt-3"
+    >
+      <AcademicPeriodWriteContextField />
+      <input type="hidden" name="first_id" value={first.id} />
+      <input type="hidden" name="second_id" value={second.id} />
+      <input type="hidden" name="expected_end" value={first.ends_on} />
+      <label>
+        {first.name} ends
+        <input
+          type="date"
+          name="new_end"
+          required
+          disabled={pending}
+          min={first.starts_on}
+          max={shift(second.ends_on, -1)}
+          value={end}
+          onChange={(event) => setEnd(event.currentTarget.value)}
+        />
+      </label>
+      <span aria-live="polite" className="text-sm text-secondary">
+        {second.name} starts {end ? shift(end, 1) : "the next day"}
+      </span>
+      <button
+        className={buttonClassName({ variant: "secondary" })}
+        type="submit"
+        disabled={pending || end === first.ends_on}
+      >
+        {pending ? "Saving…" : "Move boundary"}
+      </button>
+      <ActionFeedback state={state} />
     </form>
   );
 }
