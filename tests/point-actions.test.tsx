@@ -9,6 +9,7 @@ vi.mock("@/app/(protected)/points/actions", () => ({
   confirmPrematureParticipation: vi
     .fn()
     .mockResolvedValue({ error: "", success: "" }),
+  previewPointDeletion: vi.fn(),
   removePointTransaction: vi.fn().mockResolvedValue({ error: "", success: "" }),
 }));
 
@@ -81,7 +82,7 @@ it("keeps the transaction read-only until editing is requested", async () => {
 
   expect(host.querySelector('input[name="points"]')).toBeNull();
   expect(host.textContent).toContain("Edit points");
-  expect(host.textContent).toContain("Remove");
+  expect(host.textContent).toContain("Delete");
 });
 
 it("shows the current signed amount with explicit Save and Cancel actions while editing", async () => {

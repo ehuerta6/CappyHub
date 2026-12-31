@@ -1,4 +1,7 @@
 begin;
+-- Build pre-migration logical removal fixtures only. These grants roll back with this test.
+grant execute on function public.remove_point_transaction(bigint), private.remove_point_transaction(bigint) to authenticated;
+
 -- Exercise historical archive fixtures only. These grants roll back with this test.
 grant execute on function public.remove_task(bigint),private.remove_task(bigint) to authenticated;
 grant execute on function public.restore_task(bigint),private.restore_task(bigint) to authenticated;

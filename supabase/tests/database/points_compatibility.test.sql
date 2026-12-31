@@ -2,6 +2,10 @@
 -- and corrected eligibility, without guessing the intent of legacy removals.
 -- No production IDs/data; all rows, snapshots and test constraints roll back.
 begin;
+-- Build pre-migration logical removal fixtures only. These grants roll back with this test.
+grant execute on function public.void_warning(bigint), private.void_warning(bigint) to authenticated;
+grant execute on function public.remove_participation_award(bigint), private.remove_participation_award(bigint) to authenticated;
+
 -- Exercise historical archive fixtures only. These grants roll back with this test.
 grant execute on function public.remove_event(bigint),private.remove_event(bigint) to authenticated;
 grant execute on function private.restore_deleted_event(bigint),public.restore_deleted_event(bigint) to authenticated;

@@ -2,7 +2,11 @@
 
 This reference records approved product direction, implementation progress, and historical context. Approval does not itself mean that behavior is implemented or deployed. Each decision below identifies shipped work where verified; implementation on `main` and production deployment remain separate claims.
 
-## Administrative simplification — Issue #325 (approved 2026-10-29)
+## Permanent deletion
+
+[#422](https://github.com/ehuerta6/CappyHub/issues/422) supersedes the earlier reversible deletion decisions throughout the #325 history below. See [lifecycle rules](recurrence-lifecycles.md), [date-based Warning groups](warnings.md) and [ownership and upgrade safeguards](../database/relationships.md). These changes describe repository behavior. Deployment and legacy cleanup require separate authorization.
+
+## Historical administrative simplification — Issue #325 (approved 2026-10-29)
 
 **Approved direction; delivered portions are identified below.** [#325](https://github.com/ehuerta6/cappy-hub/issues/325) records the maintainer's confirmed decisions. These decisions set the target for the Event, Task, Points, Warning, and lifecycle contracts and supersede the earlier Cancel/Archive mirror direction in #29. Domain references describe current repository behavior and distinguish accepted direction where work remains. GitHub Issues and PRs retain implementation dependencies, delivery status, and verification history.
 

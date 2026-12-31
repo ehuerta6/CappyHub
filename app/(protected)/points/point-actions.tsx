@@ -6,11 +6,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import { Check, Pencil } from "lucide-react";
 import { ActionFeedback, buttonClassName, FieldError } from "@/components/ui";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
+  previewPointDeletion,
   editPointTransaction,
   removePointTransaction,
   confirmPrematureParticipation,
@@ -71,12 +73,11 @@ export default function PointActions({
           <form action={removeAction} className="point-remove-form">
             <AcademicPeriodWriteContextField />
             <input type="hidden" name="transaction_id" value={transactionId} />
-            <ConfirmationDialog
-              title="Remove Point transaction?"
-              description="This marks the Point transaction as removed, so it no longer counts in totals. The removal is recorded in the audit history."
-              triggerLabel={removing ? "Removing…" : "Remove"}
-              confirmLabel="Remove transaction"
-              destructive
+            <PermanentDeleteDialog
+              title={`Delete Point transaction #${transactionId}?`}
+              description="The Officer, Event and Task remain. Eligible negative Points may form a new Warning."
+              triggerLabel="Delete"
+              preview={previewPointDeletion}
               pending={removing}
             />
           </form>
@@ -98,12 +99,11 @@ export default function PointActions({
           <form action={removeAction} className="point-remove-form">
             <AcademicPeriodWriteContextField />
             <input type="hidden" name="transaction_id" value={transactionId} />
-            <ConfirmationDialog
-              title="Remove Point transaction?"
-              description="This marks the Point transaction as removed, so it no longer counts in totals. The removal is recorded in the audit history."
-              triggerLabel={removing ? "Removing…" : "Remove"}
-              confirmLabel="Remove transaction"
-              destructive
+            <PermanentDeleteDialog
+              title={`Delete Point transaction #${transactionId}?`}
+              description="The Officer, Event and Task remain. Eligible negative Points may form a new Warning."
+              triggerLabel="Delete"
+              preview={previewPointDeletion}
               pending={removing}
             />
           </form>
@@ -217,7 +217,7 @@ export function PrematureParticipationConfirmation({
       <input type="hidden" name="transaction_id" value={transactionId} />
       <ConfirmationDialog
         title="Confirm this award was premature?"
-        description="Confirm this removed award was issued before the Event actually happened. Its removal and history stay intact. Eligible participation may be awarded once after the corrected Event ends. Use only after verifying the original award was premature."
+        description="Confirm this previously removed award was issued before the Event actually happened. Its removal and history stay intact. Eligible participation may be awarded once after the corrected Event ends. Use only after verifying the original award was premature."
         triggerLabel="Confirm premature award"
         triggerIcon={<Check aria-hidden="true" size={14} />}
         confirmLabel="Confirm verified premature award"

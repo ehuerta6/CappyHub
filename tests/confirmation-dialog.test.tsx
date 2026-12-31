@@ -18,11 +18,12 @@ vi.mock("@/app/(protected)/officers/warning-actions", () => ({
   createWarning: vi.fn(),
   decideWarning: vi.fn(),
   deleteWarning: vi.fn(),
-  restoreWarning: vi.fn(),
+  previewWarningDeletion: vi.fn(),
 }));
 vi.mock("@/app/(protected)/points/actions", () => ({
   editPointTransaction: vi.fn(),
   removePointTransaction: vi.fn(),
+  previewPointDeletion: vi.fn(),
 }));
 
 import {
@@ -42,10 +43,7 @@ import {
 import { recurrenceScopeLabels } from "@/components/forms/recurrence-scope";
 import { DeleteEventForm } from "@/app/(protected)/events/event-controls";
 import { TaskDeleteForm } from "@/app/(protected)/tasks/task-remove-form";
-import {
-  DeleteWarningForm,
-  RestoreWarningForm,
-} from "@/app/(protected)/officers/warning-forms";
+import { DeleteWarningForm } from "@/app/(protected)/officers/warning-forms";
 import PointActions from "@/app/(protected)/points/point-actions";
 import { PointHistoryState } from "@/app/(protected)/points/point-history-state";
 
@@ -181,23 +179,16 @@ it("names each target, explains survivors and allows scoped permanent deletion",
   }
 });
 
-it("confirms reversible Warning deletion and restoration", () => {
-  const deleteHtml = renderToStaticMarkup(
+it("offers permanent Warning deletion without restoration", () => {
+  const html = renderToStaticMarkup(
     createElement(DeleteWarningForm, { warningId: 7, officerId: 3 }),
   );
-  expect(deleteHtml).toContain("Delete warning?");
-  expect(deleteHtml).toContain("an Admin can restore it later");
-
-  const restoreHtml = renderToStaticMarkup(
-    createElement(RestoreWarningForm, { warningId: 7, officerId: 3 }),
-  );
-  expect(restoreHtml).toContain("Restore warning?");
-  expect(restoreHtml).toContain(
-    "Rejected and pending Warnings remain inactive",
-  );
+  expect(html).toContain("Delete manual Warning #7?");
+  expect(html).toContain("cannot be undone");
+  expect(html).not.toContain("Restore");
 });
 
-it("explains that Point transaction removal is logical and retains feedback", () => {
+it("explains permanent Point deletion and retains feedback", () => {
   const pointHtml = renderToStaticMarkup(
     createElement(
       PointHistoryState,
@@ -218,14 +209,13 @@ it("explains that Point transaction removal is logical and retains feedback", ()
     ]),
   );
 
-  expect(pointHtml).toContain("Remove Point transaction?");
-  expect(pointHtml).toContain("marks the Point transaction as removed");
-  expect(pointHtml).toContain("The removal is recorded in the audit history.");
+  expect(pointHtml).toContain("Delete Point transaction #8?");
+  expect(pointHtml).toContain("cannot be undone");
   expect(pointHtml).toMatch(
     /type="button" class="button-secondary[^"]*">.*<span>Edit points<\/span><\/button>/,
   );
   expect(pointHtml).not.toContain('name="points"');
-  expect(pointHtml).toContain("<span>Remove</span></button>");
+  expect(pointHtml).toContain("<span>Delete</span></button>");
   expect(feedbackHtml).toContain('role="status"');
   expect(feedbackHtml).toContain('role="alert"');
 });

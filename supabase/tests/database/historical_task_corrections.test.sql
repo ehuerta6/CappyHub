@@ -2,6 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
+create function pg_temp.confirm_deletion(kind text, record_id bigint)
+returns text language sql security invoker as $$
+  select public.delete_point_or_warning(kind,record_id,true,
+    public.delete_point_or_warning(kind,record_id,false,'',''),'DELETE')
+$$;
+
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000033101','task-correction-admin@example.test'),
  ('00000000-0000-4000-8000-000000033102','task-correction-lead@example.test'),
@@ -79,13 +85,13 @@ select is((select count(*) from audit_logs where action='task.officer_removed' a
 -- Explicit Admin suppression and edited historical amounts remain meaningful.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033101',true);
 set local role authenticated;
-select remove_point_transaction((select id from point_transactions where task_id=-33101 and officer_id=-33103));
+select pg_temp.confirm_deletion('point',(select id from point_transactions where task_id=-33101 and officer_id=-33103));
 select update_point_transaction((select id from point_transactions where task_id=-33101 and officer_id=-33101),11);
 reset role;
 select private.process_due_tasks();
 select is((select points from point_transactions where task_id=-33101 and officer_id=-33101),11::numeric,
  'routine processing preserves a direct edit until the Task source value changes');
-select isnt((select removed_at from point_transactions where task_id=-33101 and officer_id=-33103),null::timestamptz,
+select ok(not exists(select from point_transactions where task_id=-33101 and officer_id=-33103),
  'routine processing preserves independent Admin removal');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033102',true);
 set local role authenticated;

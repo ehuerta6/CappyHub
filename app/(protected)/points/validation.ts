@@ -202,6 +202,13 @@ export const participationRateInputSchema = zod.object({
   ),
 });
 
+export const deletePointInputSchema = zod.object({
+  transaction_id: safeIntegerStringSchema("Invalid transaction").refine(
+    (id) => id !== 0,
+    "Invalid transaction",
+  ),
+});
+
 export const pointTransactionInputSchema = zod.object({
   transaction_id: positiveSafeIntegerStringSchema("Invalid transaction"),
 });

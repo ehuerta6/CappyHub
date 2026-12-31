@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -232,7 +233,7 @@ it("keeps everyday Admin Warning views simple and removes legacy approval detail
   );
 
   expect(html).toContain('aria-label="Warning status"');
-  expect(html).toContain("Deleted");
+  expect(html).not.toContain(">Deleted</a>");
   expect(html).toContain("All history");
   expect(html).not.toContain(">Pending</a>");
   expect(html).not.toContain("Historical approvals:");
@@ -243,7 +244,7 @@ it("keeps everyday Admin Warning views simple and removes legacy approval detail
   expect(html).not.toContain("Approve warning?");
 });
 
-it("shows the Admin Deleted view with a Restore action", async () => {
+it("ignores a stale Deleted URL without a Restore action", async () => {
   state.actor = { id: 99, applicationRole: "admin" };
   state.targetOfficerId = 7;
   state.deletedWarnings = true;
@@ -255,7 +256,9 @@ it("shows the Admin Deleted view with a Restore action", async () => {
     }),
   );
 
-  expect(html).toContain("Restore");
-  expect(state.operations).toContain("officer_warnings:not:deleted_at:is:null");
+  expect(html).not.toContain("Restore warning");
+  expect(state.operations).not.toContain(
+    "officer_warnings:not:deleted_at:is:null",
+  );
   state.deletedWarnings = false;
 });

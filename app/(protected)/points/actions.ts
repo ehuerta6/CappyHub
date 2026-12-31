@@ -1,4 +1,5 @@
 "use server";
+import { pointWarningDelete } from "@/lib/point-warning-delete";
 
 import { getAuthorizationContext, canManagePoints } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,7 @@ import {
   manualPointTransactionInputSchema,
   participationRateInputSchema,
   pointTransactionInputSchema,
+  deletePointInputSchema,
 } from "./validation";
 export async function addTransaction(
   _previous: FormActionState,
@@ -112,32 +114,6 @@ export async function changeParticipationRate(
   return { error: "", success: "Participation rate saved" };
 }
 
-export async function removeParticipationAward(
-  _previous: FormActionState,
-  formData: FormData,
-) {
-  const actor = await getAuthorizationContext({
-    enforceWritablePeriod: true,
-    periodContext: formData.get("writable_period"),
-  });
-  if (!canManagePoints(actor)) return { error: "Admin required", success: "" };
-  const validationResult = pointTransactionInputSchema.safeParse({
-    transaction_id: formData.get("transaction_id") ?? "",
-  });
-  if (!validationResult.success)
-    return { error: validationResult.error.issues[0].message, success: "" };
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("remove_participation_award", {
-    p_transaction_id: validationResult.data.transaction_id,
-  });
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidatePointPaths();
-  return {
-    error: "",
-    success: data ? "Award removed" : "Award was already removed",
-  };
-}
-
 export async function editPointTransaction(
   _previous: FormActionState,
   formData: FormData,
@@ -168,32 +144,37 @@ export async function editPointTransaction(
   revalidatePointPaths();
   return { error: "", success: "Point transaction updated" };
 }
-export async function removePointTransaction(
-  _previous: FormActionState,
-  formData: FormData,
-) {
+async function checkDeletion(formData: FormData, apply: boolean) {
   const actor = await getAuthorizationContext({
     enforceWritablePeriod: true,
     periodContext: formData.get("writable_period"),
   });
-  if (!canManagePoints(actor)) return { error: "Admin required", success: "" };
-  const validationResult = pointTransactionInputSchema.safeParse({
+  if (!canManagePoints(actor)) return { error: "Admin required" } as const;
+  const result = deletePointInputSchema.safeParse({
     transaction_id: formData.get("transaction_id") ?? "",
   });
-  if (!validationResult.success)
-    return { error: validationResult.error.issues[0].message, success: "" };
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("remove_point_transaction", {
-    p_transaction_id: validationResult.data.transaction_id,
-  });
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidatePointPaths();
-  return {
-    error: "",
-    success: data
-      ? "Point transaction removed"
-      : "Point transaction already removed",
-  };
+  if (!result.success)
+    return { error: result.error.issues[0].message } as const;
+  const response = await pointWarningDelete(
+    "point",
+    result.data.transaction_id,
+    formData,
+    apply,
+  );
+  if (apply && "impact" in response) revalidatePointPaths();
+  return response;
+}
+export async function previewPointDeletion(form: FormData) {
+  return checkDeletion(form, false);
+}
+export async function removePointTransaction(
+  _previous: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
+  const response = await checkDeletion(form, true);
+  return "error" in response
+    ? { error: response.error, success: "" }
+    : { error: "", success: "Point transaction deleted" };
 }
 export async function confirmPrematureParticipation(
   _previous: FormActionState,

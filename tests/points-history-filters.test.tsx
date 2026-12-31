@@ -77,7 +77,7 @@ it("keeps history search, award type, date range, and Admin status as the GET fi
     "date",
   );
   expect(form.querySelector('select[name="status"]')?.textContent).toContain(
-    "Removed",
+    "Excluded and legacy removals",
   );
   expect(
     host

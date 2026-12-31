@@ -2265,6 +2265,16 @@ export type Database = {
             Returns: string;
           };
       delete_event_type: { Args: { p_id: number }; Returns: undefined };
+      delete_point_or_warning: {
+        Args: {
+          p_apply: boolean;
+          p_expected: string;
+          p_id: number;
+          p_kind: string;
+          p_token: string;
+        };
+        Returns: string;
+      };
       delete_position: { Args: { p_id: number }; Returns: undefined };
       delete_task_type: { Args: { p_id: number }; Returns: undefined };
       delete_warning: { Args: { p_warning_id: number }; Returns: undefined };

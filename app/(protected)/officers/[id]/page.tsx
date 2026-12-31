@@ -62,7 +62,6 @@ import {
   CreateWarningForm,
   DeleteWarningForm,
   EditWarningForm,
-  RestoreWarningForm,
 } from "../warning-forms";
 import TransactionForm from "../../points/transaction-form";
 import type { Tables } from "@/lib/database.types";
@@ -111,9 +110,7 @@ export default async function OfficerDetailPage({
   const safeReturnDestination =
     safeReturnTo(returnTo) ?? listReturnUrl("/officers", context);
   const warningView =
-    context.warningStatus === "deleted" || context.warningStatus === "all"
-      ? context.warningStatus
-      : "active";
+    context.warningStatus === "all" ? context.warningStatus : "active";
   if (!/^-?[1-9]\d*$/.test(officerIdParam)) notFound();
   const officerId = Number(officerIdParam);
   const { data: officer, error } = await supabase
@@ -138,19 +135,9 @@ export default async function OfficerDetailPage({
       .select("*")
       .eq("officer_id", officer.id);
     if (selectedPeriod) query = query.eq("period_key", warningKey);
-    if (!isAdmin(actor)) {
-      query = query
-        .eq("status", "approved")
-        .is("voided_at", null)
-        .is("deleted_at", null);
-    } else if (warningView === "deleted") {
-      query = query.not("deleted_at", "is", null);
-    } else if (warningView !== "all") {
-      query = query
-        .eq("status", "approved")
-        .is("voided_at", null)
-        .is("deleted_at", null);
-    }
+    query = query.is("deleted_at", null);
+    if (!isAdmin(actor) || warningView !== "all")
+      query = query.eq("status", "approved").is("voided_at", null);
     return query
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
@@ -928,7 +915,7 @@ export default async function OfficerDetailPage({
                 >
                   {[
                     ["Active", "active"],
-                    ["Deleted", "deleted"],
+
                     ["All history", "all"],
                   ].map(([label, status]) => {
                     const active = warningView === status;
@@ -959,11 +946,9 @@ export default async function OfficerDetailPage({
               {!warnings.error && visibleWarnings.length === 0 && (
                 <InlineEmpty>
                   {isAdmin(actor)
-                    ? warningView === "deleted"
-                      ? "No deleted warnings."
-                      : warningView === "all"
-                        ? "No warnings in history."
-                        : "No active warnings."
+                    ? warningView === "all"
+                      ? "No warnings in history."
+                      : "No active warnings."
                     : "No approved warnings."}
                 </InlineEmpty>
               )}
@@ -980,9 +965,7 @@ export default async function OfficerDetailPage({
                           ? "Automatic"
                           : "Manual"}
                       </span>
-                      {warning.deleted_at !== null && (
-                        <span className="font-medium text-muted">Deleted</span>
-                      )}
+
                       {warning.voided_at !== null && (
                         <span className="font-medium text-muted">Voided</span>
                       )}
@@ -1009,27 +992,15 @@ export default async function OfficerDetailPage({
                             officerId={officer.id}
                             reason={warning.reason}
                           />
-                          {warning.deleted_at === null ? (
-                            <DeleteWarningForm
-                              warningId={warning.id}
-                              officerId={officer.id}
-                              origin={
-                                warning.origin === "automatic"
-                                  ? "automatic"
-                                  : "manual"
-                              }
-                            />
-                          ) : (
-                            <RestoreWarningForm
-                              warningId={warning.id}
-                              officerId={officer.id}
-                              origin={
-                                warning.origin === "automatic"
-                                  ? "automatic"
-                                  : "manual"
-                              }
-                            />
-                          )}
+                          <DeleteWarningForm
+                            warningId={warning.id}
+                            officerId={officer.id}
+                            origin={
+                              warning.origin === "automatic"
+                                ? "automatic"
+                                : "manual"
+                            }
+                          />
                         </div>
                       )}
                   </article>

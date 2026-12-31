@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import {
@@ -19,13 +19,13 @@ import {
   FieldError,
   FormMessage,
 } from "@/components/ui";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
   createWarning,
   deleteWarning,
-  restoreWarning,
+  previewWarningDeletion,
   updateWarning,
 } from "./warning-actions";
 
@@ -301,53 +301,12 @@ export function DeleteWarningForm({
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="warning_id" value={warningId} />
       <input type="hidden" name="officer_id" value={officerId} />
-      <ConfirmationDialog
-        title="Delete warning?"
-        description={
-          origin === "automatic"
-            ? "This removes the Warning and its three linked negative Points from active totals. An Admin can restore the linked Points and Warning later if the group has not changed."
-            : "This removes the Warning from active totals without changing Point history. Its status and approval history are preserved, and an Admin can restore it later."
-        }
-        triggerLabel={pending ? "Deleting…" : "Delete"}
-        confirmLabel="Delete warning"
-        destructive
+      <PermanentDeleteDialog
+        title={`Delete ${origin} Warning #${warningId}?`}
+        description="The Officer remains. Eligible negative Points may form another Warning."
+        triggerLabel="Delete"
+        preview={previewWarningDeletion}
         pending={pending}
-      />
-      <ActionFeedback state={state} />
-    </form>
-  );
-}
-
-export function RestoreWarningForm({
-  warningId,
-  officerId,
-  origin = "manual",
-}: {
-  warningId: number;
-  officerId: number;
-  origin?: "manual" | "automatic";
-}) {
-  const [state, action, pending] = useActionState(restoreWarning, initial);
-  useEffect(() => {
-    if (state.success) emitToast(state.success, "success");
-  }, [state.success]);
-  return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <AcademicPeriodWriteContextField />
-      <input type="hidden" name="warning_id" value={warningId} />
-      <input type="hidden" name="officer_id" value={officerId} />
-      <ConfirmationDialog
-        title="Restore warning?"
-        description={
-          origin === "automatic"
-            ? "This restores the Warning and its three linked negative Points. Restore is unavailable if those Points now belong to another Warning."
-            : "This returns the Warning to its previous status. Rejected and pending Warnings remain inactive."
-        }
-        triggerLabel={pending ? "Restoring…" : "Restore"}
-        triggerIcon={<RotateCcw aria-hidden="true" size={14} />}
-        confirmLabel="Restore warning"
-        pending={pending}
-        triggerClassName={buttonClassName({ variant: "secondary" })}
       />
       <ActionFeedback state={state} />
     </form>

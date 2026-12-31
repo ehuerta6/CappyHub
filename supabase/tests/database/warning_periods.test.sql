@@ -64,5 +64,13 @@ select is((select count(*) from officer_warnings where period_key='41702'),1::bi
  'Spring count stays independent');
 select throws_ok($$select update_warning((select id from officer_warnings where reason='Spring manual'),'changed')$$,
  'P0001','Historical period is read-only','historical reason edit rejected');
+set local role authenticated;
+select throws_ok($$select delete_point_or_warning('point',-41701,false,'','')$$,
+ 'P0001','Historical period is read-only','historical Point cannot be deleted');
+select throws_ok($$select update_point_transaction(-41701,-1)$$,
+ 'P0001','Historical period is read-only','historical Point cannot be edited');
+select throws_ok($$select delete_point_or_warning('warning',(select id from officer_warnings where reason='Spring manual'),false,'','')$$,
+ 'P0001','Historical period is read-only','historical Warning cannot be deleted');
+reset role;
 select * from finish();
 rollback;

@@ -126,7 +126,7 @@ export default function PointHistoryFilterControls({
             History status
             <select name="status" defaultValue={status}>
               <option value="active">Active</option>
-              <option value="removed">Removed</option>
+              <option value="removed">Excluded and legacy removals</option>
               <option value="all">All</option>
             </select>
           </label>

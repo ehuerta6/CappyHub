@@ -1,4 +1,5 @@
 "use server";
+import { pointWarningDelete } from "@/lib/point-warning-delete";
 
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { mutationError } from "@/lib/mutation-error";
@@ -73,53 +74,37 @@ export async function updateWarning(
   return { error: "", success: "Warning updated" };
 }
 
-export async function deleteWarning(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+async function checkDeletion(formData: FormData, apply: boolean) {
   const actor = await getAuthorizationContext({
     enforceWritablePeriod: true,
     periodContext: formData.get("writable_period"),
   });
-  if (!isAdmin(actor)) return { error: "Admin required", success: "" };
-  const rawWarningInput = {
-    warning_id: formData.get("warning_id") ?? "",
-    officer_id: formData.get("officer_id") ?? "",
-  };
-  const validationResult =
-    warningLifecycleInputSchema.safeParse(rawWarningInput);
-  if (!validationResult.success)
-    return { error: validationResult.error.issues[0].message, success: "" };
-  const warning = validationResult.data;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("delete_warning", {
-    p_warning_id: warning.warning_id,
-  });
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidateOfficerPaths(warning.officer_id);
-  return { error: "", success: "Warning deleted" };
-}
-
-export async function restoreWarning(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const actor = await getAuthorizationContext({
-    enforceWritablePeriod: true,
-    periodContext: formData.get("writable_period"),
-  });
-  if (!isAdmin(actor)) return { error: "Admin required", success: "" };
+  if (!isAdmin(actor)) return { error: "Admin required" } as const;
   const result = warningLifecycleInputSchema.safeParse({
     warning_id: formData.get("warning_id") ?? "",
     officer_id: formData.get("officer_id") ?? "",
   });
   if (!result.success)
-    return { error: result.error.issues[0].message, success: "" };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("restore_warning", {
-    p_warning_id: result.data.warning_id,
-  });
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidateOfficerPaths(result.data.officer_id);
-  return { error: "", success: "Warning restored" };
+    return { error: result.error.issues[0].message } as const;
+  const response = await pointWarningDelete(
+    "warning",
+    result.data.warning_id,
+    formData,
+    apply,
+  );
+  if (apply && "impact" in response)
+    revalidateOfficerPaths(result.data.officer_id);
+  return response;
+}
+export async function previewWarningDeletion(form: FormData) {
+  return checkDeletion(form, false);
+}
+export async function deleteWarning(
+  _previous: FormActionState,
+  form: FormData,
+): Promise<FormActionState> {
+  const response = await checkDeletion(form, true);
+  return "error" in response
+    ? { error: response.error, success: "" }
+    : { error: "", success: "Warning deleted" };
 }

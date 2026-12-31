@@ -98,12 +98,11 @@ select ok(to_regprocedure('public.assign_task(bigint,bigint)') is null
   and to_regprocedure('private.approve_task(bigint)') is null
   and to_regprocedure('private.award_task(bigint)') is null,
   'retired compatibility RPCs and unused private helpers are absent');
-select ok(to_regprocedure('public.delete_warning(bigint)') is not null
-  and to_regprocedure('public.restore_warning(bigint)') is not null
-  and to_regprocedure('private.delete_warning(bigint)') is not null
-  and has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
-  and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE'),
-  'trusted Warning Delete/Restore RPCs remain callable');
+select ok(not has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
+ and not has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE')
+ and not has_function_privilege('authenticated','private.remove_point_transaction(bigint)','EXECUTE')
+ and not has_function_privilege('authenticated','public.void_warning(bigint)','EXECUTE'),
+ 'legacy Warning and Point mutations are closed');
 select ok(to_regprocedure('public.correct_historical_event_time_slots(bigint,bigint,bigint[])') is not null
   and has_function_privilege('authenticated',
     'public.correct_historical_event_time_slots(bigint,bigint,bigint[])','EXECUTE')
@@ -143,12 +142,10 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.set_catalog_color(text,bigint,text)'::regprocedure,
       'public.rename_event_type(bigint,text)'::regprocedure,
       'public.set_participation_rate(numeric)'::regprocedure,
-      'public.remove_participation_award(bigint)'::regprocedure,
+      'public.delete_point_or_warning(text,bigint,boolean,text,text)'::regprocedure,
       'public.create_warning(bigint,text)'::regprocedure,
       'public.update_warning(bigint,text)'::regprocedure,
       'public.decide_warning(bigint,text)'::regprocedure,
-      'public.delete_warning(bigint)'::regprocedure,
-      'public.restore_warning(bigint)'::regprocedure,
       'public.set_event_notification_settings(bigint,boolean,bigint[],bigint[],integer[],text,bigint,integer)'::regprocedure,
       'public.set_task_notification_settings(bigint,boolean,bigint[],bigint[],integer[],text,bigint,integer)'::regprocedure,
       'public.set_task_due_time(bigint,time,text,bigint,integer)'::regprocedure,
@@ -159,9 +156,7 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.review_page_notifications(text,bigint)'::regprocedure,
       'public.officer_activity_counts(bigint[],date,date,date)'::regprocedure,
       'public.mark_all_notifications_read()'::regprocedure,
-      'public.void_warning(bigint)'::regprocedure,
       'public.update_point_transaction(bigint,numeric)'::regprocedure,
-      'public.remove_point_transaction(bigint)'::regprocedure,
       'public.save_event_with_links(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)'::regprocedure,
       'public.save_event_with_signup_sheet(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,bigint,text,text)'::regprocedure,
       'public.save_event_with_capacity_and_time_slots(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,integer,bigint,text,text,jsonb)'::regprocedure,
@@ -370,20 +365,12 @@ select throws_ok($$delete from audit_logs where id=-401$$,
   '42501',null,'admin cannot delete audit history directly');
 select throws_ok($$delete from officer_warnings where id=-401$$,
   '42501',null,'admin cannot physically delete warning history');
-select lives_ok($$select delete_warning(-401)$$,
-  'Admin can reversibly delete a Warning through the trusted RPC');
-select is((select count(*) from officer_warnings where id=-401),1::bigint,
-  'Warning row remains after reversible deletion');
-select isnt((select deleted_at from officer_warnings where id=-401),null::timestamptz,
-  'Admin Delete records its lifecycle marker');
+select lives_ok($$select delete_point_or_warning('warning',-401,true,
+ delete_point_or_warning('warning',-401,false,'',''),'DELETE')$$,'Admin deletes with current preview');
+select ok(not exists(select from officer_warnings where id=-401),'Warning physically deleted');
 select is((select count(*) from audit_logs where action='warning.deleted' and entity_id='-401' and actor_officer_id=-401),1::bigint,
   'Admin Delete records an attributed audit entry');
-select lives_ok($$select restore_warning(-401)$$,
-  'Admin can restore a Warning through the trusted RPC');
-select is((select deleted_at from officer_warnings where id=-401),null::timestamptz,
-  'Admin Restore clears the deletion marker');
-select is((select count(*) from audit_logs where action='warning.restored' and entity_id='-401' and actor_officer_id=-401),1::bigint,
-  'Admin Restore records an attributed audit entry');
+select throws_ok($$select restore_warning(-401)$$,'42501',null,'Restore unavailable');
 select lives_ok($$select save_officer('RLS created',17,'active',null,null,'rls-created@example.org')$$,
   'admin officer-save RPC still works after raw writes are revoked');
 select lives_ok($$select save_event_with_links('RLS admin event','Test event',(select id from event_types where name='Meeting'),'TBA','2099-09-22'::date,'2099-09-22 09:00-06','2099-09-22 10:00-06',null)$$,

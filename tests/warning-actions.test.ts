@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/authorization", () => ({
@@ -14,7 +15,7 @@ import { revalidatePath } from "next/cache";
 import {
   createWarning,
   deleteWarning,
-  restoreWarning,
+  previewWarningDeletion,
   updateWarning,
 } from "@/app/(protected)/officers/warning-actions";
 
@@ -131,36 +132,47 @@ it("rejects an invalid warning ID before deleting", async () => {
   expect(rpc).not.toHaveBeenCalled();
 });
 
-it("deletes a warning through the trusted RPC and revalidates its officer", async () => {
-  const warningForm = new FormData();
-  warningForm.set("warning_id", "7");
-  warningForm.set("officer_id", "3");
-  expect(await deleteWarning({ error: "", success: "" }, warningForm)).toEqual({
-    error: "",
-    success: "Warning deleted",
-  });
-  expect(rpc).toHaveBeenCalledWith("delete_warning", { p_warning_id: 7 });
-  expect(revalidatePath).toHaveBeenCalledWith("/officers/3");
-});
-
-it("restores a warning through the trusted RPC and revalidates its officer", async () => {
-  const warningForm = new FormData();
-  warningForm.set("warning_id", "7");
-  warningForm.set("officer_id", "3");
-  expect(await restoreWarning({ error: "", success: "" }, warningForm)).toEqual(
-    { error: "", success: "Warning restored" },
+it("previews and checks exact confirmation before deleting", async () => {
+  const form = new FormData();
+  form.set("warning_id", "7");
+  form.set("officer_id", "3");
+  rpc.mockResolvedValue({ data: "1 Warning", error: null });
+  expect(await previewWarningDeletion(form)).toEqual({ impact: "1 Warning" });
+  form.set("deleteImpact", "1 Warning");
+  form.set("deleteToken", "delete");
+  expect(
+    (await deleteWarning({ error: "", success: "" }, form)).error,
+  ).toContain("DELETE");
+  expect(rpc).toHaveBeenCalledTimes(1);
+  form.set("deleteToken", "DELETE");
+  expect((await deleteWarning({ error: "", success: "" }, form)).success).toBe(
+    "Warning deleted",
   );
-  expect(rpc).toHaveBeenCalledWith("restore_warning", { p_warning_id: 7 });
+  expect(rpc).toHaveBeenLastCalledWith("delete_point_or_warning", {
+    p_kind: "warning",
+    p_id: 7,
+    p_token: "DELETE",
+    p_expected: "1 Warning",
+    p_apply: true,
+  });
   expect(revalidatePath).toHaveBeenCalledWith("/officers/3");
 });
 
-it.each([deleteWarning, restoreWarning])(
-  "revalidates shared views when a Warning lifecycle action has no Officer ID",
-  async (action) => {
-    const form = new FormData();
-    form.set("warning_id", "7");
-    expect((await action({ error: "", success: "" }, form)).error).toBe("");
-    expect(revalidatePath).toHaveBeenCalledWith("/officers");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
-  },
-);
+it("previews synthetic signed IDs and rejects zero", async () => {
+  vi.mocked(getAuthorizationContext).mockResolvedValue({
+    applicationRole: "admin",
+  } as never);
+  const data = new FormData();
+  data.set("warning_id", "0");
+  expect(await previewWarningDeletion(data)).toHaveProperty("error");
+  expect(rpc).not.toHaveBeenCalled();
+  data.set("warning_id", "-4001");
+  rpc.mockResolvedValueOnce({ data: "Synthetic impact", error: null });
+  expect(await previewWarningDeletion(data)).toEqual({
+    impact: "Synthetic impact",
+  });
+  expect(rpc).toHaveBeenCalledWith(
+    "delete_point_or_warning",
+    expect.objectContaining({ p_id: -4001, p_apply: false }),
+  );
+});
