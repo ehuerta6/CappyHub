@@ -215,6 +215,18 @@ try {
       }
       psql("delete from public.point_transactions where id=-180180;");
     }
+    if (migration.endsWith("_owned_deletion.sql")) {
+      psql(`begin;
+        insert into public.point_transactions(id,officer_id,points,reason,award_type,removed_at,removed_by)
+          select 95111,90002,1,'Legacy removal','manual',now(),id from auth.users limit 1;
+        ${readFileSync(`supabase/migrations/${migration}`, "utf8")}
+        do $$ begin
+          if not exists(select from public.point_transactions where id=95111 and removed_at is not null) then
+            raise exception 'Legacy removal lost on upgrade';
+          end if;
+        end $$;
+        rollback;`);
+    }
     if (migration.endsWith("_immediate_task_points.sql")) {
       // Keep this extra scenario outside the historical snapshot comparisons.
       psql(`begin;
