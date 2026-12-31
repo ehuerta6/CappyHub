@@ -1,3 +1,4 @@
+import { warningPeriodKey } from "@/lib/warning-period";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
@@ -105,6 +106,7 @@ export default async function OfficerDetailPage({
     ]);
   const periodSelection = resolveAcademicPeriod(context.period, periodData);
   const selectedPeriod = periodSelection.period;
+  const warningKey = warningPeriodKey(selectedPeriod, periodData);
   const { returnTo } = context;
   const safeReturnDestination =
     safeReturnTo(returnTo) ?? listReturnUrl("/officers", context);
@@ -135,6 +137,7 @@ export default async function OfficerDetailPage({
       .from("officer_warnings")
       .select("*")
       .eq("officer_id", officer.id);
+    if (selectedPeriod) query = query.eq("period_key", warningKey);
     if (!isAdmin(actor)) {
       query = query
         .eq("status", "approved")
@@ -257,6 +260,7 @@ export default async function OfficerDetailPage({
           .from("officer_warnings")
           .select("id", { count: "exact", head: true })
           .eq("officer_id", officer.id)
+          .eq("period_key", warningKey)
           .eq("status", "approved")
           .is("voided_at", null)
           .is("deleted_at", null)
@@ -680,7 +684,9 @@ export default async function OfficerDetailPage({
                 size={14}
                 className={approvedCount >= 3 ? "text-warning" : "text-subtle"}
               />
-              <span>Approved warnings</span>
+              <span>
+                Approved warnings · {selectedPeriod?.name ?? "Current window"}
+              </span>
             </p>
             <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {approvedCount}
@@ -905,6 +911,8 @@ export default async function OfficerDetailPage({
                 action={
                   isAdmin(actor) &&
                   !periodSelection.isHistorical &&
+                  (selectedPeriod === null ||
+                    selectedPeriod.id === periodData.currentPeriodId) &&
                   !warnings.error ? (
                     <CreateWarningForm
                       officerId={officer.id}
@@ -988,36 +996,42 @@ export default async function OfficerDetailPage({
                     <p className="whitespace-pre-wrap break-words text-sm text-foreground">
                       {warning.reason}
                     </p>
-                    {isAdmin(actor) && !periodSelection.isHistorical && (
-                      <div className="flex flex-wrap items-start gap-2 pt-1">
-                        <EditWarningForm
-                          warningId={warning.id}
-                          officerId={officer.id}
-                          reason={warning.reason}
-                        />
-                        {warning.deleted_at === null ? (
-                          <DeleteWarningForm
+                    {isAdmin(actor) &&
+                      !periodSelection.isHistorical &&
+                      !periodData.periods.some(
+                        (period) =>
+                          String(period.id) === warning.period_key &&
+                          period.ends_on < periodData.currentDate,
+                      ) && (
+                        <div className="flex flex-wrap items-start gap-2 pt-1">
+                          <EditWarningForm
                             warningId={warning.id}
                             officerId={officer.id}
-                            origin={
-                              warning.origin === "automatic"
-                                ? "automatic"
-                                : "manual"
-                            }
+                            reason={warning.reason}
                           />
-                        ) : (
-                          <RestoreWarningForm
-                            warningId={warning.id}
-                            officerId={officer.id}
-                            origin={
-                              warning.origin === "automatic"
-                                ? "automatic"
-                                : "manual"
-                            }
-                          />
-                        )}
-                      </div>
-                    )}
+                          {warning.deleted_at === null ? (
+                            <DeleteWarningForm
+                              warningId={warning.id}
+                              officerId={officer.id}
+                              origin={
+                                warning.origin === "automatic"
+                                  ? "automatic"
+                                  : "manual"
+                              }
+                            />
+                          ) : (
+                            <RestoreWarningForm
+                              warningId={warning.id}
+                              officerId={officer.id}
+                              origin={
+                                warning.origin === "automatic"
+                                  ? "automatic"
+                                  : "manual"
+                              }
+                            />
+                          )}
+                        </div>
+                      )}
                   </article>
                 ))}
             </section>

@@ -824,36 +824,42 @@ export type Database = {
       };
       officer_warnings: {
         Row: {
+          activity_date: string;
           created_at: string;
           deleted_at: string | null;
           deleted_by: number | null;
           id: number;
           officer_id: number;
           origin: string;
+          period_key: string;
           reason: string;
           status: string;
           voided_at: string | null;
           voided_by: number | null;
         };
         Insert: {
+          activity_date: string;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: number | null;
           id?: number;
           officer_id: number;
           origin?: string;
+          period_key: string;
           reason: string;
           status?: string;
           voided_at?: string | null;
           voided_by?: number | null;
         };
         Update: {
+          activity_date?: string;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: number | null;
           id?: number;
           officer_id?: number;
           origin?: string;
+          period_key?: string;
           reason?: string;
           status?: string;
           voided_at?: string | null;
@@ -2317,6 +2323,15 @@ export type Database = {
       };
       mark_notifications_reviewed: {
         Args: { p_entity_id: number; p_entity_type: string };
+        Returns: undefined;
+      };
+      move_academic_period_boundary: {
+        Args: {
+          p_expected_end: string;
+          p_first_id: number;
+          p_new_end: string;
+          p_second_id: number;
+        };
         Returns: undefined;
       };
       mutate_recurring_event: {

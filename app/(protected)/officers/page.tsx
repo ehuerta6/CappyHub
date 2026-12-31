@@ -1,3 +1,4 @@
+import { warningPeriodKey } from "@/lib/warning-period";
 import {
   getAuthorizationContext,
   canManageOfficers,
@@ -124,6 +125,7 @@ export default async function OfficersPage({
         ? supabase
             .from("officer_warnings")
             .select("officer_id")
+            .eq("period_key", warningPeriodKey(selectedPeriod, periodData))
             .eq("status", "approved")
             .is("voided_at", null)
             .is("deleted_at", null)
