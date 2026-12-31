@@ -94,3 +94,7 @@ Use semantic success, info, warning, danger, and neutral tokens for toast (`Toas
 ## Accessibility and interaction
 
 Use semantic headings, landmarks, tables, labels, fieldsets, buttons, and status regions. Preserve accessible names, error descriptions, and safe return navigation. Every interactive control must work by keyboard and show the shared blue focus ring. Maintain readable contrast in both themes, browser zoom, and long-content cases. Do not rely on color alone for selection or state.
+
+### Permanent deletion
+
+Use `PermanentDeleteDialog` inside a dedicated form. Name the target, explain what survives and load authorized impact counts on open and on each scope change. Show a retry if the preview fails. Require exact `DELETE` and a separate click or keyboard activation on Delete. The server rechecks the impact and permissions before deleting and reports stale previews through the form's feedback. Keep ordinary confirmations for reversible actions.
