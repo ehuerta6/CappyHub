@@ -372,5 +372,5 @@ it("shows a historical assignment form for one signup and its current selections
   expect(html).toContain('name="officer_id" value="8"');
   expect(html).toContain('checked="" value="101"');
   expect(html).toContain('name="slot_ids" value="102"');
-  expect(html).toContain(">Save Time Slots</button>");
+  expect(html).toContain("<span>Save Time Slots</span></button>");
 });

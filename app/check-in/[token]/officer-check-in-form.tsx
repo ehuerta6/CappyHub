@@ -3,9 +3,14 @@
 import { useState, useTransition } from "react";
 import { CheckInConfirmation } from "./member-check-in-form";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Check, CheckCircle2, Clock, UserPlus, X, XCircle } from "lucide-react";
 import { formatDateTime } from "@/lib/presentation";
-import { Badge, Disclosure, FormMessage } from "@/components/ui";
+import {
+  Badge,
+  buttonClassName,
+  Disclosure,
+  FormMessage,
+} from "@/components/ui";
 import {
   changeOfficerSignup,
   changeOfficerSlots,
@@ -243,7 +248,10 @@ export default function OfficerCheckInForm({
       )}
       <div className="flex flex-wrap gap-2">
         <button
-          className="button-secondary min-h-11 flex-1 rounded-md border px-3 py-2 text-sm font-medium sm:flex-initial lg:min-h-0"
+          className={buttonClassName({
+            variant: "secondary",
+            className: "min-h-11 flex-1 sm:flex-initial lg:min-h-0",
+          })}
           type="button"
           disabled={busy}
           onClick={() =>
@@ -259,12 +267,19 @@ export default function OfficerCheckInForm({
             : "Select all shifts"}
         </button>
         <button
-          className="button-primary min-h-11 flex-1 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60 sm:flex-initial lg:min-h-0"
+          className={buttonClassName({
+            variant: "primary",
+            className:
+              "min-h-11 flex-1 disabled:opacity-60 sm:flex-initial lg:min-h-0",
+          })}
           type="submit"
           disabled={busy || conflicts.length > 0}
           aria-busy={pendingAction === "slots"}
         >
-          {pendingAction === "slots" ? "Saving signup…" : "Save signup"}
+          <Check aria-hidden="true" size={14} />
+          <span>
+            {pendingAction === "slots" ? "Saving signup…" : "Save signup"}
+          </span>
         </button>
       </div>
     </form>
@@ -298,24 +313,38 @@ export default function OfficerCheckInForm({
       {!ended && !registered && !hasTimeSlots && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
-            className="button-primary min-h-11 flex-1 rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+            className={buttonClassName({
+              variant: "primary",
+              size: "lg",
+              className: "flex-1 disabled:opacity-60",
+            })}
             type="button"
             disabled={busy}
             aria-busy={pendingAction === "signup-volunteer"}
             onClick={() => runSignup("volunteer")}
           >
-            {pendingAction === "signup-volunteer"
-              ? "Signing up…"
-              : "Sign Up (Volunteer)"}
+            <UserPlus aria-hidden="true" size={14} />
+            <span>
+              {pendingAction === "signup-volunteer"
+                ? "Signing up…"
+                : "Sign Up (Volunteer)"}
+            </span>
           </button>
           <button
-            className="button-secondary min-h-11 flex-1 rounded-md border px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+            className={buttonClassName({
+              variant: "secondary",
+              size: "lg",
+              className: "flex-1 disabled:opacity-60",
+            })}
             type="button"
             disabled={busy}
             aria-busy={pendingAction === "signup-attendee"}
             onClick={() => runSignup("attendee")}
           >
-            {pendingAction === "signup-attendee" ? "Signing up…" : "Attend"}
+            <Check aria-hidden="true" size={14} />
+            <span>
+              {pendingAction === "signup-attendee" ? "Signing up…" : "Attend"}
+            </span>
           </button>
         </div>
       )}
@@ -355,21 +384,32 @@ export default function OfficerCheckInForm({
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <button
-                      className="button-primary min-h-11 flex-1 rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+                      className={buttonClassName({
+                        variant: "primary",
+                        size: "lg",
+                        className: "flex-1 disabled:opacity-60",
+                      })}
                       type="submit"
                       disabled={
                         busy || Boolean(singleRegisteredSlot.checkedInAt)
                       }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {pendingAction === "confirm"
-                        ? "Confirming…"
-                        : singleRegisteredSlot.checkedInAt
-                          ? "Already checked in"
-                          : "Confirm attendance"}
+                      <Check aria-hidden="true" size={14} />
+                      <span>
+                        {pendingAction === "confirm"
+                          ? "Confirming…"
+                          : singleRegisteredSlot.checkedInAt
+                            ? "Already checked in"
+                            : "Confirm attendance"}
+                      </span>
                     </button>
                     <button
-                      className="button-secondary min-h-11 rounded-md border px-3.5 py-2.5 text-sm font-medium disabled:opacity-60"
+                      className={buttonClassName({
+                        variant: "secondary",
+                        size: "lg",
+                        className: "disabled:opacity-60",
+                      })}
                       type="button"
                       disabled={busy}
                       aria-busy={pendingAction === "clear"}
@@ -379,9 +419,12 @@ export default function OfficerCheckInForm({
                         runConfirmAttendance(clearData, "clear");
                       }}
                     >
-                      {pendingAction === "clear"
-                        ? "Saving…"
-                        : "I did not attend this shift"}
+                      <X aria-hidden="true" size={14} />
+                      <span>
+                        {pendingAction === "clear"
+                          ? "Saving…"
+                          : "I did not attend this shift"}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -393,7 +436,11 @@ export default function OfficerCheckInForm({
                         Select the shifts you attended
                       </legend>
                       <button
-                        className="button-secondary min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60"
+                        className={buttonClassName({
+                          variant: "secondary",
+                          size: "sm",
+                          className: "disabled:opacity-60",
+                        })}
                         type="button"
                         disabled={busy}
                         onClick={() => {
@@ -471,7 +518,11 @@ export default function OfficerCheckInForm({
                       shifts selected
                     </p>
                     <button
-                      className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-50 sm:w-auto"
+                      className={buttonClassName({
+                        variant: "primary",
+                        size: "lg",
+                        className: "w-full disabled:opacity-50 sm:w-auto",
+                      })}
                       type="submit"
                       disabled={
                         busy ||
@@ -479,9 +530,12 @@ export default function OfficerCheckInForm({
                       }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {pendingAction === "confirm"
-                        ? "Confirming…"
-                        : "Confirm attendance"}
+                      <Check aria-hidden="true" size={14} />
+                      <span>
+                        {pendingAction === "confirm"
+                          ? "Confirming…"
+                          : "Confirm attendance"}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -505,16 +559,24 @@ export default function OfficerCheckInForm({
                   />
                 </div>
                 <button
-                  className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+                  className={buttonClassName({
+                    variant: "primary",
+                    size: "lg",
+                    fullWidth: true,
+                    className: "disabled:opacity-60",
+                  })}
                   type="submit"
                   disabled={busy || Boolean(checkedInAt)}
                   aria-busy={pendingAction === "confirm"}
                 >
-                  {pendingAction === "confirm"
-                    ? "Confirming…"
-                    : checkedInAt
-                      ? "Already checked in"
-                      : "Confirm attendance"}
+                  <Check aria-hidden="true" size={14} />
+                  <span>
+                    {pendingAction === "confirm"
+                      ? "Confirming…"
+                      : checkedInAt
+                        ? "Already checked in"
+                        : "Confirm attendance"}
+                  </span>
                 </button>
               </div>
             )}

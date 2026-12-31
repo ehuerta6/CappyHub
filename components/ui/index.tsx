@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Route } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { displayPoints } from "@/lib/participation";
 import { formatLabel } from "@/lib/presentation";
 import type { FormActionState } from "@/lib/form-feedback";
@@ -605,7 +605,8 @@ export function ListFilterBar({
               aria-label={`Clear current ${label.toLowerCase()}`}
               className={buttonClassName({ variant: "secondary", size: "md" })}
             >
-              Clear filters
+              <X aria-hidden="true" size={14} />
+              <span>Clear filters</span>
             </Link>
           )}
         </div>

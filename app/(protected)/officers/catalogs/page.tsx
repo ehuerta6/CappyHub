@@ -1,5 +1,14 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import {
+  Briefcase,
+  CalendarDays,
+  CheckSquare,
+  GitBranch,
+  MapPin,
+  MessageSquareQuote,
+} from "lucide-react";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { PageHeader } from "@/components/ui";
@@ -190,12 +199,21 @@ export default async function OfficerCatalogsPage({
         items={CATALOG_CATEGORIES.map((item) => {
           const count = countsByCatalog[item.catalog];
           const tabStatus = item.catalog === "cappy_phrase" ? "active" : status;
+          const categoryIcons: Record<string, ReactNode> = {
+            position: <Briefcase aria-hidden="true" size={14} />,
+            branch: <GitBranch aria-hidden="true" size={14} />,
+            event_type: <CalendarDays aria-hidden="true" size={14} />,
+            task_type: <CheckSquare aria-hidden="true" size={14} />,
+            event_location: <MapPin aria-hidden="true" size={14} />,
+            cappy_phrase: <MessageSquareQuote aria-hidden="true" size={14} />,
+          };
           return {
             key: item.value,
             label:
               count !== null && count !== undefined
                 ? `${item.label} (${count})`
                 : item.label,
+            icon: categoryIcons[item.catalog],
             href: contextHref(catalogUrl(item.value, tabStatus)),
             active: item.value === category,
           };

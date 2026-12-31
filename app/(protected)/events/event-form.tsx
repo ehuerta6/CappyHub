@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Check, Plus, X } from "lucide-react";
 import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { denverParts } from "@/lib/event-time";
@@ -10,7 +11,12 @@ import {
   submittedValue,
   submittedValues,
 } from "@/lib/form-feedback";
-import { ActionFeedback, Disclosure, FieldError } from "@/components/ui";
+import {
+  ActionFeedback,
+  buttonClassName,
+  Disclosure,
+  FieldError,
+} from "@/components/ui";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   eventPointsImpactMessage,
@@ -340,7 +346,7 @@ export default function EventForm({
             </FieldError>
           </label>
 
-          <label className="lg:col-span-full">
+          <label className="col-span-full">
             Type
             <select
               name="event_type_id"
@@ -517,10 +523,14 @@ export default function EventForm({
                   {selectedOfficerIds.size > 0 && (
                     <button
                       type="button"
-                      className="button-secondary min-h-8 px-2.5 py-1 text-xs"
+                      className={buttonClassName({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
                       onClick={() => setSelectedOfficerIds(new Set())}
                     >
-                      Clear
+                      <X aria-hidden="true" size={13} />
+                      <span>Clear</span>
                     </button>
                   )}
                 </div>
@@ -767,7 +777,7 @@ export default function EventForm({
 
           <button
             type="button"
-            className="button-secondary"
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
             onClick={() => {
               const next =
                 selectedBranches.length === branches.length
@@ -851,24 +861,39 @@ export default function EventForm({
         reminderOffsets={notificationSettings?.reminderOffsets}
       />
 
-      <div className="lg:col-span-2">
-        <ActionFeedback state={state} />
-      </div>
-
-      <div className="lg:col-span-2 flex items-center justify-end border-t border-border pt-4">
+      <div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+        <div className="min-w-0 flex-1">
+          {(state.error || state.success) && <ActionFeedback state={state} />}
+        </div>
         {pointsImpactMessage ? (
           <ConfirmationDialog
             title="Recalculate participation Points?"
             description={pointsImpactMessage}
             triggerLabel={submitLabel}
+            triggerIcon={
+              event ? (
+                <Check aria-hidden="true" size={14} />
+              ) : (
+                <Plus aria-hidden="true" size={14} />
+              )
+            }
             confirmLabel="Save event"
             pending={pending}
-            triggerClassName="w-fit"
+            triggerClassName={buttonClassName({ variant: "primary" })}
             validateFormBeforeOpen
           />
         ) : (
-          <button type="submit" className="w-fit" disabled={pending}>
-            {submitLabel}
+          <button
+            type="submit"
+            className={buttonClassName({ variant: "primary" })}
+            disabled={pending}
+          >
+            {event ? (
+              <Check aria-hidden="true" size={14} />
+            ) : (
+              <Plus aria-hidden="true" size={14} />
+            )}
+            <span>{submitLabel}</span>
           </button>
         )}
       </div>

@@ -17,7 +17,8 @@ import {
   type FormFieldErrors,
   type FormValues,
 } from "@/lib/form-feedback";
-import { FieldError } from "@/components/ui";
+import { Plus } from "lucide-react";
+import { buttonClassName, FieldError } from "@/components/ui";
 
 const weekdays: readonly [RecurrenceWeekday, string][] = [
   ["MO", "Mon"],
@@ -351,13 +352,17 @@ export function RecurrenceFields({
                   </span>
                   <button
                     type="button"
-                    className="button-secondary min-h-7 px-2 py-0.5 text-xs"
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                     onClick={() => {
                       toggleWeekday(startWeekday);
                       firstWeekdayRef.current?.focus();
                     }}
                   >
-                    + Include {WEEKDAY_FULL_NAMES[startWeekday]}
+                    <Plus aria-hidden="true" size={13} />
+                    <span>Include {WEEKDAY_FULL_NAMES[startWeekday]}</span>
                   </button>
                 </div>
               )}

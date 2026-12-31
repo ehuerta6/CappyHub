@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   Award,
   CalendarDays,
@@ -537,14 +538,19 @@ export default async function DashboardPage({
                   {pendingApprovalTasks.length > 0 && (
                     <Link
                       href={"/tasks?status=needs_approval" as Route}
-                      className={styles.textLink}
+                      className={`${styles.textLink} inline-flex items-center gap-1`}
                     >
-                      Review approvals
+                      <span>Review approvals</span>
+                      <ArrowUpRight aria-hidden="true" size={13} />
                     </Link>
                   )}
                   {calendarSyncFailures.length > 0 && (
-                    <Link href="/events" className={styles.textLink}>
-                      Calendar recovery
+                    <Link
+                      href="/events"
+                      className={`${styles.textLink} inline-flex items-center gap-1`}
+                    >
+                      <span>Calendar recovery</span>
+                      <ArrowUpRight aria-hidden="true" size={13} />
                     </Link>
                   )}
                 </div>
@@ -596,7 +602,12 @@ export default async function DashboardPage({
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <Badge tone="amber">Review →</Badge>
+                        <Badge tone="amber">
+                          <span className="inline-flex items-center gap-1">
+                            Review
+                            <ArrowRight aria-hidden="true" size={11} />
+                          </span>
+                        </Badge>
                       </span>
                     </Link>
                   </li>
@@ -631,7 +642,12 @@ export default async function DashboardPage({
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
-                        <Badge tone="red">Retry →</Badge>
+                        <Badge tone="red">
+                          <span className="inline-flex items-center gap-1">
+                            Retry
+                            <ArrowRight aria-hidden="true" size={11} />
+                          </span>
+                        </Badge>
                       </span>
                     </Link>
                   </li>
@@ -650,11 +666,19 @@ export default async function DashboardPage({
           id="action-items-title"
           action={
             <div className="flex items-center gap-4">
-              <Link href="/notifications" className={styles.textLink}>
-                View notifications
+              <Link
+                href="/notifications"
+                className={`${styles.textLink} inline-flex items-center gap-1`}
+              >
+                <span>View notifications</span>
+                <ArrowUpRight aria-hidden="true" size={13} />
               </Link>
-              <Link href="/tasks" className={styles.textLink}>
-                View tasks
+              <Link
+                href="/tasks"
+                className={`${styles.textLink} inline-flex items-center gap-1`}
+              >
+                <span>View tasks</span>
+                <ArrowUpRight aria-hidden="true" size={13} />
               </Link>
             </div>
           }
@@ -777,9 +801,10 @@ export default async function DashboardPage({
             action={
               <Link
                 href={`/events${periodHref}` as Route}
-                className={styles.textLink}
+                className={`${styles.textLink} inline-flex items-center gap-1`}
               >
-                View events
+                <span>View events</span>
+                <ArrowUpRight aria-hidden="true" size={13} />
               </Link>
             }
           />
@@ -817,13 +842,15 @@ export default async function DashboardPage({
                         )}
                       </span>
                       <span className={styles.eventMeta}>
-                        {formatEventSchedule(event.starts_at, event.ends_at)}
+                        <span className="whitespace-nowrap">
+                          {formatEventSchedule(event.starts_at, event.ends_at)}
+                        </span>
                         {hasTimeSlots ? (
                           <>
                             {" · "}
                             <span
                               aria-label="Points awarded per selected time slot"
-                              className="font-medium text-secondary"
+                              className="whitespace-nowrap font-medium text-secondary"
                             >
                               Per slot
                             </span>
@@ -841,7 +868,7 @@ export default async function DashboardPage({
                                 <span
                                   title={pts.title}
                                   aria-label={pts.ariaLabel}
-                                  className="font-medium tabular-nums text-success"
+                                  className="whitespace-nowrap font-medium tabular-nums text-success"
                                 >
                                   {pts.label}
                                 </span>
@@ -850,12 +877,14 @@ export default async function DashboardPage({
                           })()
                         )}
                         {" · "}
-                        {confirmedCount == null
-                          ? "Signups unavailable"
-                          : eventSignupCountLabel({
-                              max_volunteers: event.max_volunteers,
-                              confirmed_count: Number(confirmedCount),
-                            })}
+                        <span className="whitespace-nowrap">
+                          {confirmedCount == null
+                            ? "Signups unavailable"
+                            : eventSignupCountLabel({
+                                max_volunteers: event.max_volunteers,
+                                confirmed_count: Number(confirmedCount),
+                              })}
+                        </span>
                       </span>
                     </Link>
                     <span className={styles.eventDetails}>
@@ -874,7 +903,8 @@ export default async function DashboardPage({
                             size: "sm",
                           })}
                         >
-                          {hasTimeSlots ? "Choose slots" : "View"}
+                          <span>{hasTimeSlots ? "Choose slots" : "View"}</span>
+                          <ArrowRight aria-hidden="true" size={13} />
                         </Link>
                       )}
                     </span>
@@ -889,8 +919,12 @@ export default async function DashboardPage({
           <SectionHeading
             title="Recent point activity"
             action={
-              <Link href="/points?view=history" className={styles.textLink}>
-                View history
+              <Link
+                href="/points?view=history"
+                className={`${styles.textLink} inline-flex items-center gap-1`}
+              >
+                <span>View history</span>
+                <ArrowUpRight aria-hidden="true" size={13} />
               </Link>
             }
           />

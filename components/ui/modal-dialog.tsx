@@ -9,6 +9,7 @@ import {
 } from "react";
 import { X } from "lucide-react";
 import {
+  buttonClassName,
   dialogContentClassName,
   dialogDescriptionClassName,
   dialogHeaderClassName,
@@ -116,7 +117,10 @@ export function ModalDialog({
             onClick={requestClose}
             disabled={busy}
             aria-label={closeLabel}
-            className="button-secondary inline-flex size-9 shrink-0 items-center justify-center rounded-md border p-0 disabled:opacity-60"
+            className={buttonClassName({
+              variant: "secondary",
+              className: "size-9 shrink-0 p-0 disabled:opacity-60",
+            })}
           >
             <X aria-hidden="true" size={16} />
           </button>

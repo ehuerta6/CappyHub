@@ -1,12 +1,25 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  Briefcase,
+  Check,
+  GitBranch,
+  ListChecks,
+  MapPin,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Tag,
+} from "lucide-react";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   ActionFeedback,
   Badge,
+  buttonClassName,
   CatalogValueBadge,
   FieldError,
+  InlineEmpty,
   SectionHeading,
 } from "@/components/ui";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
@@ -333,7 +346,6 @@ function CatalogForm({
           confirmLabel={`Delete ${catalogName}`}
           destructive
           pending={pending}
-          triggerClassName="button-secondary button-danger"
           context={{
             label: catalogName,
             fieldName: "name",
@@ -342,12 +354,22 @@ function CatalogForm({
           }}
         />
       ) : operation === "restore" ? (
-        <button type="submit" disabled={pending} className="button-secondary">
-          {pending ? "Restoring…" : "Restore"}
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "secondary" })}
+        >
+          <RotateCcw aria-hidden="true" size={14} />
+          <span>{pending ? "Restoring…" : "Restore"}</span>
         </button>
       ) : (
-        <button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add"}
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "primary" })}
+        >
+          <Plus aria-hidden="true" size={14} />
+          <span>{pending ? "Adding…" : "Add"}</span>
         </button>
       )}
       <ActionFeedback state={state} />
@@ -387,8 +409,13 @@ function CatalogColorForm({
         error={state.fieldErrors?.color}
         previewLabel={record.name}
       />
-      <button type="submit" disabled={pending} className="button-secondary">
-        {pending ? "Saving…" : "Save color"}
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "secondary" })}
+      >
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Saving…" : "Save color"}</span>
       </button>
       <FieldError id={`${fieldId}-error`}>
         {state.fieldErrors?.color}
@@ -460,10 +487,11 @@ function CatalogRename({
         <button
           ref={renameButtonRef}
           type="button"
-          className="button-secondary"
+          className={buttonClassName({ variant: "secondary" })}
           onClick={() => setEditing(true)}
         >
-          Rename
+          <Pencil aria-hidden="true" size={13} />
+          <span>Rename</span>
         </button>
         {state.success && <ActionFeedback state={state} />}
       </div>
@@ -489,12 +517,17 @@ function CatalogRename({
         defaultValue={submittedValue(state.values, "name", record.name)}
         placeholder="Name"
       />
-      <button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "primary" })}
+      >
+        <Check aria-hidden="true" size={14} />
+        <span>{pending ? "Saving…" : "Save"}</span>
       </button>
       <button
         type="button"
-        className="button-secondary"
+        className={buttonClassName({ variant: "secondary" })}
         disabled={pending}
         onClick={() => {
           focusRenameButtonRef.current = true;
@@ -530,9 +563,26 @@ export default function CatalogManager({
       )
     : records;
 
+  const catalogIcon =
+    catalog === "position" ? (
+      <Briefcase aria-hidden="true" size={15} />
+    ) : catalog === "branch" ? (
+      <GitBranch aria-hidden="true" size={15} />
+    ) : catalog === "event_location" ? (
+      <MapPin aria-hidden="true" size={15} />
+    ) : catalog === "event_type" ? (
+      <Tag aria-hidden="true" size={15} />
+    ) : (
+      <ListChecks aria-hidden="true" size={15} />
+    );
+
   return (
     <section className="catalog-manager space-y-3">
-      <SectionHeading title={title} id="catalog-category-heading" />
+      <SectionHeading
+        title={title}
+        id="catalog-category-heading"
+        icon={catalogIcon}
+      />
       {showCreate && !readOnly && (
         <CatalogForm catalog={catalog} operation="create" />
       )}
@@ -549,9 +599,9 @@ export default function CatalogManager({
         </div>
       )}
       {visibleRecords.length === 0 && normalizedQuery ? (
-        <p className="text-sm text-muted">
+        <InlineEmpty>
           No {title.toLowerCase()} match “{filterQuery.trim()}”.
-        </p>
+        </InlineEmpty>
       ) : null}
       <ul
         className={

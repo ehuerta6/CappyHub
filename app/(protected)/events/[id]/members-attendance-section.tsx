@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Search, UserPlus, X } from "lucide-react";
+import { Check, Pencil, Search, UserPlus, Users, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime } from "@/lib/presentation";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
@@ -146,6 +146,7 @@ export default function MembersAttendanceSection({
     >
       <SectionHeading
         title={`Members present (${count})`}
+        icon={<Users aria-hidden="true" size={15} />}
         description={
           canView
             ? "Accountless check-ins recorded for this Event."
@@ -274,10 +275,11 @@ export default function MembersAttendanceSection({
                   onClick={() => setSearch("")}
                   className={buttonClassName({
                     variant: "secondary",
-                    className: "min-h-8 px-3 py-1 text-xs",
+                    size: "sm",
                   })}
                 >
-                  Clear search
+                  <X aria-hidden="true" size={13} />
+                  <span>Clear search</span>
                 </button>
               }
             />
@@ -339,11 +341,12 @@ export default function MembersAttendanceSection({
                                   aria-busy={isSaving}
                                   className={buttonClassName({
                                     variant: "primary",
-                                    className:
-                                      "min-h-9 px-3 py-1.5 text-xs disabled:opacity-60",
+                                    size: "sm",
+                                    className: "disabled:opacity-60",
                                   })}
                                 >
-                                  {isSaving ? "Saving…" : "Save"}
+                                  <Check aria-hidden="true" size={13} />
+                                  <span>{isSaving ? "Saving…" : "Save"}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -351,7 +354,7 @@ export default function MembersAttendanceSection({
                                   onClick={cancelEditing}
                                   className={buttonClassName({
                                     variant: "secondary",
-                                    className: "min-h-9 px-3 py-1.5 text-xs",
+                                    size: "sm",
                                   })}
                                 >
                                   Cancel

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { ArrowRight, MapPin, QrCode, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, QrCode, Users } from "lucide-react";
 import { Badge, CatalogValueBadge, buttonClassName } from "@/components/ui";
 import { eventSignupCountLabel } from "@/lib/event-list";
 import { formatEventSchedule } from "@/lib/presentation";
@@ -105,9 +105,10 @@ export function DashboardTodayBanner({
         </div>
         <Link
           href={`/events${periodHref}` as Route}
-          className="text-xs font-medium text-secondary hover:text-foreground hover:underline underline-offset-3"
+          className="inline-flex items-center gap-1 text-xs font-medium text-secondary hover:text-foreground hover:underline underline-offset-3"
         >
-          All events
+          <span>All events</span>
+          <ArrowUpRight aria-hidden="true" size={13} />
         </Link>
       </div>
 

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Disclosure, fieldLabelClassName } from "@/components/ui";
+import { Plus, X } from "lucide-react";
+import {
+  buttonClassName,
+  Disclosure,
+  fieldLabelClassName,
+} from "@/components/ui";
 import { formatLabel } from "@/lib/presentation";
 import { submittedValue, submittedValues } from "@/lib/form-feedback";
 import type { FormValues } from "@/lib/form-feedback";
@@ -285,13 +290,18 @@ export default function NotificationSettingsFields({
             </div>
             <button
               type="button"
-              className="button-secondary notification-add-reminder"
+              className={buttonClassName({
+                variant: "secondary",
+                size: "sm",
+                className: "notification-add-reminder",
+              })}
               onClick={() =>
                 setReminders((current) => [...current, reminderDraft(30)])
               }
               disabled={reminders.length >= 6}
             >
-              Add reminder
+              <Plus aria-hidden="true" size={13} />
+              <span>Add reminder</span>
             </button>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -391,7 +401,10 @@ export default function NotificationSettingsFields({
                   />
                   <button
                     type="button"
-                    className="button-secondary min-h-8 px-2.5 py-1 text-xs"
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                     aria-label={`Remove reminder ${index + 1}`}
                     onClick={() =>
                       setReminders((current) =>
@@ -399,7 +412,8 @@ export default function NotificationSettingsFields({
                       )
                     }
                   >
-                    Remove
+                    <X aria-hidden="true" size={13} />
+                    <span>Remove</span>
                   </button>
                 </li>
               ))}

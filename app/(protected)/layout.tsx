@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import SiteNavigation from "@/components/layout/site-navigation";
 import { requireCurrentOfficer } from "@/lib/current-officer";
 import { signOut } from "@/app/auth/actions";
@@ -106,9 +107,10 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
             <form action={signOut} className="w-auto max-w-full shrink-0">
               <button
                 type="submit"
-                className="header-control button-secondary max-w-full text-left"
+                className="header-control button-secondary inline-flex max-w-full items-center justify-center gap-1.5 text-left"
               >
-                Sign out
+                <LogOut aria-hidden="true" size={14} />
+                <span>Sign out</span>
               </button>
             </form>
           </div>

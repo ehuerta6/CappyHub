@@ -393,24 +393,16 @@ export default function SiteNavigation({
                             : `${displayUnreadCount} unread`}
                         </span>
                       </span>
-                      <div className="flex items-center gap-3">
-                        {displayUnreadCount > 0 && (
-                          <button
-                            type="button"
-                            className={styles.markAllNotificationsRead}
-                            disabled={markingAllRead}
-                            onClick={() => void markAllRead()}
-                          >
-                            {markingAllRead ? "Updating…" : "Mark all as read"}
-                          </button>
-                        )}
-                        <Link
-                          href="/notifications"
-                          onClick={() => setNotificationsOpen(false)}
+                      {displayUnreadCount > 0 && (
+                        <button
+                          type="button"
+                          className={styles.markAllNotificationsRead}
+                          disabled={markingAllRead}
+                          onClick={() => void markAllRead()}
                         >
-                          Inbox
-                        </Link>
-                      </div>
+                          {markingAllRead ? "Updating…" : "Mark all as read"}
+                        </button>
+                      )}
                     </div>
                     {bulkReadError && (
                       <p className={styles.notificationError} role="alert">

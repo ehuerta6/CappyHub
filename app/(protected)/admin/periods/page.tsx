@@ -1,8 +1,15 @@
 import type { Route } from "next";
 import { notFound } from "next/navigation";
+import { CalendarRange, Pencil, Plus } from "lucide-react";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
-import { Badge, Disclosure, FormMessage, PageHeader } from "@/components/ui";
+import {
+  Badge,
+  Disclosure,
+  FormMessage,
+  PageHeader,
+  SectionHeading,
+} from "@/components/ui";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import {
   getAcademicPeriodData,
@@ -77,22 +84,20 @@ export default async function AcademicPeriodsPage({
       {params.saved && <FormMessage kind="success">Period saved.</FormMessage>}
       {!readOnly && (
         <section aria-labelledby="new-period-heading" className="space-y-2.5">
-          <h2
+          <SectionHeading
             id="new-period-heading"
-            className="text-sm font-semibold text-foreground"
-          >
-            New period
-          </h2>
+            title="New period"
+            icon={<Plus aria-hidden="true" size={15} />}
+          />
           <AcademicPeriodForm currentDate={currentDate} />
         </section>
       )}
       <section aria-labelledby="period-list-heading" className="space-y-2.5">
-        <h2
+        <SectionHeading
           id="period-list-heading"
-          className="text-sm font-semibold text-foreground"
-        >
-          Configured periods ({periods.length})
-        </h2>
+          title={`Configured periods (${periods.length})`}
+          icon={<CalendarRange aria-hidden="true" size={15} />}
+        />
         {periods.length === 0 ? (
           <CappyEmptyState
             title="No periods configured yet."
@@ -142,8 +147,9 @@ export default async function AcademicPeriodsPage({
                           </div>
                           <div className="flex items-center gap-2.5">
                             <Badge tone={status.tone}>{status.label}</Badge>
-                            <span className="text-xs font-medium text-muted group-hover:text-foreground">
-                              Edit
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted group-hover:text-foreground">
+                              <Pencil aria-hidden="true" size={12} />
+                              <span>Edit</span>
                             </span>
                           </div>
                         </>

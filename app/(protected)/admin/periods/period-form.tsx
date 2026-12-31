@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
-import { ActionFeedback } from "@/components/ui";
+import { ActionFeedback, buttonClassName } from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import { saveAcademicPeriodAction } from "./actions";
@@ -166,17 +167,26 @@ export function AcademicPeriodForm({
           ) : null}
         </div>
         <button
-          className={period ? "button-secondary" : undefined}
+          className={buttonClassName({
+            variant: period ? "secondary" : "primary",
+          })}
           type="submit"
           disabled={pending}
         >
-          {pending
-            ? period
-              ? "Saving…"
-              : "Creating…"
-            : period
-              ? "Save period"
-              : "Create period"}
+          {period ? (
+            <Check aria-hidden="true" size={14} />
+          ) : (
+            <Plus aria-hidden="true" size={14} />
+          )}
+          <span>
+            {pending
+              ? period
+                ? "Saving…"
+                : "Creating…"
+              : period
+                ? "Save period"
+                : "Create period"}
+          </span>
         </button>
       </div>
     </form>

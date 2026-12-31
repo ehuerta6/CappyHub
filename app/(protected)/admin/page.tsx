@@ -1,10 +1,17 @@
-import { Badge, PageHeader } from "@/components/ui";
+import { Badge, PageHeader, buttonClassName } from "@/components/ui";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { getAcademicPeriodData } from "@/lib/academic-periods";
 import { createClient } from "@/lib/supabase/server";
-import { Award, CalendarRange, ScrollText, Tags, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  CalendarRange,
+  ScrollText,
+  Tags,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
@@ -148,17 +155,26 @@ export default async function AdminPage({
       {metrics && metrics.calendarFailureCount > 0 && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-md border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger"
         >
-          <CappyMascot scene="pluggedOut" height={38} />
-          <span>
-            <strong>
-              {metrics.calendarFailureCount} Calendar sync{" "}
-              {metrics.calendarFailureCount === 1 ? "failure" : "failures"}
-            </strong>{" "}
-            {metrics.calendarFailureCount === 1 ? "needs" : "need"} retry from
-            the Events page.
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <CappyMascot scene="pluggedOut" height={38} />
+            <span>
+              <strong>
+                {metrics.calendarFailureCount} Calendar sync{" "}
+                {metrics.calendarFailureCount === 1 ? "failure" : "failures"}
+              </strong>{" "}
+              {metrics.calendarFailureCount === 1 ? "needs" : "need"} retry from
+              the Events page.
+            </span>
+          </div>
+          <Link
+            href={`/events${periodSuffix}` as Route}
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
+          >
+            <span>Open Events</span>
+            <ArrowRight aria-hidden="true" size={13} />
+          </Link>
         </div>
       )}
       <nav aria-label="Administration areas" className="relative pt-2">
@@ -212,8 +228,13 @@ export default async function AdminPage({
                     )}
                   </div>
                   <span className="text-sm text-muted">{area.description}</span>
-                  <span className="text-sm font-medium text-brand">
-                    {area.link} →
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-brand">
+                    <span>{area.link}</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      size={14}
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
                   </span>
                 </Link>
               </li>

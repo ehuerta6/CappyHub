@@ -13,6 +13,7 @@ import {
   type CapybaraAvatarCategory,
   type CapybaraAvatarId,
 } from "@/lib/capybara-avatars";
+import { buttonClassName } from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { useOfficerAvatarPreference } from "./officer-avatar";
@@ -151,7 +152,7 @@ export default function OfficerAvatarPicker({
           onClick={() => (open ? closePicker() : openPicker())}
           disabled={pending}
           aria-expanded={open}
-          className="button-secondary inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+          className={buttonClassName({ variant: "secondary", size: "sm" })}
         >
           {open ? (
             <>
@@ -267,19 +268,27 @@ export default function OfficerAvatarPicker({
                 type="button"
                 onClick={saveAvatar}
                 disabled={pending || !hasUnsavedChanges}
-                className="button-primary inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
+                className={buttonClassName({
+                  variant: "primary",
+                  size: "sm",
+                  className: "w-full",
+                })}
               >
                 <Check aria-hidden="true" size={13} />
-                {pending ? "Saving avatar…" : "Save avatar"}
+                <span>{pending ? "Saving avatar…" : "Save avatar"}</span>
               </button>
               {!isAtDefault && (
                 <button
                   type="button"
                   onClick={resetDraftToDefault}
-                  className="button-secondary inline-flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
+                  className={buttonClassName({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "w-full",
+                  })}
                 >
                   <RotateCcw aria-hidden="true" size={12} />
-                  Reset to default
+                  <span>Reset to default</span>
                 </button>
               )}
             </div>

@@ -13,7 +13,12 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import { Badge, FilterPill, SectionHeading } from "@/components/ui";
+import {
+  Badge,
+  buttonClassName,
+  FilterPill,
+  SectionHeading,
+} from "@/components/ui";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import {
@@ -232,7 +237,7 @@ export function SystemLogClient({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="button-secondary inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium"
+                className={buttonClassName({ variant: "secondary" })}
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 <span>Reset</span>

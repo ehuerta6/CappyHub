@@ -1,7 +1,10 @@
 import {
   CalendarDays,
+  Copy,
   FileText,
   MapPin,
+  Pencil,
+  Plus,
   Tag,
   UserCheck,
   Users,
@@ -70,7 +73,7 @@ import {
   formatDateTime,
   formatEventSchedule,
 } from "@/lib/presentation";
-import { recurrenceFromRule } from "@/lib/recurrence";
+import { formatRecurrenceRuleSummary } from "@/lib/recurrence";
 import {
   BulkAddOfficersForm,
   RosterSignupTypeForm,
@@ -96,33 +99,6 @@ import {
   SuccessNotice,
   SummaryStatCard,
 } from "@/components/ui";
-
-function recurrenceSummary(rule: string) {
-  const recurrence = recurrenceFromRule(rule);
-  const interval =
-    recurrence.interval === 1 ? "" : ` every ${recurrence.interval}`;
-  const weekdays: Record<string, string> = {
-    MO: "Monday",
-    TU: "Tuesday",
-    WE: "Wednesday",
-    TH: "Thursday",
-    FR: "Friday",
-    SA: "Saturday",
-    SU: "Sunday",
-  };
-  const days = recurrence.weekdays.map((day) => weekdays[day]).join(", ");
-  const schedule = `${recurrence.frequency}${interval === "" ? "" : interval + (recurrence.frequency === "daily" ? " days" : " weeks")}`;
-  const repeat =
-    recurrence.frequency === "weekly" && days
-      ? `${schedule} on ${days}`
-      : schedule;
-  const end = recurrence.count
-    ? ` · ${recurrence.count} occurrences`
-    : recurrence.until
-      ? ` · through ${formatCalendarDate(recurrence.until)}`
-      : "";
-  return `${repeat}${end}`;
-}
 
 export default async function EventDetailPage({
   params,
@@ -487,6 +463,23 @@ export default async function EventDetailPage({
       ? "Deleted"
       : "Archived"
     : status;
+  const recurrenceLabel = seriesData
+    ? formatRecurrenceRuleSummary(
+        seriesData.recurrence_rule,
+        formatCalendarDate,
+      )
+    : null;
+  const hasQrAction =
+    Boolean(event.checkin_token) &&
+    !event.deleted_at &&
+    event.status !== "cancelled";
+  const hasEditAction = canEdit && !event.deleted_at && status !== "cancelled";
+  const hasPrimaryHeaderActions = hasQrAction || hasEditAction;
+  const presenterSlots = presenterSlotsResult.data ?? [];
+  const hasMembersSection = Boolean(event.checkin_token);
+  const hasPresentersSection = presenterSlots.length > 0;
+  const hasLinkedTasksSection = linkedTasks.length > 0;
+  const hasPointHistorySection = transactions.length > 0;
 
   return (
     <div data-record-page="event" className="space-y-5">
@@ -497,72 +490,83 @@ export default async function EventDetailPage({
         title={event.name}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {event.checkin_token &&
-              !event.deleted_at &&
-              event.status !== "cancelled" && (
-                <EventQrCode
-                  token={event.checkin_token}
-                  name={event.name}
-                  date={formatCalendarDate(event.event_date)}
-                />
-              )}
-            <CopyCanonicalLinkButton path={`/events/${eventIdParam}`} />
-            <CopyDetailsButton
-              kind="Event"
-              name={event.name}
-              eventType={event.event_types.name}
-              startsAt={event.starts_at}
-              endsAt={event.ends_at}
-              location={event.location}
-              pointsLabel={
-                durationHours > 0 && timeSlots.length === 0
-                  ? `+${estimatedVolunteerPoints} pts Volunteer · +${estimatedAttendeePoints} pts Attend`
-                  : timeSlots.length > 0
-                    ? "Per time slot"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CopyCanonicalLinkButton path={`/events/${eventIdParam}`} />
+              <CopyDetailsButton
+                kind="Event"
+                name={event.name}
+                eventType={event.event_types.name}
+                startsAt={event.starts_at}
+                endsAt={event.ends_at}
+                location={event.location}
+                pointsLabel={
+                  durationHours > 0 && timeSlots.length === 0
+                    ? `+${estimatedVolunteerPoints} pts Volunteer · +${estimatedAttendeePoints} pts Attend`
+                    : timeSlots.length > 0
+                      ? "Per time slot"
+                      : null
+                }
+                path={`/events/${eventIdParam}`}
+                checkinPath={
+                  hasQrAction && event.checkin_token
+                    ? `/check-in/${event.checkin_token}`
                     : null
-              }
-              path={`/events/${eventIdParam}`}
-              checkinPath={
-                event.checkin_token &&
+                }
+              />
+              {!isHistorical &&
                 !event.deleted_at &&
-                event.status !== "cancelled"
-                  ? `/check-in/${event.checkin_token}`
-                  : null
-              }
-            />
-            {!isHistorical &&
-              !event.deleted_at &&
-              (canSeeAllBranches(actor) ||
-                (isLead(actor) && actor.branchIds.length > 0)) && (
+                (canSeeAllBranches(actor) ||
+                  (isLead(actor) && actor.branchIds.length > 0)) && (
+                  <ActionLink
+                    href={
+                      `/tasks/new?event=${event.id}${createPeriodQuery}` as Route
+                    }
+                    variant="secondary"
+                  >
+                    <Plus aria-hidden="true" size={14} />
+                    <span>Linked task</span>
+                  </ActionLink>
+                )}
+              {canEdit && !event.deleted_at && (
                 <ActionLink
                   href={
-                    `/tasks/new?event=${event.id}${createPeriodQuery}` as Route
+                    `/events/new?from=${event.id}${createPeriodQuery}` as Route
                   }
                   variant="secondary"
                 >
-                  + Linked task
+                  <Copy aria-hidden="true" size={14} />
+                  <span>Duplicate</span>
                 </ActionLink>
               )}
-            {canEdit && !event.deleted_at && (
-              <ActionLink
-                href={
-                  `/events/new?from=${event.id}${createPeriodQuery}` as Route
-                }
-                variant="secondary"
-              >
-                Duplicate
-              </ActionLink>
+            </div>
+            {hasPrimaryHeaderActions && (
+              <span
+                aria-hidden="true"
+                className="hidden h-5 w-px bg-border sm:inline-block"
+              />
             )}
-            {canEdit && !event.deleted_at && status !== "cancelled" && (
-              <ActionLink
-                href={withReturnTo(
-                  `/events/${eventIdParam}/edit`,
-                  contextualReturnTo,
-                  editPeriod,
+            {hasPrimaryHeaderActions && (
+              <div className="flex flex-wrap items-center gap-2">
+                {hasQrAction && event.checkin_token && (
+                  <EventQrCode
+                    token={event.checkin_token}
+                    name={event.name}
+                    date={formatCalendarDate(event.event_date)}
+                  />
                 )}
-              >
-                Edit event
-              </ActionLink>
+                {hasEditAction && (
+                  <ActionLink
+                    href={withReturnTo(
+                      `/events/${eventIdParam}/edit`,
+                      contextualReturnTo,
+                      editPeriod,
+                    )}
+                  >
+                    <Pencil aria-hidden="true" size={14} />
+                    <span>Edit event</span>
+                  </ActionLink>
+                )}
+              </div>
             )}
           </div>
         }
@@ -590,10 +594,17 @@ export default async function EventDetailPage({
           label="Schedule"
           icon={<CalendarDays size={13} aria-hidden="true" />}
           meta={
-            <>
-              {formatEventSchedule(event.starts_at, event.ends_at)}
-              {durationHours > 0 ? ` · ${durationLabel}` : ""}
-            </>
+            <div className="space-y-0.5">
+              <p className="m-0 text-xs text-muted">
+                {formatEventSchedule(event.starts_at, event.ends_at)}
+                {durationHours > 0 ? ` · ${durationLabel}` : ""}
+              </p>
+              {recurrenceLabel && (
+                <p className="m-0 text-xs font-medium text-secondary">
+                  Repeats: {recurrenceLabel}
+                </p>
+              )}
+            </div>
           }
         >
           <p className="text-sm font-semibold text-foreground">
@@ -603,11 +614,6 @@ export default async function EventDetailPage({
         <SummaryStatCard
           label="Location"
           icon={<MapPin size={13} aria-hidden="true" />}
-          meta={
-            seriesData
-              ? recurrenceSummary(seriesData.recurrence_rule)
-              : undefined
-          }
         >
           <p className="break-words text-sm font-semibold text-foreground">
             {event.location || "Not set"}
@@ -693,16 +699,16 @@ export default async function EventDetailPage({
                 />
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">
-                Processing rate
-              </dt>
-              <dd className="mt-0.5 text-foreground">
-                {event.participation_points_per_hour_at_end === null
-                  ? "Not processed"
-                  : `${event.participation_points_per_hour_at_end} points/hour`}
-              </dd>
-            </div>
+            {event.participation_points_per_hour_at_end !== null && (
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  Processing rate
+                </dt>
+                <dd className="mt-0.5 text-foreground">
+                  {event.participation_points_per_hour_at_end} points/hour
+                </dd>
+              </div>
+            )}
             {event.deleted_at && (
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted">
@@ -1206,31 +1212,91 @@ export default async function EventDetailPage({
         )}
       </section>
 
-      {event.checkin_token && (
-        <MembersAttendanceSection
-          eventId={event.id}
-          count={memberCountResult.data ?? 0}
-          members={members}
-          canView={canViewAttendance}
-          canEdit={canWriteAttendance}
-        />
+      {(hasMembersSection || hasPresentersSection) && (
+        <div
+          className={
+            hasMembersSection && hasPresentersSection
+              ? "grid gap-5 lg:grid-cols-12"
+              : undefined
+          }
+        >
+          {hasMembersSection && (
+            <div
+              className={
+                hasPresentersSection
+                  ? "min-w-0 lg:col-span-7 [&>section]:h-full"
+                  : "min-w-0"
+              }
+            >
+              <MembersAttendanceSection
+                eventId={event.id}
+                count={memberCountResult.data ?? 0}
+                members={members}
+                canView={canViewAttendance}
+                canEdit={canWriteAttendance}
+              />
+            </div>
+          )}
+          {hasPresentersSection && (
+            <div
+              className={
+                hasMembersSection
+                  ? "min-w-0 lg:col-span-5 [&>section]:h-full"
+                  : "min-w-0"
+              }
+            >
+              <PresenterSlotsSection
+                slots={presenterSlots}
+                period={
+                  typeof query.period === "string" ? query.period : undefined
+                }
+              />
+            </div>
+          )}
+        </div>
       )}
 
-      <PresenterSlotsSection
-        slots={presenterSlotsResult.data ?? []}
-        period={typeof query.period === "string" ? query.period : undefined}
-      />
-
-      <EventLinkedTasksSection
-        linkedTasks={linkedTasks}
-        contextualReturnTo={contextualReturnTo}
-      />
-
-      <EventPointHistorySection
-        eventId={event.id}
-        transactions={transactions}
-        period={typeof query.period === "string" ? query.period : undefined}
-      />
+      {(hasLinkedTasksSection || hasPointHistorySection) && (
+        <div
+          className={
+            hasLinkedTasksSection && hasPointHistorySection
+              ? "grid gap-5 lg:grid-cols-12"
+              : undefined
+          }
+        >
+          {hasLinkedTasksSection && (
+            <div
+              className={
+                hasPointHistorySection
+                  ? "min-w-0 lg:col-span-5 [&>section]:h-full"
+                  : "min-w-0"
+              }
+            >
+              <EventLinkedTasksSection
+                linkedTasks={linkedTasks}
+                contextualReturnTo={contextualReturnTo}
+              />
+            </div>
+          )}
+          {hasPointHistorySection && (
+            <div
+              className={
+                hasLinkedTasksSection
+                  ? "min-w-0 lg:col-span-7 [&>section]:h-full"
+                  : "min-w-0"
+              }
+            >
+              <EventPointHistorySection
+                eventId={event.id}
+                transactions={transactions}
+                period={
+                  typeof query.period === "string" ? query.period : undefined
+                }
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

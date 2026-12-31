@@ -209,7 +209,7 @@ it("renders compact editable management rows with recoverable removal", () => {
 
   expect(branchHtml).toContain('class="catalog-record-row"');
   expect(branchHtml).toContain("Systems");
-  expect(branchHtml).toContain(">Rename</button>");
+  expect(branchHtml).toContain("<span>Rename</span></button>");
   expect(branchHtml).not.toContain('name="operation" value="rename"');
   expect(branchHtml).toContain('name="operation" value="delete"');
   expect(locationHtml).toContain('class="catalog-record-row"');

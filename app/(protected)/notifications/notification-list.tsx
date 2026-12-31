@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, CheckCheck, Mail } from "lucide-react";
 import {
   formatDateTime,
   formatNotificationDestination,
@@ -95,11 +96,29 @@ export default function NotificationList({
       ? 0
       : notifications.filter((n) => !isNotificationRead(n)).length;
 
-  const visibleNotifications = notifications.filter((notification) => {
+  const scopedNotifications = notifications.filter((notification) => {
     if (filter === "unread" && isNotificationRead(notification)) return false;
     if (attentionOnly && notification.priority === "confirmation") return false;
-    return matchesEntityFilter(notification, entityFilter);
+    return true;
   });
+
+  const entityCounts: Record<EntityFilter, number> = {
+    all: scopedNotifications.length,
+    event: 0,
+    task: 0,
+    point: 0,
+    warning: 0,
+  };
+  for (const notification of scopedNotifications) {
+    if (matchesEntityFilter(notification, "event")) entityCounts.event += 1;
+    if (matchesEntityFilter(notification, "task")) entityCounts.task += 1;
+    if (matchesEntityFilter(notification, "point")) entityCounts.point += 1;
+    if (matchesEntityFilter(notification, "warning")) entityCounts.warning += 1;
+  }
+
+  const visibleNotifications = scopedNotifications.filter((notification) =>
+    matchesEntityFilter(notification, entityFilter),
+  );
 
   async function markAllRead() {
     setError("");
@@ -215,7 +234,8 @@ export default function NotificationList({
                 disabled={markingAllRead || pendingId !== null}
                 onClick={() => void markAllRead()}
               >
-                {markingAllRead ? "Updating…" : "Mark all as read"}
+                <CheckCheck aria-hidden="true" size={13} />
+                <span>{markingAllRead ? "Updating…" : "Mark all as read"}</span>
               </button>
             )}
           </div>
@@ -228,13 +248,15 @@ export default function NotificationList({
           >
             {ENTITY_FILTERS.map(({ value, label }) => {
               const active = entityFilter === value;
+              const count = entityCounts[value];
               return (
                 <FilterPill
                   key={value}
                   active={active}
                   onClick={() => setEntityFilter(value)}
                 >
-                  {label}
+                  {label}{" "}
+                  <span className="tabular-nums opacity-75">({count})</span>
                 </FilterPill>
               );
             })}
@@ -329,11 +351,18 @@ export default function NotificationList({
                       disabled={pendingId === notification.id}
                       onClick={() => void toggleRead(notification)}
                     >
-                      {pendingId === notification.id
-                        ? "Updating…"
-                        : isRead
-                          ? "Mark as unread"
-                          : "Mark as read"}
+                      {isRead ? (
+                        <Mail aria-hidden="true" size={13} />
+                      ) : (
+                        <Check aria-hidden="true" size={13} />
+                      )}
+                      <span>
+                        {pendingId === notification.id
+                          ? "Updating…"
+                          : isRead
+                            ? "Mark as unread"
+                            : "Mark as read"}
+                      </span>
                     </button>
                   </div>
                 </div>

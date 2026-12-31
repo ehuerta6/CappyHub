@@ -42,6 +42,7 @@ import {
 } from "@/lib/return-context";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CalendarCheck2,
   CalendarDays,
   CheckCircle2,
@@ -49,6 +50,7 @@ import {
   GraduationCap,
   History,
   Mail,
+  Pencil,
   Shield,
   Trophy,
 } from "lucide-react";
@@ -449,7 +451,8 @@ export default async function OfficerDetailPage({
                   safeReturnDestination,
                 )}
               >
-                Edit officer
+                <Pencil aria-hidden="true" size={14} />
+                <span>Edit officer</span>
               </ActionLink>
             )}
           </div>
@@ -702,7 +705,7 @@ export default async function OfficerDetailPage({
           title={`Point history (${officerTransactions.length})`}
           icon={<History size={15} aria-hidden="true" />}
           action={
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <ExportCsvButton
                 href={`/api/exports/points/history?${new URLSearchParams({ officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
                 label="Export CSV"
@@ -717,12 +720,13 @@ export default async function OfficerDetailPage({
                   compact
                 />
               )}
-              <Link
+              <ActionLink
                 href={`/points?${new URLSearchParams({ view: "history", officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
-                className="text-xs font-medium text-brand hover:underline"
+                variant="secondary"
               >
-                View in Points history
-              </Link>
+                <span>View in Points history</span>
+                <ArrowUpRight aria-hidden="true" size={14} />
+              </ActionLink>
             </div>
           }
         />
@@ -895,24 +899,20 @@ export default async function OfficerDetailPage({
               aria-label="Warnings"
               className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
             >
-              <div className="flex items-center gap-2.5">
-                <CappyMascot scene="judge" height={34} />
-                <div className="min-w-0 flex-1">
-                  <SectionHeading
-                    title={`Warnings (${visibleWarnings.length})`}
-                    action={
-                      isAdmin(actor) &&
-                      !periodSelection.isHistorical &&
-                      !warnings.error ? (
-                        <CreateWarningForm
-                          officerId={officer.id}
-                          approvedWarningCount={approvedCount}
-                        />
-                      ) : undefined
-                    }
-                  />
-                </div>
-              </div>
+              <SectionHeading
+                title={`Warnings (${visibleWarnings.length})`}
+                icon={<CappyMascot scene="judge" height={28} />}
+                action={
+                  isAdmin(actor) &&
+                  !periodSelection.isHistorical &&
+                  !warnings.error ? (
+                    <CreateWarningForm
+                      officerId={officer.id}
+                      approvedWarningCount={approvedCount}
+                    />
+                  ) : undefined
+                }
+              />
               {isAdmin(actor) && (
                 <nav
                   aria-label="Warning status"
@@ -1026,17 +1026,13 @@ export default async function OfficerDetailPage({
           {showAccessControl && (
             <section
               aria-label="Application access"
-              className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5"
+              className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
             >
-              <div className="flex items-center gap-2">
-                <Shield aria-hidden="true" size={15} className="text-muted" />
-                <h2 className="text-sm font-semibold text-foreground">
-                  Application access
-                </h2>
-              </div>
-              <p className="text-xs text-muted">
-                Admin access is assigned separately from club position.
-              </p>
+              <SectionHeading
+                title="Application access"
+                icon={<Shield aria-hidden="true" size={15} />}
+                description="Admin access is assigned separately from club position."
+              />
               <RoleForm
                 officerId={officer.id}
                 role={officer.application_role}
