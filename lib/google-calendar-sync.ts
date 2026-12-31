@@ -104,8 +104,21 @@ async function syncLatestCanonicalEvent(
     const event = await loadCanonicalEvent(eventId, supabase);
     const desired = calendarRepresentation(event, calendarAppUrl);
     onAttempt(event);
-    await syncGoogleCalendarEvent(eventId, event, calendar, calendarAppUrl);
-    const latest = await loadCanonicalEvent(eventId, supabase);
+    let latest: CalendarMirrorEvent;
+    try {
+      await syncGoogleCalendarEvent(eventId, event, calendar, calendarAppUrl);
+      latest = await loadCanonicalEvent(eventId, supabase);
+    } catch (error) {
+      // Google may have accepted the write even if its response never arrived.
+      // Only a confirmed deletion receipt can authorize external cleanup.
+      const receipt = await supabase.rpc("retry_deleted_calendar_event", {
+        p_event_id: eventId,
+      });
+      if (!receipt.error && receipt.data === true) {
+        await removeDeletedCalendarEvents([eventId], supabase);
+      }
+      throw error;
+    }
     if (
       JSON.stringify(calendarRepresentation(latest, calendarAppUrl)) ===
       JSON.stringify(desired)
@@ -182,4 +195,45 @@ function canonicalAppUrl(value: string): string {
     throw new Error("CAPPYHUB_APP_URL must be a canonical HTTPS origin");
   }
   return url.origin;
+}
+
+// Only call for IDs returned by a committed deletion or the authorized
+// recovery list. Never accept a raw browser-provided Calendar identifier.
+export async function removeDeletedCalendarEvents(
+  ids: number[],
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<boolean> {
+  if (!googleCalendarSyncEnabled()) return true;
+  try {
+    const calendarId = required("GOOGLE_CALENDAR_ID");
+    const calendar = new GoogleCalendarApi(
+      await googleCalendarAccessToken(calendarId),
+      calendarId,
+    );
+    const pending = await supabase.rpc("pending_calendar_deletions");
+    if (pending.error || !pending.data) return false;
+    const revisions = new Map(
+      pending.data.map((row) => [row.event_id, row.revision]),
+    );
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const revision = revisions.get(id);
+        if (revision === undefined) return false;
+        await calendar.remove(googleCalendarEventId(id));
+        const { data, error } = await supabase.rpc(
+          "complete_calendar_deletion",
+          { p_event_id: id, p_revision: revision },
+        );
+        return !error && data === true;
+      }),
+    );
+    return results.every(
+      (result) => result.status === "fulfilled" && result.value,
+    );
+  } catch (error) {
+    console.error("Google Calendar removal failed", {
+      reason: googleCalendarSyncError(error),
+    });
+    return false;
+  }
 }

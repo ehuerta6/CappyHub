@@ -1973,6 +1973,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      complete_calendar_deletion: {
+        Args: { p_event_id: number; p_revision: number };
+        Returns: boolean;
+      };
       confirm_event_attendance: {
         Args: { p_event_id: number; p_slot_ids?: number[] };
         Returns: undefined;
@@ -2241,10 +2245,21 @@ export type Database = {
       delete_branch: { Args: { p_id: number }; Returns: undefined };
       delete_event: { Args: { p_event_id: number }; Returns: boolean };
       delete_event_location: { Args: { p_id: number }; Returns: undefined };
-      delete_event_member: {
-        Args: { p_event_id: number; p_member_id: number };
-        Returns: undefined;
-      };
+      delete_event_member:
+        | {
+            Args: { p_event_id: number; p_member_id: number };
+            Returns: undefined;
+          }
+        | {
+            Args: {
+              p_apply: boolean;
+              p_event_id: number;
+              p_expected: string;
+              p_member_id: number;
+              p_token: string;
+            };
+            Returns: string;
+          };
       delete_event_type: { Args: { p_id: number }; Returns: undefined };
       delete_position: { Args: { p_id: number }; Returns: undefined };
       delete_task_type: { Args: { p_id: number }; Returns: undefined };
@@ -2519,6 +2534,30 @@ export type Database = {
           volunteer: number;
         }[];
       };
+      pending_calendar_deletions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          event_date: string;
+          event_id: number;
+          revision: number;
+        }[];
+      };
+      permanent_occurrence_delete: {
+        Args: {
+          p_apply: boolean;
+          p_domain: string;
+          p_expected: string;
+          p_revision: number;
+          p_scope: string;
+          p_selected_id: number;
+          p_series_id: number;
+          p_token: string;
+        };
+        Returns: {
+          affected_ids: number[];
+          impact: string;
+        }[];
+      };
       qr_change_event_signup: {
         Args: {
           p_participation_type: string;
@@ -2605,6 +2644,10 @@ export type Database = {
       restore_task: { Args: { p_task_id: number }; Returns: undefined };
       restore_task_type: { Args: { p_id: number }; Returns: undefined };
       restore_warning: { Args: { p_warning_id: number }; Returns: undefined };
+      retry_deleted_calendar_event: {
+        Args: { p_event_id: number };
+        Returns: boolean;
+      };
       review_page_notifications: {
         Args: { p_entity_id: number; p_entity_type: string };
         Returns: number;

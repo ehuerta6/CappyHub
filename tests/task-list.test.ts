@@ -71,16 +71,16 @@ it("orders Newest by creation timestamp and uses Task ID to break ties", () => {
     expect(result.tasks.map(({ id }) => id)).toEqual([3, 2, 1]);
 });
 
-it("shows deleted Tasks only in the explicit Deleted view", () => {
+it("excludes legacy removed Tasks even from All", () => {
   const result = organizeTaskList(
     [task(1, "2026-10-04", "2026-10-01T00:00:00Z"), task(2, "2026-10-05")],
-    "deleted",
+    "all",
     "2026-10-05",
     "2026-10-11",
   );
-  expect(result.view).toBe("deleted");
-  if (result.view === "deleted")
-    expect(result.tasks.map(({ id }) => id)).toEqual([1]);
+  expect(result.view).toBe("all");
+  if (result.view === "all")
+    expect(result.tasks.map(({ id }) => id)).toEqual([2]);
 });
 
 it("keeps due Sunday current and moves Monday to Upcoming after Denver week rollover", () => {

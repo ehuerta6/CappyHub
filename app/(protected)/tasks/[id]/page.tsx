@@ -58,11 +58,7 @@ import { formatEventPointsSummary } from "@/lib/participation";
 import { formatRecurrenceRuleSummary } from "@/lib/recurrence";
 import { taskStatusFromCounts } from "@/lib/task-status";
 import Link from "next/link";
-import {
-  TaskDeleteForm,
-  TaskNeedStatusForm,
-  TaskRestoreForm,
-} from "../task-remove-form";
+import { TaskDeleteForm, TaskNeedStatusForm } from "../task-remove-form";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { ResourceLinksList } from "@/components/forms/resource-links-list";
 import TaskSelfAssignForm, {
@@ -406,18 +402,11 @@ export default async function TaskDetailPage({
                           noLongerNeeded={Boolean(task.no_longer_needed_at)}
                         />
                       )}
-                    {canManageTask && task.removed_at && (
-                      <TaskRestoreForm
-                        taskId={task.id}
-                        series={series?.data ?? undefined}
-                        requestKey={crypto.randomUUID()}
-                      />
-                    )}
                     {canManageTask && !task.removed_at && (
                       <TaskDeleteForm
                         taskId={task.id}
                         series={series?.data ?? undefined}
-                        requestKey={crypto.randomUUID()}
+                        targetName={task.title}
                       />
                     )}
                   </div>

@@ -40,8 +40,25 @@ select is((select count(*) from point_transactions where officer_id=-40202),3::b
 select ok(exists(select from tasks where id=-40201) and not exists(select from task_events where task_id=-40201),'only join removed');
 rollback to before_delete;
 select is((select count(*) from automatic_warning_point_links where point_transaction_id in (-501,-502,-503)),3::bigint,'rollback restores links');
-delete from tasks where id=-40201;
+select private.create_notification(-40201,'task.changed','Task updated','Details changed',
+ 'task',-40201,'/tasks/-40201','important','owned-deletion:task');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000040201',true);
+set local role authenticated;
+select * from permanent_occurrence_delete('task',-40201,'occurrence',0,0,
+ (select impact from permanent_occurrence_delete('task',-40201,'occurrence',0,0,'','',false)),'DELETE',true);
+select ok(exists(select from notifications where dedupe_key='owned-deletion:task'
+  and reviewed_at is not null and read_at is null and href='/tasks'),
+  'retained inbox entry no longer requires review or links to a missing Task');
+reset role;
 select ok(not exists(select from point_transactions where id=-504) and exists(select from point_transactions where id=-503 and task_id is null),'Task award deleted, contextual Point unlinked');
 select ok(exists(select from events where id=-40201),'Event survives');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000040201',true);
+set local role authenticated;
+select * from permanent_occurrence_delete('event',-40201,'occurrence',0,0,
+ (select impact from permanent_occurrence_delete('event',-40201,'occurrence',0,0,'','',false)),'DELETE',true);
+select ok(retry_deleted_calendar_event(-40201),'late publication reopens cleanup');
+select ok(not complete_calendar_deletion(-40201,1),'stale removal cannot clear a later failure');
+select ok(exists(select from pending_calendar_deletions() where event_id=-40201 and revision=2),'new cleanup remains pending');
+select ok(complete_calendar_deletion(-40201,2),'current removal clears pending state');
 select * from finish();
 rollback;

@@ -58,7 +58,7 @@ The inventory is maintained alongside product/design contracts and focused specs
 
 ## Cross-slice relationships
 
-- Event schedule, confirmed signup, and optional Time Slot assignments feed eligible source-derived Event Points; correction and Delete/Restore preserve distinct transaction history.
+- Event schedule, confirmed signup, and optional Time Slot assignments feed eligible source-derived Event Points; correction and permanent deletion have distinct transaction history.
 - Approved Task assignment completions feed source-derived Task Points. A Task's optional Event link does not make its award depend on Event changes.
 - Officer identity, lifecycle, Position, Branch membership, and application role inform access; they remain separate attributes and preserve historical relationships.
 - Recurring series create real occurrence records and coordinate Event/Task lifecycle changes without collapsing occurrence identity.

@@ -1156,7 +1156,7 @@ it("serializes historical Task corrections with processor retries without duplic
   }
 }, 30_000);
 
-it("serializes concurrent Task delete and restore without duplicate awards or audits", async () => {
+it("serializes concurrent Task deletion attempts without duplicate audits", async () => {
   const id = -332900;
   const admin = "00000000-0000-4000-8000-000000332900";
   runSql(`
@@ -1181,7 +1181,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
       select pg_catalog.pg_sleep(1.5);
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${admin}',true);
-      select public.remove_task(${id});
+      select public.permanent_occurrence_delete('task',${id},'occurrence',0,0,(select impact from public.permanent_occurrence_delete('task',${id},'occurrence',0,0,'','',false)),'DELETE',true);
       commit;
     `);
     await deletion.waitFor("TASK_DELETE_LOCKED");
@@ -1190,7 +1190,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
       begin;
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${admin}',true);
-      select public.restore_task(${id});
+      select public.permanent_occurrence_delete('task',${id},'occurrence',0,0,(select impact from public.permanent_occurrence_delete('task',${id},'occurrence',0,0,'','',false)),'DELETE',true);
       commit;
     `);
     const [deleteResult, restoreResult] = await Promise.all([
@@ -1199,17 +1199,18 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
     ]);
 
     expect(deleteResult.code, deleteResult.errors).toBe(0);
-    expect(restoreResult.code, restoreResult.errors).toBe(0);
+    expect(restoreResult.code).not.toBe(0);
+    expect(restoreResult.errors).toContain("Task not found");
     expect(Date.now() - restoreStartedAt).toBeGreaterThan(500);
     expect(
       runSql(
-        `select removed_at is null from public.tasks where id=${id};`,
+        `select not exists(select from public.tasks where id=${id});`,
       ).trim(),
     ).toBe("t");
     expect(
-      runSql(`select count(*)||':'||sum(points) from public.point_transactions
+      runSql(`select count(*) from public.point_transactions
         where task_id=${id} and award_type='task' and removed_at is null;`).trim(),
-    ).toBe("1:5");
+    ).toBe("0");
     expect(
       runSql(`select count(*) from public.audit_logs where action='task.deleted'
         and entity_id='${id}';`).trim(),
@@ -1217,7 +1218,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
     expect(
       runSql(`select count(*) from public.audit_logs where action='task.restored'
         and entity_id='${id}';`).trim(),
-    ).toBe("1");
+    ).toBe("0");
   } finally {
     runSql(`
       delete from public.audit_logs where actor_officer_id=${id} or entity_id='${id}'
@@ -1261,7 +1262,7 @@ it("serializes concurrent recurring lifecycle requests using the series revision
       select pg_catalog.pg_sleep(1.5);
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${actor}',true);
-      select public.mutate_recurring_event_lifecycle(${id},'following','delete','${firstRequest}',${id},0);
+      select public.permanent_occurrence_delete('event',${id},'following',${id},0,(select impact from public.permanent_occurrence_delete('event',${id},'following',${id},0,'','',false)),'DELETE',true);
       commit;
     `);
     await firstMutation.waitFor("RECURRING_LIFECYCLE_LOCKED");
@@ -1269,7 +1270,7 @@ it("serializes concurrent recurring lifecycle requests using the series revision
       begin;
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${actor}',true);
-      select public.mutate_recurring_event_lifecycle(${id},'series','delete','${secondRequest}',${id},0);
+      select public.permanent_occurrence_delete('event',${id},'series',${id},0,(select impact from public.permanent_occurrence_delete('event',${id},'series',${id},0,'','',false)),'DELETE',true);
       commit;
     `);
     const [firstResult, staleResult] = await Promise.all([
@@ -1283,23 +1284,16 @@ it("serializes concurrent recurring lifecycle requests using the series revision
     );
     expect(
       runSql(
-        `select count(*) from public.events where recurrence_series_id=${id} and deleted_at is not null;`,
+        `select count(*) from public.events where recurrence_series_id=${id};`,
       ).trim(),
-    ).toBe("2");
+    ).toBe("0");
     expect(
       runSql(`select revision from public.event_series where id=${id};`).trim(),
     ).toBe("1");
-    expect(
-      runSql(`set role authenticated; select set_config('request.jwt.claim.sub','${actor}',false);
-        select public.mutate_recurring_event_lifecycle(${id},'series','restore','${restoreRequest}',${id},1);`),
-    ).toContain("{-333290,-333291}");
-    expect(
-      runSql(
-        `select count(*) from public.events where recurrence_series_id=${id} and deleted_at is null;`,
-      ).trim(),
-    ).toBe("2");
   } finally {
     runSql(`
+      delete from private.calendar_deletions where event_id in (${id},${id - 1});
+      delete from private.deleted_schedule_keys where series_id=${id};
       delete from private.recurrence_lifecycle_occurrences
         where delete_request_key in ('${firstRequest}','${restoreRequest}');
       delete from private.recurrence_lifecycle_mutations

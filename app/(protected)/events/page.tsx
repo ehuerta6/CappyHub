@@ -1,3 +1,4 @@
+import { isGoogleCalendarSyncEnabled } from "@/lib/google-calendar-sync";
 import {
   AlertTriangle,
   CalendarDays,
@@ -12,8 +13,6 @@ import {
 } from "@/lib/presentation";
 import {
   getAuthorizationContext,
-  isLead,
-  canSeeAllBranches,
   canEditEvent,
   canRecoverEventCalendarSync,
 } from "@/lib/authorization";
@@ -68,12 +67,7 @@ export default async function EventsPage({
   const periodSelection = resolveAcademicPeriod(params.period, periodData);
   const selectedPeriod = periodSelection.period;
   const filters = eventListFiltersSchema.parse(params);
-  const mayBrowseDeleted =
-    canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
-  const status =
-    filters.status === "deleted" && !mayBrowseDeleted
-      ? undefined
-      : filters.status;
+  const status = filters.status;
   const { q: search, type: typeId, branch: branchId, scope } = filters;
   const hasOwnBranches = actor.branchIds.length > 0;
   const effectiveScope = scope === "branch" && !hasOwnBranches ? "all" : scope;
@@ -89,8 +83,7 @@ export default async function EventsPage({
   if (status) filtersInUrl.set("status", status);
   if (typeId !== undefined) filtersInUrl.set("type", String(typeId));
   if (branchId !== undefined) filtersInUrl.set("branch", String(branchId));
-  const deletedLead =
-    status === "deleted" && isLead(actor) && !canSeeAllBranches(actor);
+
   const eventSelection =
     "id,name,event_date,starts_at,ends_at,status,deleted_at,delete_points_suspended,max_volunteers,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),event_types(name,color),event_branches(branch_id,branches(name,color)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),signups:event_officers(count),my_signup:event_officers(officer_id,removed_at,participation_type)" as const;
   const buildEventQuery = (includeFilters: boolean, probe = false) => {
@@ -100,16 +93,8 @@ export default async function EventsPage({
       .eq("my_signup.officer_id", actor.id)
       .is("my_signup.removed_at", null)
       .is("signups.removed_at", null);
-    query =
-      status === "deleted"
-        ? query.not("deleted_at", "is", null)
-        : query.is("deleted_at", null);
-    if (deletedLead)
-      query = query
-        .in("scope_branch.branch_id", actor.branchIds)
-        .not("scope_branch", "is", null);
-
-    if (selectedPeriod && status !== "cancelled" && status !== "deleted")
+    query = query.is("deleted_at", null);
+    if (selectedPeriod && status !== "cancelled")
       query = query
         .gte("event_date", selectedPeriod.starts_on)
         .lte("event_date", selectedPeriod.ends_on);
@@ -155,7 +140,7 @@ export default async function EventsPage({
         ? query
             .order("ends_at", { ascending: false })
             .order("id", { ascending: false })
-        : status === "cancelled" || status === "deleted"
+        : status === "cancelled"
           ? query
               .order("event_date", { ascending: false })
               .order("starts_at", { ascending: false })
@@ -171,6 +156,7 @@ export default async function EventsPage({
     eventTypesResult,
     branchesResult,
     calendarFailuresResult,
+    removalResult,
   ] = await Promise.all([
     buildEventQuery(true),
     supabase.from("event_types").select("id,name").order("name"),
@@ -183,10 +169,14 @@ export default async function EventsPage({
       )
       .order("failed_at", { ascending: true })
       .order("event_id", { ascending: true }),
+    isGoogleCalendarSyncEnabled() && !periodSelection.isHistorical
+      ? supabase.rpc("pending_calendar_deletions")
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (pageEventsResult.error || eventTypesResult.error || branchesResult.error)
     throw new Error("Failed to load events");
-  if (calendarFailuresResult.error)
+  const removals = removalResult.data ?? [];
+  if (calendarFailuresResult.error || removalResult.error)
     throw new Error("Failed to load Calendar recovery items");
 
   const pageEvents = pageEventsResult.data ?? [];
@@ -240,15 +230,13 @@ export default async function EventsPage({
       ? "No past events."
       : status === "cancelled"
         ? "No cancelled events."
-        : status === "deleted"
-          ? "No deleted Events."
-          : status === "upcoming"
-            ? "No upcoming events."
-            : status === "happening"
-              ? "No events happening now."
-              : selectedPeriod
-                ? `No Events in ${selectedPeriod.name}.`
-                : "No current events.";
+        : status === "upcoming"
+          ? "No upcoming events."
+          : status === "happening"
+            ? "No events happening now."
+            : selectedPeriod
+              ? `No Events in ${selectedPeriod.name}.`
+              : "No current events.";
   const signupActionsOpen =
     !periodSelection.isHistorical &&
     (status === undefined || status === "upcoming" || status === "happening");
@@ -313,59 +301,72 @@ export default async function EventsPage({
           </div>
         }
       />
-      {calendarFailures.length > 0 && !periodSelection.isHistorical && (
-        <section
-          aria-label="Google Calendar synchronization failures"
-          className="rounded-lg border border-danger-border bg-danger-bg p-4"
-          role="region"
-        >
-          <div className="mb-2 flex items-center gap-3">
-            <CappyMascot scene="pluggedOut" height={44} />
-            <div className="min-w-0 flex-1">
-              <SectionHeading
-                title="Google Calendar needs attention"
-                icon={<AlertTriangle aria-hidden="true" size={15} />}
-              />
+      {(calendarFailures.length > 0 || removals.length > 0) &&
+        !periodSelection.isHistorical && (
+          <section
+            aria-label="Google Calendar synchronization failures"
+            className="rounded-lg border border-danger-border bg-danger-bg p-4"
+            role="region"
+          >
+            <div className="mb-2 flex items-center gap-3">
+              <CappyMascot scene="pluggedOut" height={44} />
+              <div className="min-w-0 flex-1">
+                <SectionHeading
+                  title="Google Calendar needs attention"
+                  icon={<AlertTriangle aria-hidden="true" size={15} />}
+                />
+              </div>
             </div>
-          </div>
-          <p className="mb-3 text-sm">
-            Cappy Hub saved these Events, but their shared Calendar entries did
-            not synchronize. Retry uses each Event’s current details and deleted
-            status.
-          </p>
-          <ul className="space-y-3">
-            {calendarFailures.map(({ event }) => {
-              const failureEvent = event!;
-              const eventPeriod = academicPeriodForDate(
-                failureEvent.event_date,
-                periodData.periods,
-              );
-              const detailParams = new URLSearchParams({
-                returnTo,
-                period: eventPeriod ? String(eventPeriod.id) : "none",
-              });
-              return (
+            <p className="mb-3 text-sm">
+              Cappy Hub saved the changes. Retry any pending Calendar updates or
+              removals.
+            </p>
+            <ul className="space-y-3">
+              {removals.map((row) => (
                 <li
-                  key={failureEvent.id}
                   className="flex flex-wrap items-center justify-between gap-3"
+                  key={row.event_id}
                 >
-                  <Link
-                    href={`/events/${failureEvent.id}?${detailParams}`}
-                    className="font-medium text-foreground hover:text-brand hover:underline"
-                  >
-                    {failureEvent.name}
-                    {failureEvent.deleted_at ? " (deleted)" : ""}
-                  </Link>
+                  Calendar removal for Event #{row.event_id} ({row.event_date})
                   <RetryGoogleCalendarSyncForm
-                    eventId={failureEvent.id}
+                    eventId={row.event_id}
                     compact
+                    removal
                   />
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+              ))}
+              {calendarFailures.map(({ event }) => {
+                const failureEvent = event!;
+                const eventPeriod = academicPeriodForDate(
+                  failureEvent.event_date,
+                  periodData.periods,
+                );
+                const detailParams = new URLSearchParams({
+                  returnTo,
+                  period: eventPeriod ? String(eventPeriod.id) : "none",
+                });
+                return (
+                  <li
+                    key={failureEvent.id}
+                    className="flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <Link
+                      href={`/events/${failureEvent.id}?${detailParams}`}
+                      className="font-medium text-foreground hover:text-brand hover:underline"
+                    >
+                      {failureEvent.name}
+                      {failureEvent.deleted_at ? " (deleted)" : ""}
+                    </Link>
+                    <RetryGoogleCalendarSyncForm
+                      eventId={failureEvent.id}
+                      compact
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
       <ViewTabs
         label="Event quick views"
         className="border-b border-border"
@@ -484,7 +485,6 @@ export default async function EventsPage({
             <option value="happening">Happening</option>
             <option value="past">Past</option>
             <option value="cancelled">Cancelled</option>
-            {mayBrowseDeleted && <option value="deleted">Deleted</option>}
           </select>
         </label>
         <label className="min-w-36">

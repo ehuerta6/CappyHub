@@ -2,6 +2,11 @@
 -- and corrected eligibility, without guessing the intent of legacy removals.
 -- No production IDs/data; all rows, snapshots and test constraints roll back.
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.remove_event(bigint),private.remove_event(bigint) to authenticated;
+grant execute on function private.restore_deleted_event(bigint),public.restore_deleted_event(bigint) to authenticated;
+grant execute on function public.restore_event_archive(bigint),private.restore_event_archive(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;

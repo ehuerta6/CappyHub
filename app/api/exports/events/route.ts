@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { canSeeAllBranches, isLead } from "@/lib/authorization";
+
 import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
@@ -61,18 +61,11 @@ export async function GET(request: NextRequest) {
     const periodSelection = resolveAcademicPeriod(params.period, periodData);
     const selectedPeriod = periodSelection.period;
     const filters = eventListFiltersSchema.parse(params);
-    const mayBrowseDeleted =
-      canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
-    const status =
-      filters.status === "deleted" && !mayBrowseDeleted
-        ? undefined
-        : filters.status;
+    const status = filters.status;
     const { q: search, type: typeId, branch: branchId, scope } = filters;
     const hasOwnBranches = actor.branchIds.length > 0;
     const effectiveScope =
       scope === "branch" && !hasOwnBranches ? "all" : scope;
-    const deletedLead =
-      status === "deleted" && isLead(actor) && !canSeeAllBranches(actor);
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -83,16 +76,8 @@ export async function GET(request: NextRequest) {
 
     const rows = await fetchExportPages<EventExportRow>((from, to) => {
       let query = supabase.from("events").select(eventSelection);
-      query =
-        status === "deleted"
-          ? query.not("deleted_at", "is", null)
-          : query.is("deleted_at", null);
-      if (deletedLead)
-        query = query
-          .in("scope_branch.branch_id", actor.branchIds)
-          .not("scope_branch", "is", null);
-
-      if (selectedPeriod && status !== "cancelled" && status !== "deleted")
+      query = query.is("deleted_at", null);
+      if (selectedPeriod && status !== "cancelled")
         query = query
           .gte("event_date", selectedPeriod.starts_on)
           .lte("event_date", selectedPeriod.ends_on);
@@ -137,7 +122,7 @@ export async function GET(request: NextRequest) {
           ? query
               .order("ends_at", { ascending: false })
               .order("id", { ascending: false })
-          : status === "cancelled" || status === "deleted"
+          : status === "cancelled"
             ? query
                 .order("event_date", { ascending: false })
                 .order("starts_at", { ascending: false })

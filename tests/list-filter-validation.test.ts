@@ -46,12 +46,12 @@ it("parses each page's domain filters", () => {
   expect(
     eventListFiltersSchema.parse({ status: "removed", type: "2", branch: "3" }),
   ).toMatchObject({ status: undefined, type: 2, branch: 3 });
-  expect(eventListFiltersSchema.parse({ status: "deleted" }).status).toBe(
-    "deleted",
-  );
-  expect(eventListFiltersSchema.parse({ status: "archived" }).status).toBe(
-    "deleted",
-  );
+  expect(
+    eventListFiltersSchema.parse({ status: "deleted" }).status,
+  ).toBeUndefined();
+  expect(
+    eventListFiltersSchema.parse({ status: "archived" }).status,
+  ).toBeUndefined();
   expect(
     taskListFiltersSchema.parse({
       view: "past",
@@ -73,10 +73,10 @@ it("parses each page's domain filters", () => {
   ).toMatchObject({ scope: "mine", page: 2 });
   expect(taskListFiltersSchema.parse({ view: "current" }).view).toBeUndefined();
   expect(taskListFiltersSchema.parse({ view: "next" }).view).toBeUndefined();
-  expect(taskListFiltersSchema.parse({ view: "deleted" }).view).toBe("deleted");
-  expect(taskListFiltersSchema.parse({ view: "archived" }).view).toBe(
-    "deleted",
-  );
+  expect(taskListFiltersSchema.parse({ view: "deleted" }).view).toBeUndefined();
+  expect(
+    taskListFiltersSchema.parse({ view: "archived" }).view,
+  ).toBeUndefined();
   expect(taskListFiltersSchema.parse({}).page).toBe(1);
   expect(taskListFiltersSchema.parse({ page: "2" }).page).toBe(2);
   expect(taskListFiltersSchema.parse({ page: "not-a-page" }).page).toBe(1);

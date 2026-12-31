@@ -80,7 +80,6 @@ import {
   SignupForm,
   SelfSignupForm,
   RestoreCancelledEventForm,
-  RestoreDeletedEventForm,
   DeleteEventForm,
   RetryGoogleCalendarSyncForm,
 } from "../event-controls";
@@ -721,16 +720,6 @@ export default async function EventDetailPage({
             )}
           </dl>
 
-          {canManage && event.deleted_at && (
-            <div className="border-t border-border pt-3">
-              <RestoreDeletedEventForm
-                eventId={event.id}
-                seriesId={seriesData?.id}
-                revision={seriesData?.revision}
-                requestKey={crypto.randomUUID()}
-              />
-            </div>
-          )}
           {canManage && !event.deleted_at && (
             <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 [&>form]:w-auto">
               {status === "cancelled" && (
@@ -740,7 +729,7 @@ export default async function EventDetailPage({
                 eventId={event.id}
                 seriesId={seriesData?.id}
                 revision={seriesData?.revision}
-                requestKey={crypto.randomUUID()}
+                targetName={event.name}
               />
             </div>
           )}

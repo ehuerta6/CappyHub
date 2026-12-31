@@ -285,9 +285,10 @@ insert into events(id,name,description,location,event_type_id,event_date,starts_
 values (91002,'Current deletion actor','Historical test','TBA',
   (select id from event_types where name='Meeting'),'2099-10-01',
   '2099-10-01 09:00-06','2099-10-01 10:00-06');
-select lives_ok($$select remove_event(91002)$$,
-  'authorized admin can remove an Event');
-select is((select deleted_by_officer_id from events where id=91002),91004::bigint,
+select lives_ok($$select * from permanent_occurrence_delete('event',91002,'occurrence',null,null,
+  (select impact from permanent_occurrence_delete('event',91002,'occurrence',null,null,null,null,false)),
+  'DELETE',true)$$, 'upgraded event accepts authorized deletion');
+select is((select actor_officer_id from audit_logs where action='event.deleted' and entity_id='91002'),91004::bigint,
   'new Event deletion stores the session Officer');
 
 select is((select count(*) from point_transactions where id=90005),0::bigint,
@@ -381,27 +382,16 @@ select is((select count(*) from event_locations),0::bigint,
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',true);
 select ok((select count(*) from event_locations)>0,
   'active linked Officer reads Event Locations after upgrade');
-select lives_ok($$select remove_task(90801)$$,
-  'upgraded delete RPC suspends a synthetic existing Task award');
-select ok((select task_reconciliation_suspended from point_transactions
-  where task_id=90801 and award_type='task'),
-  'upgraded delete distinguishes its suspension from historical removal');
-select lives_ok($$select restore_task(90801)$$,
-  'upgraded restore RPC reconciles a synthetic existing Task award');
-select is((select id from point_transactions where task_id=90801 and award_type='task'),
-  current_setting('test.upgrade_awarded_point_id')::bigint,
-  'upgraded recovery reuses the pre-existing award identity');
-select is((select removed_at from point_transactions where task_id=90801 and award_type='task'),
-  null::timestamptz,'upgraded recovery reactivates an eligible historical award');
-select lives_ok($$select remove_task(90802)$$,
-  'upgraded delete accepts a Task with an independent historical removal');
-select lives_ok($$select restore_task(90802)$$,
-  'upgraded restore preserves independent historical removal intent');
+select lives_ok($$select * from permanent_occurrence_delete('task',90801,'occurrence',null,null,
+  (select impact from permanent_occurrence_delete('task',90801,'occurrence',null,null,null,null,false)),
+  'DELETE',true)$$, 'upgraded task accepts authorized deletion');
+select ok(not exists(select from point_transactions where id=current_setting('test.upgrade_awarded_point_id')::bigint),
+  'upgraded deletion removes its original award');
+select ok(not exists(select from task_officer_assignments where task_id=90801),
+  'upgraded deletion removes assignments');
 select isnt((select removed_at from point_transactions where task_id=90802 and award_type='task'),
-  null::timestamptz,'upgraded restore does not reactivate the independently removed award');
-select ok(not (select task_reconciliation_suspended from point_transactions
-  where task_id=90802 and award_type='task'),
-  'upgraded restore does not relabel independent history as a Task-delete suspension');
+  null::timestamptz,'unrelated historical removal remains intact');
+select throws_ok($$select restore_task(90801)$$,'42501',null,'no legacy restore after upgrade');
 select is((select actor_officer_id from audit_logs where action='task.deleted' and entity_id='90801'),
   -90010::bigint,'upgraded Task lifecycle audit uses the authenticated Admin identity');
 select throws_ok($$select save_event_with_links('Rejected General','Description',

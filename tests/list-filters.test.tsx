@@ -810,23 +810,23 @@ it("does not offer Deleted Event browsing and keeps forged deleted URLs active-o
   expect(html).toContain("returnTo=%2Fevents%3Fbranch%3D2");
 });
 
-it("offers authorized managers Deleted Event and Task views", async () => {
+it("ignores obsolete Deleted filters even for managers", async () => {
   const eventHtml = await render(EventsPage, { status: "deleted" });
   const eventQuery = forTable("events")[0];
-  has(eventQuery, "not", "deleted_at", "is", null);
-  expect(eventHtml).toContain('value="deleted"');
+  has(eventQuery, "is", "deleted_at", null);
+  expect(eventHtml).not.toContain('value="deleted"');
 
   queries = [];
   const taskHtml = await render(TasksPage, { view: "deleted" });
   const taskQuery = forTable("tasks").find(({ calls }) =>
     calls.some(([method]) => method === "order"),
   )!;
-  has(taskQuery, "not", "removed_at", "is", null);
-  expect(taskHtml).toContain('value="deleted"');
-  expect(taskHtml).toContain("No deleted Tasks.");
+  has(taskQuery, "is", "removed_at", null);
+  expect(taskHtml).not.toContain('value="deleted"');
+  expect(taskHtml).not.toContain("No deleted Tasks.");
 });
 
-it("scopes Lead Deleted Tasks to assigned branches and keeps Admin access global", async () => {
+it("keeps legacy deleted Tasks hidden for Leads and Admins", async () => {
   rows.tasks = [
     {
       id: 2,
@@ -855,9 +855,9 @@ it("scopes Lead Deleted Tasks to assigned branches and keeps Admin access global
   lead = true;
   actorBranches = [2];
   const leadHtml = await render(TasksPage, { view: "deleted" });
-  for (const query of forTable("tasks")) has(query, "in", "branch_id", [2]);
-  expect(leadHtml).toContain("Assigned branch archive");
-  expect(leadHtml).not.toContain("Other branch archive");
+  for (const query of forTable("tasks")) has(query, "is", "removed_at", null);
+  expect(leadHtml).not.toContain("Assigned branch archive");
+  expect(leadHtml).not.not.toContain("Other branch archive");
 
   admin = true;
   lead = false;
@@ -870,8 +870,8 @@ it("scopes Lead Deleted Tasks to assigned branches and keeps Admin access global
       ),
     ),
   ).toBe(false);
-  expect(adminHtml).toContain("Assigned branch archive");
-  expect(adminHtml).toContain("Other branch archive");
+  expect(adminHtml).not.toContain("Assigned branch archive");
+  expect(adminHtml).not.toContain("Other branch archive");
 });
 
 it("renders all scheduled Events in chronological order without pagination", async () => {
@@ -943,17 +943,15 @@ it.each(["past", "cancelled", "deleted"])(
   },
 );
 
-it("scopes the Lead Deleted Events view to assigned branches", async () => {
+it("keeps obsolete Lead Deleted Event requests active-only", async () => {
   admin = false;
   lead = true;
   actorBranches = [2, 3];
   const html = await render(EventsPage, { status: "deleted" });
   for (const query of forTable("events")) {
-    has(query, "not", "deleted_at", "is", null);
-    has(query, "in", "scope_branch.branch_id", [2, 3]);
-    has(query, "not", "scope_branch", "is", null);
+    has(query, "is", "deleted_at", null);
   }
-  expect(html).toContain('value="deleted" selected=""');
+  expect(html).not.toContain('value="deleted"');
   expect(html).toContain('href="/events/new"');
 });
 

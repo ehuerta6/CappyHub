@@ -6,7 +6,7 @@ import { Check, Pencil, Search, UserPlus, Users, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime } from "@/lib/presentation";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { emitToast } from "@/components/ui/toast-region";
 import {
@@ -111,7 +111,7 @@ export default function MembersAttendanceSection({
     }
   }
 
-  async function remove(member: Member) {
+  async function remove(member: Member, form: FormData) {
     if (deletingId !== null) return;
     setError("");
     setDeletingId(member.id);
@@ -120,6 +120,9 @@ export default function MembersAttendanceSection({
       {
         p_event_id: eventId,
         p_member_id: member.id,
+        p_expected: String(form.get("deleteImpact") ?? ""),
+        p_token: String(form.get("deleteToken") ?? ""),
+        p_apply: true,
       },
     );
     setDeletingId(null);
@@ -389,18 +392,37 @@ export default function MembersAttendanceSection({
                                 <Pencil aria-hidden="true" size={12} />
                                 <span>Edit</span>
                               </button>
-                              <ConfirmationDialog
-                                title="Delete Member check-in?"
-                                description={`Remove ${member.full_name} (${member.email}) from this Event's attendance record? This does not affect Officer participation or Points.`}
-                                triggerLabel={
-                                  isDeleting ? "Deleting…" : "Delete"
-                                }
-                                confirmLabel="Delete"
-                                destructive
-                                pending={isDeleting}
-                                triggerClassName="compact-action-button compact-action-button--remove"
-                                onConfirm={() => void remove(member)}
-                              />
+                              <form action={(form) => remove(member, form)}>
+                                <PermanentDeleteDialog
+                                  title="Delete Member check-in?"
+                                  description={`Remove ${member.full_name} (${member.email}) from this Event's attendance record? This does not affect Officer participation or Points.`}
+                                  triggerLabel={
+                                    isDeleting ? "Deleting…" : "Delete"
+                                  }
+
+                                  pending={isDeleting}
+                                  triggerClassName="compact-action-button compact-action-button--remove"
+                                  preview={async () => {
+                                    const { data, error } =
+                                      await createClient().rpc(
+                                        "delete_event_member",
+                                        {
+                                          p_event_id: eventId,
+                                          p_member_id: member.id,
+                                          p_expected: "",
+                                          p_token: "",
+                                          p_apply: false,
+                                        },
+                                      );
+                                    return error || !data
+                                      ? {
+                                          error:
+                                            "Could not check the Member check-in.",
+                                        }
+                                      : { impact: data };
+                                  }}
+                                />
+                              </form>
                             </div>
                           </td>
                         )}

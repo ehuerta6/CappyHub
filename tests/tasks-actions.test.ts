@@ -20,7 +20,7 @@ import {
   createTask,
   editStandaloneTask,
   removeTask,
-  restoreTask,
+  previewTaskDeletion,
   removeTaskAssignment,
   selfAssignTask,
   selfCompleteTaskAssignment,
@@ -399,38 +399,43 @@ it("edits standalone Task details and preserves the filtered-list return path", 
   );
 });
 
-it("submits recurring Task delete scope through the trusted RPC", async () => {
+it("previews and deletes only the confirmed Task series through its trusted RPC", async () => {
   const form = new FormData();
   form.set("task_id", "9");
-  form.set("recurrence_series_id", "3");
   form.set("scope", "series");
+  form.set("recurrence_series_id", "3");
   form.set("recurrence_revision", "2");
-  form.set("mutation_request_key", "00000000-0000-4000-8000-000000000501");
-  expect(await removeTask({ error: "", success: "" }, form)).toEqual({
-    error: "",
-    success: "Task deleted",
+  form.set("writable_period", "7");
+  rpc.mockReturnValue({
+    single: async () => ({
+      data: { impact: "2 Tasks", affected_ids: [9, 10] },
+      error: null,
+    }),
   });
-  expect(rpc).toHaveBeenCalledWith("mutate_recurring_task_lifecycle", {
+  expect(await previewTaskDeletion(form)).toEqual({ impact: "2 Tasks" });
+  expect(rpc).toHaveBeenCalledWith(
+    "permanent_occurrence_delete",
+    expect.objectContaining({ p_apply: false, p_scope: "series" }),
+  );
+  expect(redirect).not.toHaveBeenCalled();
+  form.set("deleteToken", "DELETE");
+  form.set("deleteImpact", "2 Tasks");
+  await removeTask({ error: "", success: "" }, form);
+  expect(rpc).toHaveBeenLastCalledWith("permanent_occurrence_delete", {
+    p_domain: "task",
     p_selected_id: 9,
     p_scope: "series",
-    p_operation: "delete",
-    p_request_key: "00000000-0000-4000-8000-000000000501",
     p_series_id: 3,
     p_revision: 2,
+    p_apply: true,
+    p_token: "DELETE",
+    p_expected: "2 Tasks",
   });
   expect(revalidatePath).toHaveBeenCalledWith("/calendar");
-  expect(revalidatePath).not.toHaveBeenCalledWith("/system-log");
-  expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
-});
-
-it("restores a deleted Task through the trusted RPC", async () => {
-  const form = new FormData();
-  form.set("task_id", "9");
-  expect(await restoreTask({ error: "", success: "" }, form)).toEqual({
-    error: "",
-    success: "Task restored",
-  });
-  expect(rpc).toHaveBeenCalledWith("restore_task", { p_task_id: 9 });
+  expect(revalidatePath).toHaveBeenCalledWith("/tasks/10");
+  expect(redirect).toHaveBeenCalledWith(
+    "/tasks?period=7&feedback=task-deleted",
+  );
 });
 
 it("sets the global Task need status through the trusted RPC", async () => {
@@ -455,25 +460,21 @@ it("sets the global Task need status through the trusted RPC", async () => {
   expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
 });
 
-it("restores only the selected recurring Task batch scope", async () => {
+it("keeps the Task open when the preview has changed", async () => {
   const form = new FormData();
   form.set("task_id", "9");
-  form.set("scope", "following");
-  form.set("recurrence_series_id", "3");
-  form.set("recurrence_revision", "4");
-  form.set("mutation_request_key", "00000000-0000-4000-8000-000000000502");
-  expect(await restoreTask({ error: "", success: "" }, form)).toEqual({
-    error: "",
-    success: "Task restored",
+  form.set("deleteToken", "DELETE");
+  form.set("deleteImpact", "old");
+  rpc.mockReturnValueOnce({
+    single: async () => ({
+      data: null,
+      error: { message: "Deletion impact changed; review again" },
+    }),
   });
-  expect(rpc).toHaveBeenCalledWith("mutate_recurring_task_lifecycle", {
-    p_selected_id: 9,
-    p_scope: "following",
-    p_operation: "restore",
-    p_request_key: "00000000-0000-4000-8000-000000000502",
-    p_series_id: 3,
-    p_revision: 4,
-  });
+  expect((await removeTask({ error: "", success: "" }, form)).error).toContain(
+    "impact changed",
+  );
+  expect(redirect).not.toHaveBeenCalled();
 });
 
 it("recurring Task editing submits only changed fields to its trusted RPC", async () => {

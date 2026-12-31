@@ -164,9 +164,6 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.officer_activity_counts(bigint[],date,date,date)'::regprocedure,
       'public.mark_all_notifications_read()'::regprocedure,
       'public.void_warning(bigint)'::regprocedure,
-      'public.remove_event(bigint)'::regprocedure,
-      'public.delete_event(bigint)'::regprocedure,
-      'public.restore_deleted_event(bigint)'::regprocedure,
       'public.update_point_transaction(bigint,numeric)'::regprocedure,
       'public.remove_point_transaction(bigint)'::regprocedure,
       'public.save_event_with_links(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)'::regprocedure,
@@ -177,9 +174,6 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.create_recurring_event(text,text,bigint,text,bigint[],text,text,text,uuid,text,date[],timestamptz[],timestamptz[])'::regprocedure
       ,'public.create_recurring_event_with_capacity_and_time_slots(text,text,bigint,text,bigint[],text,text,text,integer,uuid,text,date[],timestamptz[],timestamptz[],jsonb)'::regprocedure
       ,'public.create_recurring_task(text,text,text,bigint,numeric,boolean,uuid,text,date[])'::regprocedure
-      ,'public.remove_task(bigint)'::regprocedure
-      ,'public.restore_event_archive(bigint)'::regprocedure
-      ,'public.restore_task(bigint)'::regprocedure
       ,'public.mutate_recurring_event(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure
       ,'public.mutate_recurring_event_with_capacity_and_time_slots(bigint,text,text,uuid,bigint,integer,jsonb,text,date[],boolean,integer)'::regprocedure
       ,'public.mutate_recurring_task(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure
@@ -213,8 +207,6 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.save_event_with_capacity(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,integer,bigint,text,text)'::regprocedure
       ,'public.create_recurring_event_with_capacity(text,text,bigint,text,bigint[],text,text,text,integer,uuid,text,date[],timestamptz[],timestamptz[])'::regprocedure
       ,'public.mutate_recurring_event_with_capacity(bigint,text,text,uuid,bigint,integer,jsonb,text,date[],boolean,integer)'::regprocedure
-      ,'public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
-      ,'public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
       ,'public.record_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.apply_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.get_google_calendar_sync_event(bigint)'::regprocedure
@@ -228,7 +220,11 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.get_event_members(bigint)'::regprocedure
       ,'public.get_event_member_count(bigint)'::regprocedure
       ,'public.save_event_member(bigint,text,text,bigint)'::regprocedure
-      ,'public.delete_event_member(bigint,bigint)'::regprocedure
+      ,'public.delete_event_member(bigint,bigint,text,text,boolean)'::regprocedure
+      ,'public.permanent_occurrence_delete(text,bigint,text,bigint,integer,text,text,boolean)'::regprocedure
+      ,'public.pending_calendar_deletions()'::regprocedure
+      ,'public.retry_deleted_calendar_event(bigint)'::regprocedure
+      ,'public.complete_calendar_deletion(bigint,bigint)'::regprocedure
       ,'public.move_academic_period_boundary(bigint,bigint,date,date)'::regprocedure
       ,'public.save_academic_period(text,date,date,bigint)'::regprocedure
       ,'public.academic_period_context()'::regprocedure

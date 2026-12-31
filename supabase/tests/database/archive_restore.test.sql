@@ -1,4 +1,11 @@
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.remove_event(bigint),private.remove_event(bigint) to authenticated;
+grant execute on function public.remove_task(bigint),private.remove_task(bigint) to authenticated;
+grant execute on function private.restore_deleted_event(bigint),public.restore_deleted_event(bigint) to authenticated;
+grant execute on function public.restore_event_archive(bigint),private.restore_event_archive(bigint) to authenticated;
+grant execute on function public.restore_task(bigint),private.restore_task(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
