@@ -9,10 +9,9 @@ import {
   MapPin,
   Pencil,
   Plus,
-  RotateCcw,
   Tag,
 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import {
   ActionFeedback,
   Badge,
@@ -25,7 +24,7 @@ import {
 import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
-import { changeCatalog } from "./actions";
+import { changeCatalog, previewCatalogDelete } from "./actions";
 
 const DEFAULT_CATALOG_COLOR = "#64748b";
 const CATALOG_COLOR_PRESETS = [
@@ -265,7 +264,7 @@ function CatalogForm({
   record,
 }: {
   catalog: Catalog;
-  operation: "create" | "delete" | "restore";
+  operation: "create" | "delete";
   record?: CatalogRecord;
 }) {
   const [state, action, pending] = useActionState(
@@ -296,7 +295,7 @@ function CatalogForm({
       <input type="hidden" name="catalog" value={catalog} />
       <input type="hidden" name="operation" value={operation} />
       {record && <input type="hidden" name="id" value={record.id} />}
-      {(operation === "delete" || operation === "restore") && record && (
+      {operation === "delete" && record && (
         <input type="hidden" name="name" value={record.name} />
       )}
       {operation === "create" && (
@@ -339,29 +338,13 @@ function CatalogForm({
         </>
       )}
       {operation === "delete" && record ? (
-        <ConfirmationDialog
+        <PermanentDeleteDialog
           title={`Delete ${catalogName}?`}
-          description="This removes the value from new choices. Existing records and relationships stay readable. You can restore it from Deleted values."
+          description={`Only “${record.name}” will be deleted. Officers, Events and Tasks remain.`}
           triggerLabel="Delete"
-          confirmLabel={`Delete ${catalogName}`}
-          destructive
+          preview={previewCatalogDelete}
           pending={pending}
-          context={{
-            label: catalogName,
-            fieldName: "name",
-            values: {},
-            defaultValue: record.name,
-          }}
         />
-      ) : operation === "restore" ? (
-        <button
-          type="submit"
-          disabled={pending}
-          className={buttonClassName({ variant: "secondary" })}
-        >
-          <RotateCcw aria-hidden="true" size={14} />
-          <span>{pending ? "Restoring…" : "Restore"}</span>
-        </button>
       ) : (
         <button
           type="submit"
@@ -612,10 +595,11 @@ export default function CatalogManager({
       >
         {visibleRecords.map((record) => {
           const required = catalog === "position" && record.code != null;
-          const deleted =
+          const inactive =
             record.is_active === false ||
             record.available_for_new_events === false ||
             record.available_for_new_tasks === false;
+          if (inactive) return null;
           return (
             <li key={`${catalog}-${record.id}`} className="catalog-record-row">
               {required ? (
@@ -639,13 +623,11 @@ export default function CatalogManager({
                     !readOnly && (
                       <CatalogColorForm catalog={catalog} record={record} />
                     )}
-                  {deleted && (
-                    <span className="catalog-record-status">Deleted</span>
-                  )}
+
                   {!readOnly && (
                     <CatalogForm
                       catalog={catalog}
-                      operation={deleted ? "restore" : "delete"}
+                      operation="delete"
                       record={record}
                     />
                   )}

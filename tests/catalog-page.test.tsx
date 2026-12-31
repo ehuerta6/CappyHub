@@ -118,6 +118,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/(protected)/officers/catalogs/actions", () => ({
   changeCatalog: vi.fn(),
+  previewCatalogDelete: vi.fn(),
+  previewPhraseDelete: vi.fn(),
   changeCappyPhrase: vi.fn(),
   saveCappyPhraseBatch: vi.fn(),
 }));
@@ -261,22 +263,16 @@ it("keeps empty categories clean without a pager", async () => {
   expect(empty).not.toContain("Positions pages");
 });
 
-it("shows Task Type rows in deleted catalog views with restore actions", async () => {
-  mocks.counts.task_types = 1;
-  mocks.data.task_types = [
-    { id: 12, name: "Flyer", available_for_new_tasks: false },
-  ];
-  const html = await renderPage({ category: "task-types", status: "deleted" });
-
-  expect(mocks.filters).toContainEqual([
-    "task_types",
-    "available_for_new_tasks",
-    false,
-  ]);
-  expect(html).toContain("Task Types");
-  expect(html).toContain("Flyer");
-  expect(html).toContain('name="operation" value="restore"');
-});
+it.each(["task-types", "types", "positions", "branches", "locations"])(
+  "redirects retired %s Deleted URLs with their period intact",
+  async (category) => {
+    await expect(
+      renderPage({ category, status: "deleted", period: "7" }),
+    ).rejects.toThrow(
+      `REDIRECT:/officers/catalogs?category=${category}&period=7`,
+    );
+  },
+);
 
 it.each(["lead", "officer"])(
   "denies %s access before reading query-selected catalog data",
@@ -289,20 +285,13 @@ it.each(["lead", "officer"])(
   },
 );
 
-it("filters deleted event types and hides create/delete actions", async () => {
-  mocks.counts.event_types = 10;
-  mocks.data.event_types = Array.from({ length: 10 }, (_, i) => ({
-    id: i + 1,
-    name: `Historical type ${i}`,
-    available_for_new_events: false,
-  }));
-  const html = await renderPage({ category: "types", status: "deleted" });
+it("lists active Event Types only, without restore links", async () => {
+  const html = await renderPage({ category: "types" });
   expect(mocks.filters).toContainEqual([
     "event_types",
     "available_for_new_events",
-    false,
+    true,
   ]);
-  expect(html).toContain('name="operation" value="restore"');
-  expect(html).not.toContain('name="operation" value="create"');
-  expect(html).not.toContain('name="operation" value="delete"');
+  expect(html).not.toContain('value="restore"');
+  expect(html).not.toContain("status=deleted");
 });

@@ -78,7 +78,7 @@ select ok(exists(select 1 from audit_logs where action='cappy_phrase.group_repla
   and actor_officer_id=-50301 and jsonb_array_length(details->'removed_ids')=158),
   'batch audit identifies the actor and permanently removed records');
 select ok(exists(select 1 from audit_logs where action='cappy_phrase.deleted'
-  and actor_officer_id=-50301 and details->'after' = 'null'::jsonb),
-  'single delete audit records permanent removal with null after state');
+  and actor_officer_id=-50301 and details->>'permanent' = 'true' and not (details ? 'before')),
+  'single delete audit records permanent removal without a restorable snapshot');
 select * from finish();
 rollback;

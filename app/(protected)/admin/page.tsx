@@ -1,8 +1,12 @@
+import { warningPeriodKey } from "@/lib/warning-period";
 import { Badge, PageHeader, buttonClassName } from "@/components/ui";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
-import { getAcademicPeriodData } from "@/lib/academic-periods";
+import {
+  getAcademicPeriodData,
+  resolveAcademicPeriod,
+} from "@/lib/academic-periods";
 import { createClient } from "@/lib/supabase/server";
 import {
   ArrowRight,
@@ -21,7 +25,7 @@ const adminAreas = [
     key: "periods",
     title: "Academic periods",
     description:
-      "Create and maintain non-overlapping periods used for history and planning.",
+      "Create and maintain consecutive periods used for history and planning.",
     href: "/admin/periods" as Route,
     link: "Manage periods",
     icon: CalendarRange,
@@ -72,12 +76,15 @@ type AdminMetrics = {
   auditLogsLast24h: number | null;
 };
 
-async function loadAdminMetrics(): Promise<AdminMetrics | null> {
+async function loadAdminMetrics(
+  period: string | string[] | undefined,
+): Promise<AdminMetrics | null> {
   try {
     const [supabase, periodData] = await Promise.all([
       createClient(),
       getAcademicPeriodData(),
     ]);
+    const selectedPeriod = resolveAcademicPeriod(period, periodData).period;
     const since24hIso = new Date(
       Date.now() - 24 * 60 * 60 * 1000,
     ).toISOString();
@@ -94,6 +101,7 @@ async function loadAdminMetrics(): Promise<AdminMetrics | null> {
       supabase
         .from("officer_warnings")
         .select("officer_id")
+        .eq("period_key", warningPeriodKey(selectedPeriod, periodData))
         .eq("status", "approved")
         .is("voided_at", null)
         .is("deleted_at", null),
@@ -139,11 +147,8 @@ export default async function AdminPage({
   const actor = await getAuthorizationContext();
   if (!isAdmin(actor)) notFound();
 
-  const [params, metrics] = await Promise.all([
-    searchParams ??
-      Promise.resolve<Record<string, string | string[] | undefined>>({}),
-    loadAdminMetrics(),
-  ]);
+  const params = (await searchParams) ?? {};
+  const metrics = await loadAdminMetrics(params.period);
   const periodSuffix =
     params.period === undefined ? "" : `?period=${String(params.period)}`;
   return (

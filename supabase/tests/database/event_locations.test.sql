@@ -73,19 +73,19 @@ select is((select location from events where name='First #44 room Event'),
   'CCSB   1.032','renaming a catalog entry preserves historical Event location text');
 select is((select location from events where name='Second #44 room Event'),
   'ccsb 1.032','renaming does not rewrite other historical Event text');
-select lives_ok($$select delete_event_location(
+select throws_ok($$select preview_catalog_delete('event_location',
   (select location_id from events where name='First #44 room Event')
-)$$,'admin can safely remove a reusable location referenced by historical Events');
+)$$,'23503',null,'references prevent permanent deletion');
 select is((select count(*) from events where name in
   ('First #44 room Event','Second #44 room Event') and location_id is not null),
-  2::bigint,'recoverable removal preserves catalog references');
+  2::bigint,'blocked deletion preserves catalog references');
 select is((select location from events where name='First #44 room Event'),
   'CCSB   1.032','removal preserves historical Event location text');
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000442',true);
 select throws_ok($$select rename_event_location(1,'Unauthorized')$$,
   'P0001','Admin required','ordinary officer cannot rename a location');
-select throws_ok($$select delete_event_location(1)$$,
+select throws_ok($$select delete_catalog_value('event_location',1,'invalid')$$,
   'P0001','Admin required','ordinary officer cannot remove a location');
 
 select * from finish();

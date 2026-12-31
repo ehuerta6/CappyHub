@@ -45,8 +45,8 @@ export const catalogMutationInputSchema = zod.discriminatedUnion(
       id: positiveSafeIntegerStringSchema("Invalid catalog record"),
     }),
     zod.object({
-      catalog: catalogNameSchema,
-      operation: zod.enum(["retire", "reactivate", "restore"]),
+      catalog: zod.enum(["branch", "position"]),
+      operation: zod.enum(["retire", "reactivate"]),
       id: positiveSafeIntegerStringSchema("Invalid catalog record"),
     }),
   ],
@@ -66,7 +66,7 @@ export const eventLocationMutationInputSchema = zod.discriminatedUnion(
       name: requiredTrimmedStringSchema("Location is required").trim(),
     }),
     zod.object({
-      operation: zod.enum(["delete", "restore"]),
+      operation: zod.literal("delete"),
       id: positiveSafeIntegerStringSchema("Invalid location"),
     }),
   ],

@@ -2243,6 +2243,10 @@ export type Database = {
         Returns: undefined;
       };
       delete_branch: { Args: { p_id: number }; Returns: undefined };
+      delete_catalog_value: {
+        Args: { p_catalog: string; p_id: number; p_impact: string };
+        Returns: undefined;
+      };
       delete_event: { Args: { p_event_id: number }; Returns: boolean };
       delete_event_location: { Args: { p_id: number }; Returns: undefined };
       delete_event_member:
@@ -2557,6 +2561,10 @@ export type Database = {
           affected_ids: number[];
           impact: string;
         }[];
+      };
+      preview_catalog_delete: {
+        Args: { p_catalog: string; p_id: number };
+        Returns: string;
       };
       qr_change_event_signup: {
         Args: {

@@ -11,14 +11,51 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidateCatalogPaths } from "@/lib/revalidation";
 import {
   cappyPhraseBatchInputSchema,
+  cappyPhraseSnapshotSchema,
   cappyPhraseMutationInputSchema,
   catalogMutationInputSchema,
   eventLocationMutationInputSchema,
 } from "./validation";
 import {
   parseBulkPhraseLines,
+  previewEditAllPhrases,
   type CappyPhraseGroup,
 } from "@/lib/cappy-phrases";
+
+function catalogDeleteError(error: { code: string; message: string }) {
+  if (error.code === "23503") {
+    return /^Cannot delete this value\. Existing references: [0-9]+$/.test(
+      error.message,
+    )
+      ? error.message
+      : "This catalog value is still in use.";
+  }
+  if (error.code === "40001")
+    return "This value changed or is unavailable. Refresh the catalog and review it again.";
+  return mutationError(error.message);
+}
+
+export async function previewCatalogDelete(formData: FormData) {
+  const actor = await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: formData.get("writable_period"),
+  });
+  if (!isAdmin(actor)) return { error: "Admin required" };
+  const catalog = formData.get("catalog");
+  const id = Number(formData.get("id"));
+  if (typeof catalog !== "string" || !Number.isSafeInteger(id) || id <= 0)
+    return { error: "Invalid catalog value" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("preview_catalog_delete", {
+    p_catalog: catalog,
+    p_id: id,
+  });
+  if (error || !data)
+    return {
+      error: error ? catalogDeleteError(error) : "Could not load impact",
+    };
+  return { impact: data };
+}
 
 export async function changeCatalog(
   _previous: FormActionState,
@@ -71,7 +108,22 @@ export async function changeCatalog(
 
   const supabase = await createClient();
   let mutationErrorResponse;
-  if (validatedLocationMutation) {
+  const deletion = validatedLocationMutation ?? validatedCatalogMutation;
+  if (deletion?.operation === "delete") {
+    const impact = formData.get("deleteImpact");
+    if (
+      formData.get("deleteToken") !== "DELETE" ||
+      typeof impact !== "string" ||
+      !impact
+    )
+      return formFailure("Review the impact and type DELETE", formData, []);
+    const { error } = await supabase.rpc("delete_catalog_value", {
+      p_catalog: validatedCatalogMutation?.catalog ?? "event_location",
+      p_id: deletion.id,
+      p_impact: impact,
+    });
+    if (error) return formFailure(catalogDeleteError(error), formData, []);
+  } else if (validatedLocationMutation) {
     if (validatedLocationMutation.operation === "create") {
       ({ error: mutationErrorResponse } = await supabase.rpc(
         "create_event_location",
@@ -84,16 +136,6 @@ export async function changeCatalog(
           p_id: validatedLocationMutation.id,
           p_name: validatedLocationMutation.name,
         },
-      ));
-    } else if (validatedLocationMutation.operation === "restore") {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "restore_event_location",
-        { p_id: validatedLocationMutation.id },
-      ));
-    } else {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "delete_event_location",
-        { p_id: validatedLocationMutation.id },
       ));
     }
   } else if (
@@ -131,16 +173,6 @@ export async function changeCatalog(
           p_name: validatedCatalogMutation.name,
         },
       ));
-    } else if (validatedCatalogMutation.operation === "restore") {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "restore_task_type",
-        { p_id: validatedCatalogMutation.id },
-      ));
-    } else {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "delete_task_type",
-        { p_id: validatedCatalogMutation.id },
-      ));
     }
   } else if (validatedCatalogMutation?.catalog === "event_type") {
     if (validatedCatalogMutation.operation === "create") {
@@ -155,19 +187,6 @@ export async function changeCatalog(
           p_id: validatedCatalogMutation.id,
           p_name: validatedCatalogMutation.name,
         },
-      ));
-    } else if (
-      validatedCatalogMutation.operation === "restore" ||
-      validatedCatalogMutation.operation === "reactivate"
-    ) {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "restore_event_type",
-        { p_id: validatedCatalogMutation.id },
-      ));
-    } else {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "delete_event_type",
-        { p_id: validatedCatalogMutation.id },
       ));
     }
   } else if (validatedCatalogMutation?.catalog === "position") {
@@ -186,19 +205,7 @@ export async function changeCatalog(
           p_name: validatedCatalogMutation.name,
         },
       ));
-    } else if (validatedCatalogMutation.operation === "delete") {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "delete_position",
-        {
-          p_id: validatedCatalogMutation.id,
-        },
-      ));
-    } else if (validatedCatalogMutation.operation === "restore") {
-      ({ error: mutationErrorResponse } = await supabase.rpc(
-        "restore_position",
-        { p_id: validatedCatalogMutation.id },
-      ));
-    } else {
+    } else if (validatedCatalogMutation.operation !== "delete") {
       ({ error: mutationErrorResponse } = await supabase.rpc(
         "set_position_active",
         {
@@ -218,15 +225,7 @@ export async function changeCatalog(
         p_id: branchMutation.id,
         p_name: branchMutation.name,
       }));
-    } else if (branchMutation.operation === "delete") {
-      ({ error: mutationErrorResponse } = await supabase.rpc("delete_branch", {
-        p_id: branchMutation.id,
-      }));
-    } else if (branchMutation.operation === "restore") {
-      ({ error: mutationErrorResponse } = await supabase.rpc("restore_branch", {
-        p_id: branchMutation.id,
-      }));
-    } else {
+    } else if (branchMutation.operation !== "delete") {
       ({ error: mutationErrorResponse } = await supabase.rpc(
         "set_branch_active",
         {
@@ -263,14 +262,42 @@ export async function changeCatalog(
         ? "updated"
         : operation === "delete"
           ? "removed"
-          : operation === "restore"
-            ? "restored"
-            : operation === "color"
-              ? "color updated"
-              : operation === "retire"
-                ? "retired"
-                : "reactivated";
+          : operation === "color"
+            ? "color updated"
+            : operation === "retire"
+              ? "retired"
+              : "reactivated";
   return { error: "", success: `${subject} ${verb}` };
+}
+
+export async function previewPhraseDelete(formData: FormData) {
+  const actor = await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: formData.get("writable_period"),
+  });
+  if (!isAdmin(actor)) return { error: "Admin required" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_cappy_phrase_catalog", {
+    p_active: true,
+  });
+  if (error) return { error: mutationError(error.message) };
+  const snapshot = cappyPhraseSnapshotSchema
+    .parse(data)
+    .find(
+      (row) =>
+        row.phrase_group === formData.get("group") &&
+        row.revision === Number(formData.get("expectedRevision")),
+    );
+  const phrase = snapshot?.phrases.find(
+    (row) => row.id === Number(formData.get("id")),
+  );
+  if (!phrase || !snapshot)
+    return { error: "Refresh the catalog and review this phrase again." };
+  return { impact: phraseImpact(snapshot.phrase_group, phrase.text) };
+}
+
+function phraseImpact(group: string, text: string) {
+  return `Delete 1 ${group} phrase “${text}”. Other phrases stay available.`;
 }
 
 export async function changeCappyPhrase(
@@ -296,6 +323,12 @@ export async function changeCappyPhrase(
     return validationFailure(parsed.error, formData, ["text"]);
 
   const { operation, id, group, expectedRevision, text } = parsed.data;
+  if (
+    operation === "delete" &&
+    (formData.get("deleteToken") !== "DELETE" ||
+      formData.get("deleteImpact") !== phraseImpact(group, text))
+  )
+    return formFailure("Review this phrase and type DELETE", formData, []);
   const supabase = await createClient();
   const { error } = await supabase.rpc("change_cappy_phrase", {
     p_id: id,
@@ -327,6 +360,7 @@ export async function saveCappyPhraseBatch(input: {
   expectedRevision: number;
   rawText: string;
   writablePeriod: string;
+  deleteToken?: string;
 }): Promise<
   { ok: true; message: string } | { ok: false; error: string; stale?: boolean }
 > {
@@ -350,6 +384,29 @@ export async function saveCappyPhraseBatch(input: {
   }
 
   const supabase = await createClient();
+  if (mode === "edit_all" && input.deleteToken !== "DELETE") {
+    const snapshot = await supabase.rpc("get_cappy_phrase_catalog", {
+      p_active: true,
+    });
+    if (snapshot.error)
+      return { ok: false, error: mutationError(snapshot.error.message) };
+    const current = cappyPhraseSnapshotSchema
+      .parse(snapshot.data)
+      .find((row) => row.phrase_group === group);
+    if (!current || current.revision !== expectedRevision)
+      return {
+        ok: false,
+        stale: true,
+        error: "The group changed. Review your draft again.",
+      };
+    if (
+      previewEditAllPhrases(
+        rawText,
+        current.phrases.map((row) => row.text),
+      ).deletions.length
+    )
+      return { ok: false, error: "Review the deletions and type DELETE" };
+  }
   const { data, error } = await supabase.rpc("save_cappy_phrase_batch", {
     p_group: group,
     p_mode: mode,

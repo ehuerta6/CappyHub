@@ -218,6 +218,7 @@ describe("Server actions & permissions", () => {
 
     const result = await saveCappyPhraseBatch({
       mode: "edit_all",
+      deleteToken: "DELETE",
       group: "regular",
       expectedRevision: 1,
       writablePeriod: "current",
@@ -241,6 +242,7 @@ describe("Server actions & permissions", () => {
 
     const result = await saveCappyPhraseBatch({
       mode: "edit_all",
+      deleteToken: "DELETE",
       group: "dizzy",
       expectedRevision: 1,
       writablePeriod: "current",
@@ -282,6 +284,15 @@ describe("Server actions & permissions", () => {
     deleteForm.set("id", "42");
     deleteForm.set("text", "bye phrase");
 
+    expect(
+      (await changeCappyPhrase(initialFormActionState, deleteForm)).error,
+    ).toContain("DELETE");
+    expect(mocks.rpcCalls).toHaveLength(0);
+    deleteForm.set("deleteToken", "DELETE");
+    deleteForm.set(
+      "deleteImpact",
+      "Delete 1 regular phrase “bye phrase”. Other phrases stay available.",
+    );
     const deleteResult = await changeCappyPhrase(
       initialFormActionState,
       deleteForm,

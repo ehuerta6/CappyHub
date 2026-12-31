@@ -37,29 +37,31 @@ select is((select confdeltype::text || confupdtype::text from pg_catalog.pg_cons
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000034701', true);
 set local role authenticated;
-select lives_ok($$select delete_task_type((select id from task_types where name='Flyer'))$$,
-  'Admin deletes a referenced Task Type recoverably');
+select throws_ok($$select preview_catalog_delete('task_type',(select id from task_types where name='Flyer'))$$,
+  '23503',null,'Referenced Task Type is protected');
+reset role;
+update task_types set available_for_new_tasks=false where name='Flyer';
+set local role authenticated;
 select is((select available_for_new_tasks from task_types where name='Flyer'), false,
-  'deleted Task Type remains stored but is unavailable for new Tasks');
+  'legacy Task Type remains stored but is unavailable for new Tasks');
 select throws_ok($$select save_task('Unavailable type','Test','Flyer',
     (select id from branches where name='intro'),'2099-10-02',1,false)$$,
-  'P0001','Invalid task fields','new Tasks cannot select a deleted type');
+  'P0001','Invalid task fields','new Tasks cannot select a unavailable type');
 select lives_ok($$select update_task_details(-34701,'Edited title','Same history','Flyer',
     (select id from branches where name='intro'),'2099-10-01',2)$$,
-  'unrelated Task edits may retain the unchanged deleted type');
-select lives_ok($$select delete_task_type((select id from task_types where name='Post'))$$,
+  'unrelated Task edits may retain the unchanged unavailable type');
+select lives_ok($$select delete_catalog_value('task_type',id,preview_catalog_delete('task_type',id)) from task_types where name='Post'$$,
   'Admin also deletes an unused type for edit validation');
 select throws_ok($$select update_task_details(-34701,'Edited title','Same history','Post',
     (select id from branches where name='intro'),'2099-10-01',2)$$,
   'P0001','Invalid task fields','an unavailable type cannot be newly selected on an existing Task');
 select lives_ok($$select rename_task_type((select id from task_types where name='Flyer'),'Legacy Flyer')$$,
-  'Admin can rename a deleted Task Type');
+  'Admin can rename a legacy Task Type');
 select is((select task_type from tasks where id=-34701), 'Legacy Flyer',
   'renaming cascades through Task references without deleting the Task');
 select is((select available_for_new_tasks from task_types where name='Legacy Flyer'), false,
-  'renaming a deleted Task Type preserves its deleted state');
-select lives_ok($$select restore_task_type((select id from task_types where name='Legacy Flyer'))$$,
-  'Admin restores the same renamed Task Type');
+  'renaming a legacy Task Type preserves its unavailable state');
+
 select lives_ok($$select create_task_type('New Type')$$,
   'Admin can create an available Task Type');
 select lives_ok($$select save_task('New typed Task','Use catalog','New Type',
@@ -69,13 +71,11 @@ create temporary table task_type_identity as
 select id from task_types where name='New Type';
 select lives_ok($$select rename_task_type((select id from task_types where name='New Type'),'Renamed Type')$$,
   'Admin can rename an available Task Type');
-select lives_ok($$select delete_task_type((select id from task_types where name='Renamed Type'))$$,
-  'unreferenced Task Types use the same recoverable delete');
-select lives_ok($$select restore_task_type((select id from task_types where name='Renamed Type'))$$,
-  'unreferenced Task Type retains its stable ID for restore');
+select throws_ok($$select preview_catalog_delete('task_type',(select id from task_types where name='Renamed Type'))$$,
+  '23503',null,'a renamed Task Type remains protected while used');
 select is((select id from task_types where name='Renamed Type'),
-  (select id from task_type_identity),
-  'rename, Delete and Restore preserve the catalog identity');
+  (select id from task_type_identity),'rename preserves the catalog identity');
+select is((select count(*) from task_types where name='Post'),0::bigint,'unused Task Type is physically deleted');
 reset role;
 
 select is((select to_jsonb(a) from task_officer_assignments a
@@ -90,13 +90,13 @@ select is((select task_type from tasks where id=-34701), 'Legacy Flyer',
   'Task retains its renamed historical type');
 select is((select count(*) from audit_logs where entity_type='task_type'
   and actor_officer_id=-34701 and action in ('task_type.deleted','task_type.renamed','task_type.restored')),
-  7::bigint, 'each material catalog lifecycle change is audited once');
+  3::bigint, 'each material catalog lifecycle change is audited once');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000034702', true);
 set local role authenticated;
 select throws_ok($$select create_task_type('Officer type')$$, 'P0001','Admin required',
   'ordinary Officers cannot create Task Types');
-select throws_ok($$select delete_task_type((select id from task_types where name='Post'))$$,
+select throws_ok($$select delete_catalog_value('task_type',1,'invalid')$$,
   'P0001','Admin required','ordinary Officers cannot delete Task Types');
 select throws_ok($$update task_types set available_for_new_tasks=false where name='Post'$$,
   '42501','permission denied for table task_types','direct Task Type table writes remain denied');
@@ -106,8 +106,8 @@ reset role;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000034703', true);
 set local role authenticated;
-select throws_ok($$select restore_task_type((select id from task_types where name='Legacy Flyer'))$$,
-  'P0001','Admin required','inactive Admin cannot restore Task Types');
+select throws_ok($$select preview_catalog_delete('task_type',1)$$,
+  'P0001','Admin required','inactive Admin cannot preview Task Types');
 select is((select count(*) from task_types), 0::bigint,
   'inactive Officers cannot read Task Types');
 reset role;

@@ -27,7 +27,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000601'
 select lives_ok($$select create_position('  Mentor  ')$$,'admin creates a custom position');
 select throws_ok($$select rename_position((select id from positions where name='Lead'),'Other')$$,
  'P0001','Required positions cannot be renamed','canonical Lead cannot be renamed');
-select throws_ok($$select delete_position((select id from positions where name='Lead'))$$,
+select throws_ok($$select delete_catalog_value('position',(select id from positions where name='Lead'),preview_catalog_delete('position',(select id from positions where name='Lead')))$$,
  'P0001','Required positions cannot be deleted','canonical Lead cannot be deleted');
 -- The stable code protects the baseline row even if its presentation label
 -- changes, and a custom Position can reuse the old display name safely.
@@ -78,7 +78,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000601',true);
 select throws_ok($$select rename_position((select id from positions where code='lead'),'Other')$$,
  'P0001','Required positions cannot be renamed','machine identity keeps baseline rename protection');
-select throws_ok($$select delete_position((select id from positions where code='lead'))$$,
+select throws_ok($$select delete_catalog_value('position',(select id from positions where code='lead'),preview_catalog_delete('position',(select id from positions where code='lead')))$$,
  'P0001','Required positions cannot be deleted','machine identity keeps baseline delete protection');
 reset role;
 set local role authenticated;
@@ -86,7 +86,7 @@ select lives_ok($$select rename_position((select id from positions where name='M
  'admin renames position');
 select throws_ok($$select rename_position((select id from positions where name='Senior Mentor'),'  OFFICER  ')$$,
  '23505',null,'position rename rejects normalized duplicates');
-select lives_ok($$select delete_position((select id from positions where name='Senior Mentor'))$$,
+select lives_ok($$select delete_catalog_value('position',(select id from positions where name='Senior Mentor'),preview_catalog_delete('position',(select id from positions where name='Senior Mentor')))$$,
  'admin deletes unused custom position');
 
 select lives_ok($$select create_branch('  research  ')$$,'admin creates branch');
@@ -100,12 +100,12 @@ select throws_ok($$select rename_branch((select id from branches where name='res
  '23505',null,'branch rename rejects normalized duplicates');
 select throws_ok($$select create_position('  LEAD  ')$$,'23505',null,
  'position creation cannot duplicate a required position');
-select lives_ok($$select delete_branch((select id from branches where name='research-new'))$$,
+select lives_ok($$select delete_catalog_value('branch',(select id from branches where name='research-new'),preview_catalog_delete('branch',(select id from branches where name='research-new')))$$,
  'admin deletes unused branch');
 
 select lives_ok($$select create_event_type('Seminar')$$,'Admin creates a manageable Event Type');
 select lives_ok($$select rename_event_type((select id from event_types where name='Seminar'),'Seminar New')$$,'Admin renames Event Type');
-select lives_ok($$select delete_event_type((select id from event_types where name='Seminar New'))$$,'Admin recoverably deletes Event Type');
+select lives_ok($$select delete_catalog_value('event_type',(select id from event_types where name='Seminar New'),preview_catalog_delete('event_type',(select id from event_types where name='Seminar New')))$$,'Admin permanently deletes Event Type');
 select is((select color from branches where name='intro'),'#64748b'::text,
  'existing Branch values receive the safe default color');
 select lives_ok($$select create_colored_catalog_value('branch','Color test','#2563eb')$$,
@@ -159,13 +159,13 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000601'
 set local role authenticated;
 select lives_ok($$select rename_position((select id from positions where name='Historian'),'Club Historian')$$,
  'referenced position can be renamed');
-select lives_ok($$select delete_position((select id from positions where name='Club Historian'))$$,'referenced Position stays recoverable');
+select throws_ok($$select delete_catalog_value('position',(select id from positions where name='Club Historian'),preview_catalog_delete('position',(select id from positions where name='Club Historian')))$$,'23503',null,'referenced Position is protected');
 select lives_ok($$select rename_branch((select id from branches where name='officer-reference'),'officer-renamed')$$,
  'membership branch can be renamed');
-select lives_ok($$select delete_branch((select id from branches where name='officer-renamed'))$$,'membership Branch stays recoverable');
+select throws_ok($$select delete_catalog_value('branch',(select id from branches where name='officer-renamed'),preview_catalog_delete('branch',(select id from branches where name='officer-renamed')))$$,'23503',null,'membership Branch is protected');
 select lives_ok($$select rename_branch((select id from branches where name='event-reference'),'event-renamed')$$,
  'event branch can be renamed');
-select lives_ok($$select delete_branch((select id from branches where name='event-renamed'))$$,'Event Branch stays recoverable');
-select lives_ok($$select delete_branch((select id from branches where name='task-reference'))$$,'Task Branch stays recoverable');
+select throws_ok($$select delete_catalog_value('branch',(select id from branches where name='event-renamed'),preview_catalog_delete('branch',(select id from branches where name='event-renamed')))$$,'23503',null,'Event Branch is protected');
+select throws_ok($$select delete_catalog_value('branch',(select id from branches where name='task-reference'),preview_catalog_delete('branch',(select id from branches where name='task-reference')))$$,'23503',null,'Task Branch is protected');
 select * from finish();
 rollback;

@@ -18,7 +18,7 @@ import {
   Plus,
   RefreshCw,
 } from "lucide-react";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
   ActionFeedback,
@@ -39,7 +39,11 @@ import {
   type CappyPhraseGroup,
   type CappyPhraseRecord,
 } from "@/lib/cappy-phrases";
-import { changeCappyPhrase, saveCappyPhraseBatch } from "./actions";
+import {
+  changeCappyPhrase,
+  saveCappyPhraseBatch,
+  previewPhraseDelete,
+} from "./actions";
 
 type CappyPhrasesManagerProps = {
   records: CappyPhraseRecord[];
@@ -70,19 +74,12 @@ function PhraseRowActions({
       <input type="hidden" name="operation" value="delete" />
       <input type="hidden" name="id" value={record.id} />
       <input type="hidden" name="text" value={record.text} />
-      <ConfirmationDialog
+      <PermanentDeleteDialog
         title="Delete Cappy phrase?"
         description="This permanently removes the phrase from the catalog and hides it from Cappy everywhere, including the login page. It cannot be restored."
         triggerLabel="Delete"
-        confirmLabel="Delete phrase"
-        destructive
+        preview={previewPhraseDelete}
         pending={pending}
-        context={{
-          label: "Phrase",
-          fieldName: "text",
-          values: { [record.text]: record.text },
-          defaultValue: record.text,
-        }}
       />
       <ActionFeedback state={state} />
     </form>
@@ -260,6 +257,7 @@ export default function CappyPhrasesManager({
   const [draftText, setDraftText] = useState("");
   const [reviewRevision, setReviewRevision] = useState<number | null>(null);
   const revision = groupVersions[selectedGroup];
+  const [deleteToken, setDeleteToken] = useState("");
   const [batchError, setBatchError] = useState("");
   const [isStaleConflict, setIsStaleConflict] = useState(false);
   const [isSavingBatch, startSaveTransition] = useTransition();
@@ -311,11 +309,13 @@ export default function CappyPhrasesManager({
   const needsRefresh = isStaleConflict && revision === reviewRevision;
   const reviewChanged = editorStep === "review" && reviewRevision !== revision;
 
+  const needsToken = Boolean(preview?.deletions.length);
   function handleSaveBatch() {
     if (
       !editorMode ||
       isSavingBatch ||
       reviewRevision !== revision ||
+      (needsToken && deleteToken !== "DELETE") ||
       needsRefresh
     )
       return;
@@ -326,6 +326,7 @@ export default function CappyPhrasesManager({
         group: selectedGroup,
         expectedRevision: reviewRevision,
         rawText: draftText,
+        ...(needsToken ? { deleteToken } : {}),
         writablePeriod,
       });
       if (!result.ok) {
@@ -516,6 +517,7 @@ export default function CappyPhrasesManager({
                     className={buttonClassName({ variant: "primary" })}
                     disabled={needsRefresh || isSavingBatch}
                     onClick={() => {
+                      setDeleteToken("");
                       setReviewRevision(revision);
                       setBatchError("");
                       setIsStaleConflict(false);
@@ -589,6 +591,19 @@ export default function CappyPhrasesManager({
                 />
               </div>
 
+              {needsToken && (
+                <label className="block text-sm font-medium text-secondary">
+                  This cannot be undone. Type <strong>DELETE</strong> to confirm
+                  the listed deletions.
+                  <input
+                    className="mt-1.5 w-full"
+                    autoComplete="off"
+                    disabled={isSavingBatch || reviewChanged}
+                    value={deleteToken}
+                    onChange={(event) => setDeleteToken(event.target.value)}
+                  />
+                </label>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <button
                   type="button"
@@ -612,7 +627,10 @@ export default function CappyPhrasesManager({
                     type="button"
                     className={buttonClassName({ variant: "primary" })}
                     disabled={
-                      isSavingBatch || reviewChanged || !hasBatchChanges
+                      isSavingBatch ||
+                      reviewChanged ||
+                      !hasBatchChanges ||
+                      (needsToken && deleteToken !== "DELETE")
                     }
                     onClick={handleSaveBatch}
                   >

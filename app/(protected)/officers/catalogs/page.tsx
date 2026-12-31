@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   Briefcase,
@@ -54,19 +53,14 @@ export default async function OfficerCatalogsPage({
     (item) => item.value === category,
   )!;
   const isCappyPhrases = categoryDefinition.catalog === "cappy_phrase";
-  const status =
-    !isCappyPhrases && params.status === "deleted" ? "deleted" : "active";
   const supabase = await createClient();
   if (
     params.category !== category ||
-    (params.status !== undefined &&
-      (isCappyPhrases || params.status !== "deleted")) ||
+    params.status !== undefined ||
     params.page !== undefined
   ) {
-    redirect(contextHref(catalogUrl(category, status)));
+    redirect(contextHref(catalogUrl(category)));
   }
-
-  const isActiveStatus = status === "active";
 
   const [
     positionsCount,
@@ -81,23 +75,23 @@ export default async function OfficerCatalogsPage({
     supabase
       .from("positions")
       .select("id", { count: "exact", head: true })
-      .eq("is_active", isActiveStatus),
+      .eq("is_active", true),
     supabase
       .from("branches")
       .select("id", { count: "exact", head: true })
-      .eq("is_active", isActiveStatus),
+      .eq("is_active", true),
     supabase
       .from("event_types")
       .select("id", { count: "exact", head: true })
-      .eq("available_for_new_events", isActiveStatus),
+      .eq("available_for_new_events", true),
     supabase
       .from("task_types")
       .select("id", { count: "exact", head: true })
-      .eq("available_for_new_tasks", isActiveStatus),
+      .eq("available_for_new_tasks", true),
     supabase
       .from("event_locations")
       .select("id", { count: "exact", head: true })
-      .eq("is_active", isActiveStatus),
+      .eq("is_active", true),
     supabase
       .from("cappy_phrases")
       .select("id", { count: "exact", head: true })
@@ -108,34 +102,34 @@ export default async function OfficerCatalogsPage({
         ? supabase
             .from("positions")
             .select("id,name,code,is_active")
-            .eq("is_active", isActiveStatus)
+            .eq("is_active", true)
             .order("name")
             .order("id")
         : categoryDefinition.catalog === "branch"
           ? supabase
               .from("branches")
               .select("id,name,color,is_active")
-              .eq("is_active", isActiveStatus)
+              .eq("is_active", true)
               .order("name")
               .order("id")
           : categoryDefinition.catalog === "event_type"
             ? supabase
                 .from("event_types")
                 .select("id,name,color,available_for_new_events")
-                .eq("available_for_new_events", isActiveStatus)
+                .eq("available_for_new_events", true)
                 .order("name")
                 .order("id")
             : categoryDefinition.catalog === "task_type"
               ? supabase
                   .from("task_types")
                   .select("id,name,color,available_for_new_tasks")
-                  .eq("available_for_new_tasks", isActiveStatus)
+                  .eq("available_for_new_tasks", true)
                   .order("name")
                   .order("id")
               : supabase
                   .from("event_locations")
                   .select("id,name,is_active")
-                  .eq("is_active", isActiveStatus)
+                  .eq("is_active", true)
                   .order("name")
                   .order("id"),
     isCappyPhrases
@@ -160,7 +154,7 @@ export default async function OfficerCatalogsPage({
         cappyPhraseRecords.push({
           ...phrase,
           phrase_group,
-          is_active: isActiveStatus,
+          is_active: true,
         });
       }
     }
@@ -189,16 +183,15 @@ export default async function OfficerCatalogsPage({
         description="Manage Positions, Branches, Event Types, Task Types, reusable Event locations and Cappy Phrases."
       />
       <p className="max-w-3xl text-sm text-muted">
-        Required system Positions are protected. Deleted values for other
-        catalogs stay readable on existing records and can be restored, while
-        deleted Cappy Phrases are removed permanently.
+        Deletion is permanent. Required system Positions and values in use are
+        protected.
       </p>
       <ViewTabs
         label="Catalog categories"
         className="border-b border-border"
         items={CATALOG_CATEGORIES.map((item) => {
           const count = countsByCatalog[item.catalog];
-          const tabStatus = item.catalog === "cappy_phrase" ? "active" : status;
+
           const categoryIcons: Record<string, ReactNode> = {
             position: <Briefcase aria-hidden="true" size={14} />,
             branch: <GitBranch aria-hidden="true" size={14} />,
@@ -214,31 +207,11 @@ export default async function OfficerCatalogsPage({
                 ? `${item.label} (${count})`
                 : item.label,
             icon: categoryIcons[item.catalog],
-            href: contextHref(catalogUrl(item.value, tabStatus)),
+            href: contextHref(catalogUrl(item.value)),
             active: item.value === category,
           };
         })}
       />
-      {!isCappyPhrases && (
-        <nav aria-label="Catalog status" className="segmented-control">
-          <Link
-            href={contextHref(catalogUrl(category))}
-            aria-current={status === "active" ? "page" : undefined}
-            className="segmented-control__item"
-            data-tone="brand"
-          >
-            Active values
-          </Link>
-          <Link
-            href={contextHref(catalogUrl(category, "deleted"))}
-            aria-current={status === "deleted" ? "page" : undefined}
-            className="segmented-control__item"
-            data-tone="brand"
-          >
-            Deleted values
-          </Link>
-        </nav>
-      )}
       <section
         aria-labelledby="catalog-category-heading"
         className={
@@ -260,13 +233,13 @@ export default async function OfficerCatalogsPage({
               catalog={categoryDefinition.catalog}
               title={categoryDefinition.label}
               records={records}
-              showCreate={status === "active"}
+
               readOnly={periodSelection.isHistorical}
             />
             {records.length === 0 ? (
               <CappyEmptyState
                 scene="archive"
-                title={`No ${status === "deleted" ? "deleted " : ""}${categoryDefinition.label.toLowerCase()} yet.`}
+                title={`No ${categoryDefinition.label.toLowerCase()} yet.`}
                 compact
               />
             ) : null}

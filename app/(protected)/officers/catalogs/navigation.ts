@@ -49,12 +49,9 @@ export function selectedCatalogCategory(
     : "positions";
 }
 
-export function catalogUrl(
-  category: CatalogCategory,
-  status: "active" | "deleted" = "active",
-) {
+export function catalogUrl(category: CatalogCategory) {
   const params = new URLSearchParams();
   params.set("category", category);
-  if (status === "deleted") params.set("status", status);
+
   return `/officers/catalogs?${params.toString()}` as const;
 }

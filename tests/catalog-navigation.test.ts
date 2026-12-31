@@ -24,11 +24,6 @@ it("builds same-route category URLs without pagination parameters", () => {
   );
 });
 
-it("preserves Deleted status when switching categories", () => {
-  expect(catalogUrl("types", "deleted")).toBe(
-    "/officers/catalogs?category=types&status=deleted",
-  );
-  expect(catalogUrl("cappy-phrases", "deleted")).toBe(
-    "/officers/catalogs?category=cappy-phrases&status=deleted",
-  );
+it("does not carry Deleted status between categories", () => {
+  expect(catalogUrl("types")).not.toContain("status=");
 });

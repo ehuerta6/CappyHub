@@ -61,7 +61,8 @@ select ok(not has_function_privilege('authenticated','private.process_finished_e
   and has_function_privilege('authenticated','public.save_event_with_signup_sheet(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,bigint,text,text)','EXECUTE')
   and has_function_privilege('authenticated','public.create_event_location(text)','EXECUTE')
   and has_function_privilege('authenticated','public.rename_event_location(bigint,text)','EXECUTE')
-  and has_function_privilege('authenticated','public.delete_event_location(bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.preview_catalog_delete(text,bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.delete_catalog_value(text,bigint,text)','EXECUTE')
   and has_function_privilege('authenticated','public.confirm_premature_participation(bigint,text)','EXECUTE')
   and has_function_privilege('authenticated','public.change_event_signup(bigint,bigint,boolean)','EXECUTE')
   and has_function_privilege('authenticated','public.bulk_add_event_officers(bigint,bigint[])','EXECUTE')
@@ -133,19 +134,14 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.add_manual_transaction(bigint,numeric,text,text,bigint)'::regprocedure,
       'public.create_position(text)'::regprocedure,
       'public.rename_position(bigint,text)'::regprocedure,
-      'public.delete_position(bigint)'::regprocedure,
+      'public.preview_catalog_delete(text,bigint)'::regprocedure,
+      'public.delete_catalog_value(text,bigint,text)'::regprocedure,
       'public.create_branch(text)'::regprocedure,
       'public.rename_branch(bigint,text)'::regprocedure,
-      'public.delete_branch(bigint)'::regprocedure,
       'public.create_event_type(text)'::regprocedure,
       'public.create_colored_catalog_value(text,text,text)'::regprocedure,
       'public.set_catalog_color(text,bigint,text)'::regprocedure,
       'public.rename_event_type(bigint,text)'::regprocedure,
-      'public.delete_event_type(bigint)'::regprocedure,
-      'public.restore_event_type(bigint)'::regprocedure,
-      'public.restore_branch(bigint)'::regprocedure,
-      'public.restore_position(bigint)'::regprocedure,
-      'public.restore_event_location(bigint)'::regprocedure,
       'public.set_participation_rate(numeric)'::regprocedure,
       'public.remove_participation_award(bigint)'::regprocedure,
       'public.create_warning(bigint,text)'::regprocedure,
@@ -195,11 +191,8 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.update_task_details(bigint,text,text,text,bigint,date,numeric)'::regprocedure
       ,'public.create_event_location(text)'::regprocedure
       ,'public.rename_event_location(bigint,text)'::regprocedure
-      ,'public.delete_event_location(bigint)'::regprocedure
       ,'public.create_task_type(text)'::regprocedure
       ,'public.rename_task_type(bigint,text)'::regprocedure
-      ,'public.delete_task_type(bigint)'::regprocedure
-      ,'public.restore_task_type(bigint)'::regprocedure
       ,'public.confirm_premature_participation(bigint,text)'::regprocedure
       ,'public.set_branch_active(bigint,boolean)'::regprocedure
       ,'public.set_position_active(bigint,boolean)'::regprocedure
