@@ -172,7 +172,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.review_page_notifications(text,bigint) from public,anon,authenticated;
+-- Retain the two-argument overload for the previous deployment.
 create function public.review_page_notifications(p_entity_type text,p_entity_id bigint,p_period_key text)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare

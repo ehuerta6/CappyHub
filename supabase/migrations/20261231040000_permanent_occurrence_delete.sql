@@ -64,9 +64,9 @@ $$;
 create function private.complete_calendar_deletion(p_event_id bigint,p_revision bigint)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
-  if auth.role() <> 'service_role' then raise exception 'Trusted Calendar sync required'; end if;
+  if auth.role() is distinct from 'service_role' then raise exception 'Trusted Calendar sync required'; end if;
   update private.calendar_deletions d set pending=false where d.event_id=p_event_id and d.revision=p_revision
-    and exists(select from private.pending_calendar_deletions() p where p.event_id=p_event_id);
+    and d.pending;
   return found;
 end;
 $$;
@@ -247,8 +247,7 @@ grant execute on function public.complete_calendar_deletion(bigint,bigint),
   private.complete_calendar_deletion(bigint,bigint) to service_role;
 grant execute on function public.pending_calendar_deletions() to service_role;
 
--- Keep the old signature through rollout. A stale client cannot supply impact
--- confirmation, so it must refresh before another destructive operation.
+-- Keep the previous member check-in signature available through rollout.
 create function public.delete_event_member(
   p_event_id bigint,p_member_id bigint,p_expected text,p_token text,p_apply boolean
 ) returns text language plpgsql security definer set search_path='' as $$

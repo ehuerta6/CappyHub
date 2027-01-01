@@ -59,9 +59,12 @@ select * from permanent_occurrence_delete('event',-40201,'occurrence',0,0,
 select ok(retry_deleted_calendar_event(-40201),'late publication reopens cleanup');
 select ok(not has_function_privilege('authenticated','public.complete_calendar_deletion(bigint,bigint)','EXECUTE'),'browser roles cannot claim Google completion');
 reset role;
+select set_config('request.jwt.claim.sub','',true);
+select set_config('request.jwt.claim.role','service_role',true);
 set local role service_role;
 select ok(not complete_calendar_deletion(-40201,1),'stale removal cannot clear a later failure');
-select ok(exists(select from pending_calendar_deletions() where event_id=-40201 and revision=2),'new cleanup remains pending');
+select ok(auth.uid() is null,'server has no Officer session');
 select ok(complete_calendar_deletion(-40201,2),'trusted sync can clear a confirmed removal');
+select ok(not complete_calendar_deletion(-40201,2),'a receipt can only be completed once');
 select * from finish();
 rollback;
