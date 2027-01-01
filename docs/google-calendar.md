@@ -126,6 +126,7 @@ Configure these values server-side for the Production Vercel environment only:
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | `GOOGLE_CALENDAR_ID`                     | Existing CIC Calendar ID.                                                    |
 | `CAPPYHUB_APP_URL`                       | Canonical production HTTPS origin used for protected Event links.            |
+| `SUPABASE_SERVICE_ROLE_KEY`              | Server-only credential used to record successful Google deletion receipts.   |
 | `GCP_PROJECT_NUMBER`                     | Project number for the existing Google Cloud project.                        |
 | `GCP_WORKLOAD_IDENTITY_POOL_ID`          | Workload Identity Pool trusted for Vercel OIDC.                              |
 | `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | OIDC provider ID in that pool.                                               |

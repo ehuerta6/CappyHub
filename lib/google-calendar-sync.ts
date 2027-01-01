@@ -5,6 +5,7 @@ import {
   googleCalendarAccessToken,
   googleCalendarSyncEnabled,
 } from "@/lib/google-calendar-auth";
+import { createServiceClient } from "@/lib/supabase/service";
 import {
   GoogleCalendarApi,
   GoogleCalendarApiError,
@@ -220,7 +221,7 @@ export async function removeDeletedCalendarEvents(
         const revision = revisions.get(id);
         if (revision === undefined) return false;
         await calendar.remove(googleCalendarEventId(id));
-        const { data, error } = await supabase.rpc(
+        const { data, error } = await createServiceClient().rpc(
           "complete_calendar_deletion",
           { p_event_id: id, p_revision: revision },
         );

@@ -211,8 +211,8 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.delete_event_member(bigint,bigint,text,text,boolean)'::regprocedure
       ,'public.permanent_occurrence_delete(text,bigint,text,bigint,integer,text,text,boolean)'::regprocedure
       ,'public.pending_calendar_deletions()'::regprocedure
+      ,'public.review_page_notifications(text,bigint,text)'::regprocedure
       ,'public.retry_deleted_calendar_event(bigint)'::regprocedure
-      ,'public.complete_calendar_deletion(bigint,bigint)'::regprocedure
       ,'public.move_academic_period_boundary(bigint,bigint,date,date)'::regprocedure
       ,'public.save_academic_period(text,date,date,bigint)'::regprocedure
       ,'public.academic_period_context()'::regprocedure

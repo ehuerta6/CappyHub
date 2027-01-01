@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/service", () => ({
+  createServiceClient: () => ({ rpc: mocks.recordResults }),
+}));
 vi.mock("@/lib/google-calendar-auth", () => ({
   googleCalendarSyncEnabled: mocks.enabled,
   googleCalendarAccessToken: mocks.accessToken,

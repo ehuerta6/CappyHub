@@ -84,21 +84,20 @@ language sql stable security definer set search_path='' as $$
 $$;
 create function public.pending_calendar_deletions()
 returns table(event_id bigint,event_date date,revision bigint)
-language sql security invoker set search_path='' as $$
+language sql security definer set search_path='' as $$
   select * from private.pending_calendar_deletions()
 $$;
 create function private.complete_calendar_deletion(p_event_id bigint,p_revision bigint)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
+  if auth.role() <> 'service_role' then raise exception 'Trusted Calendar sync required'; end if;
   update private.calendar_deletions d set pending=false where d.event_id=p_event_id and d.revision=p_revision
-    and private.current_active_officer_id() is not null
-    and (private.current_is_admin() or private.current_is_event_executive() or private.current_is_lead())
     and exists(select from private.pending_calendar_deletions() p where p.event_id=p_event_id);
   return found;
 end;
 $$;
 create function public.complete_calendar_deletion(p_event_id bigint,p_revision bigint)
-returns boolean language sql security invoker set search_path='' as $$
+returns boolean language sql security definer set search_path='' as $$
   select private.complete_calendar_deletion(p_event_id,p_revision)
 $$;
 
@@ -135,7 +134,9 @@ begin
     p_scope not in ('occurrence','following','series') or
     (p_series_id is null and p_scope<>'occurrence') then raise exception 'Invalid recurrence scope'; end if;
   if p_apply and p_token is distinct from 'DELETE' then raise exception 'Type DELETE to confirm'; end if;
-  lock table public.academic_periods in share mode;
+  -- Match period edits: acquire the shared period advisory lock before row
+  -- locks. AccessShare reads below are compatible with an in-flight update.
+  perform pg_catalog.pg_advisory_xact_lock_shared(421,1);
   if p_series_id is not null then
     if p_domain='event' then
       select ends_on into last_day from public.event_series
@@ -266,6 +267,11 @@ grant execute on function public.permanent_occurrence_delete(text,bigint,text,bi
   private.permanent_occurrence_delete(text,bigint,text,bigint,integer,text,text,boolean),
   public.pending_calendar_deletions(),private.pending_calendar_deletions(),
   public.complete_calendar_deletion(bigint,bigint),private.complete_calendar_deletion(bigint,bigint) to authenticated;
+revoke all on function public.complete_calendar_deletion(bigint,bigint),
+  private.complete_calendar_deletion(bigint,bigint) from authenticated;
+grant execute on function public.complete_calendar_deletion(bigint,bigint),
+  private.complete_calendar_deletion(bigint,bigint) to service_role;
+grant execute on function public.pending_calendar_deletions() to service_role;
 
 -- Keep the old signature through rollout. A stale client cannot supply impact
 -- confirmation, so it must refresh before another destructive operation.

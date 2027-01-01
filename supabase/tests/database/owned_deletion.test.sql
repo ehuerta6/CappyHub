@@ -57,8 +57,11 @@ set local role authenticated;
 select * from permanent_occurrence_delete('event',-40201,'occurrence',0,0,
  (select impact from permanent_occurrence_delete('event',-40201,'occurrence',0,0,'','',false)),'DELETE',true);
 select ok(retry_deleted_calendar_event(-40201),'late publication reopens cleanup');
+select ok(not has_function_privilege('authenticated','public.complete_calendar_deletion(bigint,bigint)','EXECUTE'),'browser roles cannot claim Google completion');
+reset role;
+set local role service_role;
 select ok(not complete_calendar_deletion(-40201,1),'stale removal cannot clear a later failure');
 select ok(exists(select from pending_calendar_deletions() where event_id=-40201 and revision=2),'new cleanup remains pending');
-select ok(complete_calendar_deletion(-40201,2),'current removal clears pending state');
+select ok(complete_calendar_deletion(-40201,2),'trusted sync can clear a confirmed removal');
 select * from finish();
 rollback;
