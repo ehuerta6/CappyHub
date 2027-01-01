@@ -70,13 +70,13 @@ begin
     select officer_id into target from public.officer_warnings where id=p_id and deleted_at is null;
   end if;
   if target is null then raise exception 'Record no longer available'; end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
   perform from public.officers where id=actor and status='active' and application_role='admin' for share;
   if not found then raise exception 'Admin required'; end if;
   if p_kind='point' then
     select * into pt from public.point_transactions where id=p_id and officer_id=target
       and removed_at is null for update;
     if not found then raise exception 'Record no longer available'; end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     perform private.assert_event_period_writable(private.point_activity_date(pt));
     select array_agg(warning_id order by warning_id) into linked from public.automatic_warning_point_links
       where point_transaction_id=p_id and released_at is null;
@@ -89,6 +89,7 @@ begin
     select * into w from public.officer_warnings where id=p_id and officer_id=target
       and deleted_at is null for update;
     if not found then raise exception 'Record no longer available'; end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     perform private.assert_event_period_writable(w.activity_date);
     select array_agg(point_transaction_id order by point_transaction_id) into linked
       from public.automatic_warning_point_links where warning_id=p_id and released_at is null;
