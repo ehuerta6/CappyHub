@@ -91,6 +91,8 @@ create function private.complete_calendar_deletion(p_event_id bigint,p_revision 
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
   update private.calendar_deletions d set pending=false where d.event_id=p_event_id and d.revision=p_revision
+    and private.current_active_officer_id() is not null
+    and (private.current_is_admin() or private.current_is_event_executive() or private.current_is_lead())
     and exists(select from private.pending_calendar_deletions() p where p.event_id=p_event_id);
   return found;
 end;
