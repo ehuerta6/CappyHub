@@ -362,6 +362,11 @@ begin
   target_id:=case when tg_op='DELETE' then old.officer_id else new.officer_id end;
   warning_id:=case when tg_op='DELETE' then old.id else new.id end;
   key:='warning.changed:'||warning_id||':'||pg_catalog.clock_timestamp()::text;
+  -- Period backfills and boundary changes only refresh derived attribution.
+  -- They must not look like a Warning was edited to its recipient.
+  if tg_op<>'UPDATE' or
+      (pg_catalog.to_jsonb(old)-'activity_date'-'period_key') is distinct from
+      (pg_catalog.to_jsonb(new)-'activity_date'-'period_key') then
   perform private.create_notification(target_id,
     'warning.changed',
     case when tg_op='DELETE' or new.voided_at is not null or new.deleted_at is not null
@@ -369,6 +374,7 @@ begin
     case when tg_op='DELETE' or new.voided_at is not null or new.deleted_at is not null
       then 'A Warning was removed from your record.' else 'A Warning on your record changed.' end,
     'warning',warning_id,'/officers/'||target_id,'important',key||':'||target_id);
+  end if;
   if (tg_op='INSERT' or tg_op='UPDATE') and new.status='approved'
     and new.voided_at is null and new.deleted_at is null
     and (tg_op='INSERT' or old.status<>'approved' or old.voided_at is not null or old.deleted_at is not null

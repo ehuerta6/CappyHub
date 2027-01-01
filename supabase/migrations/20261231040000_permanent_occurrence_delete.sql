@@ -165,13 +165,15 @@ begin
     select string_agg(format('%s (%s) — %s Point transactions',e.name,e.event_date,
         (select count(*) from public.point_transactions where event_id=e.id)), '; ' order by e.recurrence_key,e.id)
       into per_occurrence from public.events e where id=any(ids);
-    impact:=format('%s Events, %s signups, %s Time Slots, %s shift signups, %s member check-ins, %s Task links and %s Point transactions. %s.',
+    impact:=format('%s Events, %s signups, %s Time Slots, %s shift signups, %s member check-ins, %s Task links and %s Point transactions (%s). %s.',
       cardinality(ids),(select count(*) from public.event_officers where event_id=any(ids)),
       (select count(*) from public.event_time_slots where event_id=any(ids)),
       (select count(*) from public.event_time_slot_officers where event_id=any(ids)),
       (select count(*) from public.event_members where event_id=any(ids)),
       (select count(*) from public.task_events where event_id=any(ids)),
-      (select count(*) from public.point_transactions where event_id=any(ids)),per_occurrence);
+      (select count(*) from public.point_transactions where event_id=any(ids)),
+      (select coalesce(string_agg(format('%s=%s',id,points),',' order by id),'none')
+       from public.point_transactions where event_id=any(ids)),per_occurrence);
     if private.current_is_admin() then
       impact:=impact||format(' %s Automatic Warnings invalidated.',(
         select count(distinct l.warning_id) from public.automatic_warning_point_links l
@@ -198,11 +200,13 @@ begin
     select string_agg(format('%s (%s) — %s Point awards',t.title,t.due_date,
         (select count(*) from public.point_transactions where task_id=t.id and award_type='task')), '; ' order by t.recurrence_key,t.id)
       into per_occurrence from public.tasks t where id=any(ids);
-    impact:=format('%s Tasks, %s assignments including %s completions, %s Event links and %s automatic Point awards. %s.',
+    impact:=format('%s Tasks, %s assignments including %s completions, %s Event links and %s automatic Point awards (%s). %s.',
       cardinality(ids),(select count(*) from public.task_officer_assignments where task_id=any(ids)),
       (select count(*) from public.task_officer_assignments where task_id=any(ids) and completed_at is not null),
       (select count(*) from public.task_events where task_id=any(ids)),
-      (select count(*) from public.point_transactions where task_id=any(ids) and award_type='task'),per_occurrence);
+      (select count(*) from public.point_transactions where task_id=any(ids) and award_type='task'),
+      (select coalesce(string_agg(format('%s=%s',id,points),',' order by id),'none')
+       from public.point_transactions where task_id=any(ids)),per_occurrence);
   end if;
   affected_ids:=ids;
   if p_apply then
