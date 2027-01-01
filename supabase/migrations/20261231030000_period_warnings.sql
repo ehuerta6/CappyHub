@@ -26,6 +26,11 @@ update public.officer_warnings w set activity_date=coalesce(
    join public.point_transactions p on p.id=l.point_transaction_id where l.warning_id=w.id),
   (w.created_at at time zone 'America/Denver')::date);
 update public.officer_warnings set period_key=private.warning_period_key(activity_date);
+update public.notifications n set href='/officers/'||w.officer_id||'?period='||
+  case when w.period_key ~ '^[0-9]+$' then w.period_key else 'none' end
+from public.officer_warnings w
+where n.entity_type='warning' and n.entity_id=w.id
+  and n.href='/officers/'||w.officer_id;
 alter table public.officer_warnings enable trigger warning_notifications;
 alter table public.officer_warnings alter column activity_date set not null,
   alter column period_key set not null;
