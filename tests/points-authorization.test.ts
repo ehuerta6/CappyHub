@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/authorization", () => ({
@@ -14,7 +15,8 @@ import { revalidatePath } from "next/cache";
 import {
   addTransaction,
   changeParticipationRate,
-  removeParticipationAward,
+  previewPointDeletion,
+  removePointTransaction,
   searchEvents,
 } from "@/app/(protected)/points/actions";
 
@@ -254,7 +256,7 @@ it("rejects non-admin rate and removal actions before reaching Supabase", async 
     (await changeParticipationRate({ error: "", success: "" }, rate)).error,
   ).toBe("Admin required");
   expect(
-    (await removeParticipationAward({ error: "", success: "" }, removal)).error,
+    (await removePointTransaction({ error: "", success: "" }, removal)).error,
   ).toBe("Admin required");
   expect(rpc).not.toHaveBeenCalled();
 });
@@ -271,22 +273,28 @@ it("sends a valid fractional rate to the protected RPC", async () => {
   expect(rpc).toHaveBeenCalledWith("set_participation_rate", { p_rate: 1.25 });
 });
 
-it("uses the protected removal RPC and surfaces an already-removed result", async () => {
+it("reports a stale impact instead of claiming successful Point deletion", async () => {
   vi.mocked(getAuthorizationContext).mockResolvedValue({
     applicationRole: "admin",
   } as never);
-  rpc.mockResolvedValueOnce({ data: false, error: null });
-  const removal = new FormData();
-  removal.set("transaction_id", "5");
+  rpc.mockResolvedValueOnce({
+    error: { message: "Deletion impact changed; review again" },
+  });
+  const form = new FormData();
+  form.set("transaction_id", "5");
+  form.set("deleteImpact", "1 Point");
+  form.set("deleteToken", "DELETE");
   expect(
-    (await removeParticipationAward({ error: "", success: "" }, removal))
-      .success,
-  ).toBe("Award was already removed");
-  expect(rpc).toHaveBeenCalledWith("remove_participation_award", {
-    p_transaction_id: 5,
+    (await removePointTransaction({ error: "", success: "" }, form)).error,
+  ).toContain("changed");
+  expect(rpc).toHaveBeenCalledWith("delete_point_or_warning", {
+    p_kind: "point",
+    p_id: 5,
+    p_expected: "1 Point",
+    p_apply: true,
+    p_token: "DELETE",
   });
 });
-
 it.each(["3", "-1"])(
   "submits independent signed manual credit (%s) with Event context",
   async (points) => {
@@ -374,4 +382,23 @@ it("submits explicit premature-award evidence and revalidates dependent views", 
     p_reason: "Verified wrong original date from source records",
   });
   expect(revalidatePath).toHaveBeenCalledWith("/points");
+});
+
+it("previews synthetic signed IDs and rejects zero", async () => {
+  vi.mocked(getAuthorizationContext).mockResolvedValue({
+    applicationRole: "admin",
+  } as never);
+  const data = new FormData();
+  data.set("transaction_id", "0");
+  expect(await previewPointDeletion(data)).toHaveProperty("error");
+  expect(rpc).not.toHaveBeenCalled();
+  data.set("transaction_id", "-4001");
+  rpc.mockResolvedValueOnce({ data: "Synthetic impact", error: null });
+  expect(await previewPointDeletion(data)).toEqual({
+    impact: "Synthetic impact",
+  });
+  expect(rpc).toHaveBeenCalledWith(
+    "delete_point_or_warning",
+    expect.objectContaining({ p_id: -4001, p_apply: false }),
+  );
 });

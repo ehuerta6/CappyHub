@@ -1,4 +1,4 @@
-export type TaskListView = "current" | "past" | "all" | "deleted";
+export type TaskListView = "current" | "past" | "all";
 
 export type TaskListItem = {
   id: number;
@@ -16,10 +16,9 @@ export function organizeTaskList<T extends TaskListItem>(
   sunday: string,
   sort: TaskListSort = "urgency",
 ) {
-  const visible = tasks.filter((task) =>
-    view === "deleted"
-      ? task.removed_at !== null
-      : task.removed_at === null && (view !== "past" || task.due_date < today),
+  const visible = tasks.filter(
+    (task) =>
+      task.removed_at === null && (view !== "past" || task.due_date < today),
   );
   const ordered = [...visible].sort((left, right) => {
     if (sort === "newest")
@@ -28,19 +27,11 @@ export function organizeTaskList<T extends TaskListItem>(
         right.id - left.id
       );
     const dueOrder = left.due_date.localeCompare(right.due_date);
-    const historicalOrder = view === "deleted" ? -dueOrder : dueOrder;
+
     return (
-      historicalOrder ||
-      (view === "past" || view === "deleted"
-        ? right.id - left.id
-        : left.id - right.id)
+      dueOrder || (view === "past" ? right.id - left.id : left.id - right.id)
     );
   });
-  if (view === "deleted")
-    return {
-      view,
-      tasks: ordered,
-    };
   if (view === "all") return { view, tasks: ordered };
   if (view === "past") {
     return {

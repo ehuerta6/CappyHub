@@ -824,36 +824,42 @@ export type Database = {
       };
       officer_warnings: {
         Row: {
+          activity_date: string;
           created_at: string;
           deleted_at: string | null;
           deleted_by: number | null;
           id: number;
           officer_id: number;
           origin: string;
+          period_key: string;
           reason: string;
           status: string;
           voided_at: string | null;
           voided_by: number | null;
         };
         Insert: {
+          activity_date: string;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: number | null;
           id?: number;
           officer_id: number;
           origin?: string;
+          period_key: string;
           reason: string;
           status?: string;
           voided_at?: string | null;
           voided_by?: number | null;
         };
         Update: {
+          activity_date?: string;
           created_at?: string;
           deleted_at?: string | null;
           deleted_by?: number | null;
           id?: number;
           officer_id?: number;
           origin?: string;
+          period_key?: string;
           reason?: string;
           status?: string;
           voided_at?: string | null;
@@ -1967,6 +1973,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      complete_calendar_deletion: {
+        Args: { p_event_id: number; p_revision: number };
+        Returns: boolean;
+      };
       confirm_event_attendance: {
         Args: { p_event_id: number; p_slot_ids?: number[] };
         Returns: undefined;
@@ -2233,13 +2243,38 @@ export type Database = {
         Returns: undefined;
       };
       delete_branch: { Args: { p_id: number }; Returns: undefined };
-      delete_event: { Args: { p_event_id: number }; Returns: boolean };
-      delete_event_location: { Args: { p_id: number }; Returns: undefined };
-      delete_event_member: {
-        Args: { p_event_id: number; p_member_id: number };
+      delete_catalog_value: {
+        Args: { p_catalog: string; p_id: number; p_impact: string };
         Returns: undefined;
       };
+      delete_event: { Args: { p_event_id: number }; Returns: boolean };
+      delete_event_location: { Args: { p_id: number }; Returns: undefined };
+      delete_event_member:
+        | {
+            Args: { p_event_id: number; p_member_id: number };
+            Returns: undefined;
+          }
+        | {
+            Args: {
+              p_apply: boolean;
+              p_event_id: number;
+              p_expected: string;
+              p_member_id: number;
+              p_token: string;
+            };
+            Returns: string;
+          };
       delete_event_type: { Args: { p_id: number }; Returns: undefined };
+      delete_point_or_warning: {
+        Args: {
+          p_apply: boolean;
+          p_expected: string;
+          p_id: number;
+          p_kind: string;
+          p_token: string;
+        };
+        Returns: string;
+      };
       delete_position: { Args: { p_id: number }; Returns: undefined };
       delete_task_type: { Args: { p_id: number }; Returns: undefined };
       delete_warning: { Args: { p_warning_id: number }; Returns: undefined };
@@ -2317,6 +2352,15 @@ export type Database = {
       };
       mark_notifications_reviewed: {
         Args: { p_entity_id: number; p_entity_type: string };
+        Returns: undefined;
+      };
+      move_academic_period_boundary: {
+        Args: {
+          p_expected_end: string;
+          p_first_id: number;
+          p_new_end: string;
+          p_second_id: number;
+        };
         Returns: undefined;
       };
       mutate_recurring_event: {
@@ -2504,6 +2548,34 @@ export type Database = {
           volunteer: number;
         }[];
       };
+      pending_calendar_deletions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          event_date: string;
+          event_id: number;
+          revision: number;
+        }[];
+      };
+      permanent_occurrence_delete: {
+        Args: {
+          p_apply: boolean;
+          p_domain: string;
+          p_expected: string;
+          p_revision: number;
+          p_scope: string;
+          p_selected_id: number;
+          p_series_id: number;
+          p_token: string;
+        };
+        Returns: {
+          affected_ids: number[];
+          impact: string;
+        }[];
+      };
+      preview_catalog_delete: {
+        Args: { p_catalog: string; p_id: number };
+        Returns: string;
+      };
       qr_change_event_signup: {
         Args: {
           p_participation_type: string;
@@ -2590,10 +2662,23 @@ export type Database = {
       restore_task: { Args: { p_task_id: number }; Returns: undefined };
       restore_task_type: { Args: { p_id: number }; Returns: undefined };
       restore_warning: { Args: { p_warning_id: number }; Returns: undefined };
-      review_page_notifications: {
-        Args: { p_entity_id: number; p_entity_type: string };
-        Returns: number;
+      retry_deleted_calendar_event: {
+        Args: { p_event_id: number };
+        Returns: boolean;
       };
+      review_page_notifications:
+        | {
+            Args: { p_entity_id: number; p_entity_type: string };
+            Returns: number;
+          }
+        | {
+            Args: {
+              p_entity_id: number;
+              p_entity_type: string;
+              p_period_key: string;
+            };
+            Returns: number;
+          };
       save_academic_period: {
         Args: {
           p_ends_on: string;

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { canSeeAllBranches, isLead } from "@/lib/authorization";
+
 import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
@@ -67,17 +67,11 @@ export async function GET(request: NextRequest) {
     const hasOwnBranches = actor.branchIds.length > 0;
     const effectiveScope =
       scope === "branch" && !hasOwnBranches ? "all" : scope;
-    const mayBrowseDeleted =
-      canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
-    const view =
-      filters.view === "deleted" && !mayBrowseDeleted
-        ? "current"
-        : (filters.view ?? "current");
+    const view = filters.view ?? "current";
     const { today } = currentDenverWeek(new Date());
-    const dateRange =
-      selectedPeriod && view !== "deleted"
-        ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
-        : undefined;
+    const dateRange = selectedPeriod
+      ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
+      : undefined;
 
     const rows = await fetchExportPages<TaskExportRow>(
       (from, to) =>
@@ -91,12 +85,7 @@ export async function GET(request: NextRequest) {
           assigneeId,
           assignedToOfficerId: effectiveScope === "mine" ? actor.id : undefined,
           branchScope:
-            (view === "deleted" &&
-              isLead(actor) &&
-              !canSeeAllBranches(actor)) ||
-            effectiveScope === "branch"
-              ? actor.branchIds
-              : undefined,
+            effectiveScope === "branch" ? actor.branchIds : undefined,
           dateRange,
         }).range(from, to) as PromiseLike<{
           data: TaskExportRow[] | null;

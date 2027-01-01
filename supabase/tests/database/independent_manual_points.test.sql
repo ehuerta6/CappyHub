@@ -1,4 +1,7 @@
 begin;
+-- Build pre-migration logical removal fixtures only. These grants roll back with this test.
+grant execute on function public.remove_participation_award(bigint), private.remove_participation_award(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;

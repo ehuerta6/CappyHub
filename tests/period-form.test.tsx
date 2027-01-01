@@ -7,6 +7,7 @@ import { AcademicPeriodForm } from "@/app/(protected)/admin/periods/period-form"
 
 vi.mock("@/app/(protected)/admin/periods/actions", () => ({
   saveAcademicPeriodAction: vi.fn(),
+  moveBoundaryAction: vi.fn(),
 }));
 
 vi.mock("@/components/layout/academic-period-selector", () => ({
@@ -55,6 +56,6 @@ it("derives deterministic semester presets from server currentDate and previews 
   ).toBe("2027-01-12");
   expect(
     host.querySelector<HTMLInputElement>('input[name="ends_on"]')?.value,
-  ).toBe("2027-05-15");
-  expect(host.textContent).toContain("Duration: 18 weeks (124 days)");
+  ).toBe("2027-08-15");
+  expect(host.textContent).toContain("Duration: 31 weeks (216 days)");
 });

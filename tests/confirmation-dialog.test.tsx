@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@/app/(protected)/events/actions", () => ({
   deleteEvent: vi.fn(),
-  restoreDeletedEvent: vi.fn(),
+  previewEventDeletion: vi.fn(),
 }));
 vi.mock("@/app/(protected)/events/time-slot-actions", () => ({
   changeTimeSlotSignup: vi.fn(),
@@ -12,17 +12,18 @@ vi.mock("@/app/(protected)/events/time-slot-actions", () => ({
 }));
 vi.mock("@/app/(protected)/tasks/actions", () => ({
   removeTask: vi.fn(),
-  restoreTask: vi.fn(),
+  previewTaskDeletion: vi.fn(),
 }));
 vi.mock("@/app/(protected)/officers/warning-actions", () => ({
   createWarning: vi.fn(),
   decideWarning: vi.fn(),
   deleteWarning: vi.fn(),
-  restoreWarning: vi.fn(),
+  previewWarningDeletion: vi.fn(),
 }));
 vi.mock("@/app/(protected)/points/actions", () => ({
   editPointTransaction: vi.fn(),
   removePointTransaction: vi.fn(),
+  previewPointDeletion: vi.fn(),
 }));
 
 import {
@@ -40,18 +41,9 @@ import {
   dialogTitleClassName,
 } from "@/components/ui";
 import { recurrenceScopeLabels } from "@/components/forms/recurrence-scope";
-import {
-  DeleteEventForm,
-  RestoreDeletedEventForm,
-} from "@/app/(protected)/events/event-controls";
-import {
-  TaskDeleteForm,
-  TaskRestoreForm,
-} from "@/app/(protected)/tasks/task-remove-form";
-import {
-  DeleteWarningForm,
-  RestoreWarningForm,
-} from "@/app/(protected)/officers/warning-forms";
+import { DeleteEventForm } from "@/app/(protected)/events/event-controls";
+import { TaskDeleteForm } from "@/app/(protected)/tasks/task-remove-form";
+import { DeleteWarningForm } from "@/app/(protected)/officers/warning-forms";
 import PointActions from "@/app/(protected)/points/point-actions";
 import { PointHistoryState } from "@/app/(protected)/points/point-history-state";
 
@@ -158,98 +150,45 @@ it.each([
   },
 );
 
-it("confirms Event deletion and explains its retained history", () => {
-  const removeHtml = renderToStaticMarkup(
+it("names each target, explains survivors and allows scoped permanent deletion", () => {
+  const event = renderToStaticMarkup(
     createElement(DeleteEventForm, {
       eventId: 9,
+      targetName: "Workshop",
+      seriesId: 2,
+      revision: 3,
     }),
   );
-
-  expect(removeHtml).toContain("Delete Event?");
-  expect(removeHtml).toContain("Volunteer Time Slots, recurrence identity");
-  expect(removeHtml).toContain("Event linked Points stop counting");
-});
-
-it("confirms recurring Event Delete and scoped Restore consequences", () => {
-  const props = {
-    eventId: 9,
-    seriesId: 2,
-    revision: 3,
-    requestKey: "00000000-0000-4000-8000-000000000001",
-  };
-  const deleteHtml = renderToStaticMarkup(
-    createElement(DeleteEventForm, props),
-  );
-  const restoreHtml = renderToStaticMarkup(
-    createElement(RestoreDeletedEventForm, props),
-  );
-  for (const html of [deleteHtml, restoreHtml]) {
-    expect(html).toContain("This occurrence");
-    expect(html).toContain("This and following occurrences");
-    expect(html).toContain("All occurrences");
-  }
-  expect(restoreHtml).toContain(
-    "Independently deleted occurrences remain deleted",
-  );
-  expect(restoreHtml).toContain(
-    "Only occurrences deleted by the same Delete action are eligible",
-  );
-});
-
-it("confirms reversible Task deletion and preserves recurrence history", () => {
-  const html = renderToStaticMarkup(
+  const task = renderToStaticMarkup(
     createElement(TaskDeleteForm, {
       taskId: 24,
+      targetName: "Flyer",
+      series: { id: 2, revision: 3 },
     }),
   );
-
-  expect(html).toContain("Delete Task?");
-  expect(html).toContain(
-    "Assignments, completion, recurrence identity, and history remain available if restored",
-  );
-  expect(html).not.toContain("All occurrences");
-});
-
-it("confirms recurring Task Delete and scoped Restore consequences", () => {
-  const props = {
-    taskId: 24,
-    series: { id: 2, revision: 3 },
-    requestKey: "00000000-0000-4000-8000-000000000002",
-  };
-  const deleteHtml = renderToStaticMarkup(createElement(TaskDeleteForm, props));
-  const restoreHtml = renderToStaticMarkup(
-    createElement(TaskRestoreForm, props),
-  );
-  for (const html of [deleteHtml, restoreHtml]) {
+  expect(event).toContain("Workshop");
+  expect(event).toContain("Officers and linked Tasks remain");
+  expect(task).toContain("Flyer");
+  expect(task).toContain("independent manual Points remain");
+  for (const html of [event, task]) {
     expect(html).toContain("This occurrence");
     expect(html).toContain("This and following occurrences");
     expect(html).toContain("All occurrences");
+    expect(html).toContain("This cannot be undone.");
+    expect(html).not.toContain("Restore");
   }
-  expect(restoreHtml).toContain(
-    "Independently deleted occurrences remain deleted",
-  );
-  expect(restoreHtml).toContain(
-    "Only occurrences deleted by the same Delete action are eligible",
-  );
 });
 
-it("confirms reversible Warning deletion and restoration", () => {
-  const deleteHtml = renderToStaticMarkup(
+it("offers permanent Warning deletion without restoration", () => {
+  const html = renderToStaticMarkup(
     createElement(DeleteWarningForm, { warningId: 7, officerId: 3 }),
   );
-  expect(deleteHtml).toContain("Delete warning?");
-  expect(deleteHtml).toContain("an Admin can restore it later");
-
-  const restoreHtml = renderToStaticMarkup(
-    createElement(RestoreWarningForm, { warningId: 7, officerId: 3 }),
-  );
-  expect(restoreHtml).toContain("Restore warning?");
-  expect(restoreHtml).toContain(
-    "Rejected and pending Warnings remain inactive",
-  );
+  expect(html).toContain("Delete manual Warning #7?");
+  expect(html).toContain("cannot be undone");
+  expect(html).not.toContain("Restore");
 });
 
-it("explains that Point transaction removal is logical and retains feedback", () => {
+it("explains permanent Point deletion and retains feedback", () => {
   const pointHtml = renderToStaticMarkup(
     createElement(
       PointHistoryState,
@@ -270,14 +209,13 @@ it("explains that Point transaction removal is logical and retains feedback", ()
     ]),
   );
 
-  expect(pointHtml).toContain("Remove Point transaction?");
-  expect(pointHtml).toContain("marks the Point transaction as removed");
-  expect(pointHtml).toContain("The removal is recorded in the audit history.");
+  expect(pointHtml).toContain("Delete Point transaction #8?");
+  expect(pointHtml).toContain("cannot be undone");
   expect(pointHtml).toMatch(
     /type="button" class="button-secondary[^"]*">.*<span>Edit points<\/span><\/button>/,
   );
   expect(pointHtml).not.toContain('name="points"');
-  expect(pointHtml).toContain("<span>Remove</span></button>");
+  expect(pointHtml).toContain("<span>Delete</span></button>");
   expect(feedbackHtml).toContain('role="status"');
   expect(feedbackHtml).toContain('role="alert"');
 });

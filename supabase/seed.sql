@@ -29,7 +29,7 @@ where id = 1;
 --   -3101 .. -3104  Historical Academic Period Tasks
 --   -3201 .. -3210  Manual & Automatic Warnings (Issue #402 lifecycles)
 --   -4001 .. -4591  Participation & Negative Point transactions
---   -5001 .. -5014  Manual Point transactions (and Academic Periods -5006..-5001)
+--   -5001 .. -5014  Manual Point transactions
 --   -6001 .. -6004  Point corrections
 --   -7001 .. -7204  Audit logs & Academic Period Point transactions
 --   -8001 .. -8311  Tasks (open, assigned, overdue, no-longer-needed, deleted, recurring)
@@ -43,14 +43,13 @@ where id = 1;
 -- 1. Academic Periods (Fixed, inclusive, adjacent ranges)
 -- =============================================================================
 
-insert into public.academic_periods (id, name, starts_on, ends_on)
+insert into public.academic_periods (name, starts_on, ends_on)
 values
-  (-5004, 'Winter 2025', '2025-12-01', '2026-01-10'),
-  (-5003, 'Spring 2026', '2026-01-11', '2026-05-15'),
-  (-5002, 'Summer 2026', '2026-05-16', '2026-08-15'),
-  (-5001, 'Fall 2026',   '2026-08-16', '2026-12-20'),
-  (-5005, 'Spring 2027', '2026-12-21', '2027-05-15'),
-  (-5006, 'Summer 2027', '2027-05-16', '2027-08-15');
+  ('Fall 2025', '2025-08-16', '2026-01-11'),
+  ('Spring 2026', '2026-01-12', '2026-08-15'),
+  ('Fall 2026', '2026-08-16', '2027-01-11'),
+  ('Spring 2027', '2027-01-12', '2027-08-15'),
+  ('Fall 2027', '2027-08-16', '2028-01-11');
 
 -- Retired catalog values for testing Admin -> Catalogs -> Deleted values & Restore
 -- (Cappy Phrases are permanently deleted and intentionally have no retired rows.)

@@ -33,11 +33,11 @@ select results_eq($$select * from public.officer_activity_counts(array[-9901]::b
   $$select -9901::bigint,1::bigint,1::bigint,0::bigint,1::bigint,1::bigint,0::bigint$$,
   'inclusive period, due before today, no multiplication across joins');
 select is((select upcoming from public.officer_activity_counts(array[-9901]::bigint[],'2027-01-02')),2::bigint,'all periods include later tasks');
-select is(public.review_page_notifications('point',9901),1::bigint,'only the caller reviews a matching notification');
-select is(public.review_page_notifications('point',9901),0::bigint,'repeat review skips writes');
+select is(public.review_page_notifications('point',9901,null),1::bigint,'only the caller reviews a matching notification');
+select is(public.review_page_notifications('point',9901),0::bigint,'previous app can still review notifications without duplicate writes');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000009902',true);
 select is((select count(*) from public.officer_activity_counts(array[-9901]::bigint[],current_date)),0::bigint,'unlinked account sees no activity');
-select is(public.review_page_notifications('point',9901),0::bigint,'unlinked account cannot review');
+select is(public.review_page_notifications('point',9901,null),0::bigint,'unlinked account cannot review');
 reset role;
 select ok((select read_at is null and reviewed_at is null from notifications where dedupe_key='nav-2'),'other recipient is unchanged');
 select * from finish();

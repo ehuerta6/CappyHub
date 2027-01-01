@@ -1,3 +1,8 @@
+import {
+  getAcademicPeriodData,
+  resolveAcademicPeriod,
+} from "@/lib/academic-periods";
+import { warningPeriodKey } from "@/lib/warning-period";
 import type { NextRequest } from "next/server";
 import { isAdmin, isLead } from "@/lib/authorization";
 import {
@@ -55,6 +60,14 @@ export async function GET(request: NextRequest) {
     const effectiveScope =
       scope === "branch" && !showBranchScope ? "all" : scope;
 
+    const periodData =
+      warningFilter === "review" ? await getAcademicPeriodData() : null;
+    const warningKey = periodData
+      ? warningPeriodKey(
+          resolveAcademicPeriod(params.period, periodData).period,
+          periodData,
+        )
+      : null;
     const officerSelection =
       "id,name,utep_email,classification,positions(name),filter_branch:officer_branches(branch_id),scope_branch:officer_branches(branch_id)";
 
@@ -81,11 +94,12 @@ export async function GET(request: NextRequest) {
           error: { message: string } | null;
         }>;
       }),
-      warningFilter === "review"
+      warningKey !== null
         ? fetchExportPages<{ officer_id: number }>((from, to) =>
             supabase
               .from("officer_warnings")
               .select("officer_id")
+              .eq("period_key", warningKey)
               .eq("status", "approved")
               .is("voided_at", null)
               .is("deleted_at", null)

@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/app/(protected)/officers/catalogs/actions", () => ({
   changeCappyPhrase: vi.fn(),
+  previewPhraseDelete: vi.fn(),
   saveCappyPhraseBatch: vi.fn(),
 }));
 
@@ -84,6 +85,17 @@ it("preserves a reviewed draft and requires a fresh preview of concurrent remova
   await click("Back to edit");
   expect(draft().value).toBe("mine");
   await click("Preview changes");
+  expect(button("Save changes").disabled).toBe(true);
+  await act(async () => {
+    const token = host.querySelector<HTMLInputElement>(
+      'input[autocomplete="off"]:not([name])',
+    )!;
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(token, "DELETE");
+    token.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await click("Save changes");
   expect(draft().value).toBe("mine");
   await click("Refresh latest phrases");

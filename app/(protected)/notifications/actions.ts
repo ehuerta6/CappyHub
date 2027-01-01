@@ -31,16 +31,20 @@ export async function openNotification(formData: FormData) {
 export async function reviewNotificationsForCurrentPage(
   entityType: "event" | "task" | "point" | "warning",
   entityId: number,
+  periodKey?: string,
 ) {
   await getAuthorizationContext();
   if (!Number.isSafeInteger(entityId) || entityId < 0)
     throw new Error("Invalid notification target");
+  if (entityType === "warning" && !periodKey)
+    throw new Error("Warning period is required");
   const supabase = await createClient();
   const { data: changed, error } = await supabase.rpc(
     "review_page_notifications",
     {
       p_entity_type: entityType,
       p_entity_id: entityId,
+      p_period_key: periodKey ?? "",
     },
   );
   if (error) throw new Error("Could not update notification review state");

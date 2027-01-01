@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/app/(protected)/officers/catalogs/actions", () => ({
   changeCatalog: vi.fn(),
+  previewCatalogDelete: vi.fn(),
 }));
 
 import CatalogManager from "@/app/(protected)/officers/catalogs/manager";
@@ -51,7 +52,7 @@ it("protects system Positions by machine identity and leaves deceptive custom la
   expect(html).not.toContain('name="id" value="1"');
 });
 
-it("shows deleted catalog state and a Restore action", () => {
+it("keeps legacy unavailable entries out of editable catalog lists", () => {
   const html = renderToStaticMarkup(
     createElement(CatalogManager, {
       catalog: "branch",
@@ -59,11 +60,11 @@ it("shows deleted catalog state and a Restore action", () => {
       records: [{ id: 8, name: "Systems", is_active: false }],
     }),
   );
-  expect(html).toContain("Deleted");
-  expect(html).toContain('name="operation" value="restore"');
+  expect(html).not.toContain("Systems");
+  expect(html).not.toContain('name="operation" value="restore"');
 });
 
-it("manages Task Types using the recoverable catalog actions", () => {
+it("manages Task Types using the permanent delete pattern", () => {
   const activeHtml = renderToStaticMarkup(
     createElement(CatalogManager, {
       catalog: "task_type",
@@ -88,9 +89,9 @@ it("manages Task Types using the recoverable catalog actions", () => {
   expect(activeHtml).toContain('name="color" value="#64748b"');
   expect(activeHtml).toContain('aria-label="Choose custom color"');
   expect(activeHtml).toContain('aria-label="Red channel"');
-  expect(deletedHtml).toContain("Flyer");
-  expect(deletedHtml).toContain("Deleted");
-  expect(deletedHtml).toContain('name="operation" value="restore"');
+  expect(deletedHtml).not.toContain("Flyer");
+  expect(deletedHtml).not.toContain("Deleted");
+  expect(deletedHtml).not.toContain('name="operation" value="restore"');
 });
 
 it("updates the selected swatch and preview before saving its color", async () => {
@@ -309,22 +310,12 @@ it("opens inline rename on demand and retains validation values and focus", asyn
 });
 
 it.each([
-  [
-    "position",
-    "Position",
-    "Data Analyst",
-    "Existing records and relationships stay readable.",
-  ],
-  ["branch", "Branch", "Systems", "You can restore it from Deleted values."],
-  [
-    "event_location",
-    "Event location",
-    "Engineering Building",
-    "This removes the value from new choices.",
-  ],
+  ["position", "Position", "Data Analyst"],
+  ["branch", "Branch", "Systems"],
+  ["event_location", "Event location", "Engineering Building"],
 ] as const)(
   "requires confirmation before deleting a %s and identifies its record",
-  (catalog, catalogName, recordName, consequence) => {
+  (catalog, catalogName, recordName) => {
     const html = renderToStaticMarkup(
       createElement(CatalogManager, {
         catalog,
@@ -336,7 +327,8 @@ it.each([
     expect(html).toContain(`<dialog`);
     expect(html).toContain(`Delete ${catalogName}?`);
     expect(html).toContain(recordName);
-    expect(html).toContain(consequence);
+    expect(html).toContain("This cannot be undone.");
+    expect(html).toContain('name="deleteToken"');
     expect(html).toContain(`Delete ${catalogName}`);
     expect(html).toContain('name="operation" value="delete"');
     expect(html).toContain('name="id" value="8"');

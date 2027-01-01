@@ -50,15 +50,15 @@ describe("Event editing and manager authorization", () => {
     expect(canEditEvent(lead)).toBe(true);
     expect(canEditEvent(actor("lead", []))).toBe(true);
     expect(canManageEvent(lead, [1])).toBe(true);
-    expect(canManageEvent(lead, [3])).toBe(false);
-    expect(canManageEvent(lead, [])).toBe(false);
+    expect(canManageEvent(lead, [3])).toBe(true);
+    expect(canManageEvent(lead, [])).toBe(true);
   });
 
-  it("keeps Task manager access Branch-scoped for Leads", () => {
+  it("allows Leads to manage Tasks across Branches", () => {
     const lead = actor("lead", [1]);
 
     expect(canManageTask(lead, 1)).toBe(true);
-    expect(canManageTask(lead, 3)).toBe(false);
+    expect(canManageTask(lead, 3)).toBe(true);
   });
 
   it("lets Leads and Admins change another Officer's completion globally", () => {

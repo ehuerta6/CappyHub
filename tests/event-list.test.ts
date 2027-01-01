@@ -265,7 +265,7 @@ it("accepts positive URL pages and falls back for malformed page values", () => 
   expect(eventListFiltersSchema.parse({ page: ["2", "3"] }).page).toBe(1);
 });
 
-it("shows deleted and legacy archived Events only in the Deleted view", () => {
+it("excludes legacy deleted Events from past history", () => {
   const result = organizeEventList(
     [
       event(
@@ -286,14 +286,12 @@ it("shows deleted and legacy archived Events only in the Deleted view", () => {
         "2026-10-08T17:00:00Z",
       ),
     ],
-    "deleted",
-    new Date("2026-10-07T12:00:00Z"),
+    "past",
+    new Date("2026-10-10T12:00:00Z"),
   );
   expect(result.view).toBe("single");
   if (result.view === "single")
-    expect(result.events.map(({ deleted_at }) => deleted_at)).toEqual([
-      "2026-10-01T00:00:00Z",
-    ]);
+    expect(result.events.map(({ deleted_at }) => deleted_at)).toEqual([null]);
 });
 
 it("keeps schedule order when own and other Events cross a page group boundary", () => {

@@ -1,6 +1,7 @@
 import * as zod from "zod";
 import {
   positiveSafeIntegerStringSchema,
+  safeIntegerStringSchema,
   requiredTrimmedStringSchema,
 } from "@/lib/validation";
 
@@ -18,11 +19,16 @@ export const updateWarningInputSchema = createWarningInputSchema
   });
 
 export const warningLifecycleInputSchema = zod.object({
-  warning_id: positiveSafeIntegerStringSchema("Warning not found"),
+  warning_id: safeIntegerStringSchema("Warning not found").refine(
+    (id) => id !== 0,
+    "Warning not found",
+  ),
   officer_id: zod
     .string()
     .transform(Number)
     .transform((officerId) =>
-      Number.isSafeInteger(officerId) && officerId > 0 ? officerId : undefined,
+      Number.isSafeInteger(officerId) && officerId !== 0
+        ? officerId
+        : undefined,
     ),
 });

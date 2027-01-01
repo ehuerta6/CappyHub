@@ -36,31 +36,22 @@ export const isEventExecutive = (actor: AuthorizationContext) =>
     "vice_president_academics",
   ].includes(actor.positionCode ?? "");
 export const canSeeAllBranches = (actor: AuthorizationContext) =>
-  isAdmin(actor) || isEventExecutive(actor);
-export const canManageEvent = (
+  isAdmin(actor) || isEventExecutive(actor) || isLead(actor);
+export const canManageEvent: (
   actor: AuthorizationContext,
   branches: number[],
-) =>
-  canSeeAllBranches(actor) ||
-  (isLead(actor) &&
-    branches.length > 0 &&
-    branches.some((id) => actor.branchIds.includes(id)));
-export const canEditEvent = (actor: AuthorizationContext) =>
-  canSeeAllBranches(actor) || isLead(actor);
-export const canManageAttendance = (actor: AuthorizationContext) =>
-  isAdmin(actor) || isLead(actor) || canSeeAllBranches(actor);
-export const canRecoverEventCalendarSync = (
+) => boolean = canSeeAllBranches;
+export const canEditEvent = canSeeAllBranches;
+export const canManageAttendance = canSeeAllBranches;
+export const canRecoverEventCalendarSync: (
   actor: AuthorizationContext,
   branches: number[],
   event: { deleted_at: string | null; status: string },
-) =>
-  canManageEvent(actor, branches) ||
-  (event.deleted_at === null &&
-    event.status !== "archived" &&
-    canEditEvent(actor));
-export const canManageTask = (actor: AuthorizationContext, branchId: number) =>
-  canSeeAllBranches(actor) ||
-  (isLead(actor) && actor.branchIds.includes(branchId));
+) => boolean = canSeeAllBranches;
+export const canManageTask: (
+  actor: AuthorizationContext,
+  branchId: number,
+) => boolean = canSeeAllBranches;
 export const canChangeOtherTaskCompletion = (
   actor: AuthorizationContext,
   officerId: number,

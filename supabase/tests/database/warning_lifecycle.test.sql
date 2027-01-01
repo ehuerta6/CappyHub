@@ -2,6 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
+create function pg_temp.confirm_deletion(kind text, record_id bigint)
+returns text language sql security invoker as $$
+  select public.delete_point_or_warning(kind,record_id,true,
+    public.delete_point_or_warning(kind,record_id,false,'',''),'DELETE')
+$$;
+
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000033501','warning-admin@example.test'),
@@ -79,36 +85,30 @@ select is((select count(*) from officer_warnings where officer_id=-33502 and sta
 select is((select status from officers where id=-33502),'active','review threshold does not deactivate Officer');
 select set_config('test.third_warning_id',(select id::text from officer_warnings where reason='Third active warning'),true);
 set local role authenticated;
-select lives_ok($$select delete_warning(current_setting('test.third_warning_id')::bigint)$$,'Admin deletes an active Warning through the trusted RPC');
-select is((select count(*) from officer_warnings where officer_id=-33502 and status='approved' and voided_at is null and deleted_at is null),2::bigint,'deleting the third active Warning lowers the count from three to two');
-select throws_ok($$select delete_warning(current_setting('test.third_warning_id')::bigint)$$,'P0001','Warning is already deleted','repeat Delete is rejected without changing history');
-select lives_ok($$select restore_warning(current_setting('test.third_warning_id')::bigint)$$,'Admin restores a deleted Warning through the trusted RPC');
-select is((select count(*) from officer_warnings where officer_id=-33502 and status='approved' and voided_at is null and deleted_at is null),3::bigint,'restoring the third eligible Warning raises the count from two to three');
-select throws_ok($$select restore_warning(current_setting('test.third_warning_id')::bigint)$$,'P0001','Warning is not deleted','repeat Restore is rejected');
-select lives_ok($$select delete_warning(-33511)$$,'Admin can reversibly delete a historical pending Warning');
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033503',true);
-select throws_ok($$select decide_warning(-33511,'rejected')$$,'P0001','This warning is deleted','legacy approver cannot decide a deleted pending Warning');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'','delete')$$,
+ 'P0001','Type DELETE to confirm','lowercase confirmation is rejected');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'changed','DELETE')$$,
+ 'P0001','Deletion impact changed; review again','stale preview cannot remove a Warning');
+select lives_ok($$select pg_temp.confirm_deletion('warning',current_setting('test.third_warning_id')::bigint)$$,
+ 'Admin deletes a manual Warning');
+select is((select count(*) from officer_warnings where officer_id=-33502 and status='approved' and voided_at is null),2::bigint,
+ 'deleting the third Warning leaves two');
+select throws_ok($$select pg_temp.confirm_deletion('warning',current_setting('test.third_warning_id')::bigint)$$,
+ 'P0001','Record no longer available','repeat deletion cannot duplicate effects');
+select ok(has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE'),
+  'legacy Warning RPCs remain callable for the previous app during rollout');
+select throws_ok($$select void_warning(-33513)$$,'42501',null,'old Void is unavailable');
+select lives_ok($$select pg_temp.confirm_deletion('warning',-33512)$$,
+ 'explicit deletion of a rejected legacy Warning is allowed');
 reset role;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033501',true);
+select ok(not exists(select from warning_approvals where warning_id=-33512),
+ 'only approvals of the deleted Warning are removed');
+select is((select count(*) from warning_approvals where warning_id in (-33511,-33514)),2::bigint,
+ 'independent pending and voided approvals remain intact');
+select is((select count(*) from audit_logs where action='warning.deleted' and actor_officer_id=-33501),2::bigint,
+ 'each Delete is audited once');
 set local role authenticated;
-select lives_ok($$select restore_warning(-33511)$$,'Admin can restore a historical pending Warning');
-select lives_ok($$select delete_warning(-33514)$$,'Admin can reversibly delete a historically voided Warning');
-select lives_ok($$select restore_warning(-33514)$$,'Admin can restore a historically voided Warning');
-select void_warning(current_setting('test.direct_warning_id')::bigint);
-reset role;
-select is((select count(*) from officer_warnings where officer_id=-33502 and status='approved' and voided_at is null),2::bigint,'void removes effective Warning from active count');
-select is((select status from officer_warnings where id=current_setting('test.direct_warning_id')::bigint),'approved','void retains original effective status');
-select is((select count(*) from officer_warnings where officer_id=-33502 and status='approved' and voided_at is null and deleted_at is null),2::bigint,'Delete/Restore preserves the active count and the three-warning threshold');
-select is((select status from officer_warnings where id=-33511),'pending','restoring a pending legacy Warning does not make it effective');
-select is((select status from officer_warnings where id=-33514 and voided_at is not null),'approved','restoring a previously voided Warning retains its Void history');
-select is((select count(*) from warning_approvals where warning_id in (-33511,-33514)),2::bigint,'Delete/Restore preserves pending and voided Warning approval records');
-select is((select count(*) from audit_logs where action='warning.deleted' and actor_officer_id=-33501),3::bigint,'each Delete has an Admin-attributed audit record');
-select is((select count(*) from audit_logs where action='warning.restored' and actor_officer_id=-33501),3::bigint,'each Restore has an Admin-attributed audit record');
-select is((select count(*) from officer_warnings where id=current_setting('test.third_warning_id')::bigint and deleted_at is null and status='approved'),1::bigint,'restoring the active Warning returns its original status');
-set local role authenticated;
-select throws_ok($$select void_warning(current_setting('test.direct_warning_id')::bigint)$$,'P0001','Warning is already voided','repeat Void retains existing lifecycle rule');
-select throws_ok($$select delete_warning(-999999)$$,'P0001','Warning not found','missing Warning fails clearly');
-select throws_ok($$select restore_warning(-999999)$$,'P0001','Warning not found','missing restore target fails clearly');
 select throws_ok($$delete from officer_warnings where id=-33511$$,'42501','permission denied for table officer_warnings','Admin cannot physically delete history');
 select throws_ok($$update officer_warnings set status='approved' where id=-33511$$,'42501','permission denied for table officer_warnings','direct table status bypass denied');
 reset role;
@@ -124,8 +124,8 @@ set local role authenticated;
 select is((select count(*) from officer_warnings),0::bigint,'unlinked account cannot read Warnings');
 select throws_ok($$select create_warning(-33502,'Unlinked')$$,'P0001','Admin required','unlinked account cannot create');
 select throws_ok($$select update_warning(-33511,'Unlinked')$$,'P0001','Admin required','unlinked account cannot edit');
-select throws_ok($$select delete_warning(-33513)$$,'P0001','Admin required','unlinked account cannot delete');
-select throws_ok($$select restore_warning(-33513)$$,'P0001','Admin required','unlinked account cannot restore');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'forged','DELETE')$$,'P0001','Admin required','unlinked account cannot delete');
+select throws_ok($$select delete_point_or_warning('warning',-33513,false,'','')$$,'P0001','Admin required','unlinked account cannot preview');
 select throws_ok($$select decide_warning(-33511,'approved')$$,'P0001','Unauthorized','unlinked account cannot decide legacy Warning');
 reset role;
 
@@ -136,8 +136,8 @@ set local role authenticated;
 select is((select count(*) from officer_warnings),2::bigint,'legacy approver retains only assigned pending visibility');
 select throws_ok($$select create_warning(-33502,'Forged Lead warning')$$,'P0001','Admin required','Lead cannot create Warning');
 select throws_ok($$select update_warning(-33511,'Forged Lead correction')$$,'P0001','Admin required','Lead cannot correct Warning');
-select throws_ok($$select delete_warning(-33513)$$,'P0001','Admin required','Lead cannot delete a Warning');
-select throws_ok($$select restore_warning(-33513)$$,'P0001','Admin required','Lead cannot restore a Warning');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'forged','DELETE')$$,'P0001','Admin required','Lead cannot delete a Warning');
+select throws_ok($$select delete_point_or_warning('warning',-33513,false,'','')$$,'P0001','Admin required','Lead cannot preview a Warning');
 select lives_ok($$select decide_warning(-33511,'rejected')$$,'legacy snapshotted approver can explicitly close old pending decision');
 select throws_ok($$select decide_warning(-33511,'approved')$$,'P0001','This warning is already closed','closed legacy decision cannot be changed');
 select throws_ok($$select decide_warning(-33514,'approved')$$,'P0001','This warning is voided','voided legacy Warning cannot receive decisions');
@@ -156,11 +156,14 @@ select is((select details->>'approver_officer_id' from audit_logs where action='
 select is((select details->>'approver_id' from audit_logs where action='warning.rejected_by_approver' and entity_id='-33516' order by created_at desc limit 1),'00000000-0000-4000-8000-000000033507','decision audit records the current Auth identity');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033502',true);
 set local role authenticated;
+select review_page_notifications('warning',-33502,'none');
+select ok(exists(select from notifications where entity_type='warning' and entity_id=current_setting('test.third_warning_id')::bigint and reviewed_at is not null),
+ 'recipient can review notices after the Warning is deleted');
 select is((select count(*) from officer_warnings),2::bigint,'recipient sees only own nonvoided effective Warnings');
 select is((select count(*) from warning_approvals),0::bigint,'recipient cannot read historical approval details');
 select throws_ok($$select create_warning(-33502,'Forged own warning')$$,'P0001','Admin required','ordinary Officer cannot create');
 select throws_ok($$select update_warning(-33513,'Forged own edit')$$,'P0001','Admin required','ordinary Officer cannot edit');
-select throws_ok($$select void_warning(-33513)$$,'P0001','Admin required','ordinary Officer cannot void');
+select throws_ok($$select delete_point_or_warning('warning',-33513,false,'','')$$,'P0001','Admin required','ordinary Officer cannot preview');
 reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033504',true);
 set local role authenticated;
@@ -171,20 +174,19 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033505'
 set local role authenticated;
 select throws_ok($$select create_warning(-33502,'Inactive Admin')$$,'P0001','Admin required','inactive Admin cannot create');
 select throws_ok($$select update_warning(-33513,'Inactive Admin')$$,'P0001','Admin required','inactive Admin cannot edit');
-select throws_ok($$select delete_warning(-33513)$$,'P0001','Admin required','inactive Admin cannot delete');
-select throws_ok($$select restore_warning(-33513)$$,'P0001','Admin required','inactive Admin cannot restore');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'forged','DELETE')$$,'P0001','Admin required','inactive Admin cannot delete');
+select throws_ok($$select delete_point_or_warning('warning',-33513,false,'','')$$,'P0001','Admin required','inactive Admin cannot preview');
 reset role;
 set local role anon;
 select throws_ok($$select create_warning(-33502,'Anonymous')$$,'42501','permission denied for function create_warning','anonymous cannot create');
 select throws_ok($$select update_warning(-33513,'Anonymous')$$,'42501','permission denied for function update_warning','anonymous cannot edit');
-select throws_ok($$select delete_warning(-33513)$$,'42501','permission denied for function delete_warning','anonymous cannot delete');
-select throws_ok($$select restore_warning(-33513)$$,'42501','permission denied for function restore_warning','anonymous cannot restore');
+select throws_ok($$select delete_point_or_warning('warning',-33513,true,'','DELETE')$$,'42501',null,'anonymous cannot delete');
+select throws_ok($$select delete_point_or_warning('point',-33513,false,'','')$$,'42501',null,'anonymous cannot preview');
 reset role;
 
 -- Source mutations roll back with their audit if recording history fails.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033501',true);
 set local role authenticated;
-select lives_ok($$select delete_warning(current_setting('test.third_warning_id')::bigint)$$,'prepare a deleted Warning for Restore audit rollback test');
 reset role;
 create function pg_temp.reject_warning_audit() returns trigger language plpgsql as $$
 begin
@@ -197,12 +199,10 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033501'
 set local role authenticated;
 select throws_ok($$select create_warning(-33502,'Should roll back')$$,'P0001','Synthetic audit failure','create and audit fail atomically');
 select throws_ok($$select update_warning(-33513,'Should roll back')$$,'P0001','Synthetic audit failure','historical correction and audit fail atomically');
-select throws_ok($$select delete_warning(-33513)$$,'P0001','Synthetic audit failure','Warning deletion rolls back with its audit');
-select throws_ok($$select restore_warning(current_setting('test.third_warning_id')::bigint)$$,'P0001','Synthetic audit failure','Warning restoration rolls back with its audit');
+select throws_ok($$select pg_temp.confirm_deletion('warning',-33513)$$,'P0001','Synthetic audit failure','Warning deletion rolls back with its audit');
 reset role;
 select is((select count(*) from officer_warnings where reason='Should roll back'),0::bigint,'no unaudited create or reason edit remains');
-select isnt((select deleted_at from officer_warnings where id=current_setting('test.third_warning_id')::bigint),null::timestamptz,'failed restore preserves the prior deleted lifecycle');
-select is((select deleted_at from officer_warnings where id=-33513),null::timestamptz,'failed delete leaves the Warning active');
+select ok(exists(select from officer_warnings where id=-33513 and deleted_at is null),'failed delete leaves the Warning active');
 select is((select reason from officer_warnings where id=-33513),'Legacy approved','failed edit preserves original historical reason');
 
 select * from finish();

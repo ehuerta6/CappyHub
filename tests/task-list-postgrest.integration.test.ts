@@ -205,7 +205,7 @@ describePostgrest("Tasks status filtering against local PostgREST", () => {
         (openResult.data as unknown as { title: string }[] | null)?.map(
           (task) => task.title,
         ),
-      ).toEqual([`${marker} current-zero`, `${marker} overdue-zero`].sort());
+      ).toEqual([`${marker} overdue-zero`, `${marker} current-zero`]);
 
       const impossibleOpenResult = await buildTaskListQuery(supabase, {
         ...baseFilters,
@@ -287,20 +287,20 @@ describePostgrest("Tasks status filtering against local PostgREST", () => {
         ),
       ).toEqual([`${marker} past-complete`]);
 
-      const deletedResult = await buildTaskListQuery(supabase, {
+      const allResult = await buildTaskListQuery(supabase, {
         ...baseFilters,
-        view: "deleted",
+        view: "all",
         status: "complete",
         branchId: undefined,
         branchScope: [branch.data!.id],
       });
-      expect(deletedResult.error).toBeNull();
-      expect(deletedResult.count).toBe(1);
+      expect(allResult.error).toBeNull();
+      expect(allResult.count).toBeGreaterThan(0);
       expect(
-        (deletedResult.data as unknown as { title: string }[] | null)?.map(
+        (allResult.data as unknown as { title: string }[] | null)?.map(
           (task) => task.title,
         ),
-      ).toEqual([`${marker} archived-complete`]);
+      ).not.toContain(`${marker} archived-complete`);
     } finally {
       if (taskIds.length) {
         await supabase

@@ -1,4 +1,5 @@
 "use server";
+import { occurrenceDelete, deletionDestination } from "@/lib/occurrence-delete";
 
 import {
   getAuthorizationContext,
@@ -35,6 +36,7 @@ import { withSuccessNotice } from "@/lib/mutation-feedback";
 import { redirect } from "next/navigation";
 import {
   isGoogleCalendarSyncEnabled,
+  removeDeletedCalendarEvents,
   syncGoogleCalendarEvents,
 } from "@/lib/google-calendar-sync";
 import {
@@ -627,113 +629,36 @@ export async function bulkAddEventOfficers(
           : "No changes were needed; selected officers were already added.",
   };
 }
-export async function restoreDeletedEvent(
-  _previous: FormActionState,
-  formData: FormData,
-) {
+async function checkEventDeletion(form: FormData, apply: boolean) {
   await getAuthorizationContext({
     enforceWritablePeriod: true,
-    periodContext: eventMutationPeriodContext(formData.get("writable_period")),
+    periodContext: eventMutationPeriodContext(form.get("writable_period")),
   });
-  const restoreEventValidationResult = restoreEventInputSchema.safeParse({
-    event_id: formData.get("event_id") ?? "",
+  const validation = eventRecordInputSchema.safeParse({
+    event_id: form.get("event_id") ?? "",
   });
-  if (!restoreEventValidationResult.success)
-    return {
-      error: restoreEventValidationResult.error.issues[0].message,
-      success: "",
-    };
-  const supabase = await createClient();
-  const lifecycle = recurringLifecycleFields(formData);
-  const result = lifecycle
-    ? await supabase.rpc("mutate_recurring_event_lifecycle", {
-        p_selected_id: restoreEventValidationResult.data.event_id,
-        p_scope: lifecycle.scope,
-        p_operation: "restore",
-        p_request_key: lifecycle.requestKey,
-        p_series_id: lifecycle.seriesId,
-        p_revision: lifecycle.revision,
-      })
-    : await supabase.rpc("restore_deleted_event", {
-        p_event_id: restoreEventValidationResult.data.event_id,
-      });
-  const error = result.error;
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidateEventPaths(restoreEventValidationResult.data.event_id);
-  if (
-    !(await syncGoogleCalendarEvents(
-      Array.isArray(result.data)
-        ? (result.data as number[])
-        : [restoreEventValidationResult.data.event_id],
-      supabase,
-    ))
-  )
-    return { error: calendarSyncWarning, success: "" };
-  return { error: "", success: "Event restored" };
+  if (!validation.success) return { error: validation.error.issues[0].message };
+  return occurrenceDelete("event", validation.data.event_id, form, apply);
 }
 
-export async function deleteEvent(
-  _previous: FormActionState,
-  formData: FormData,
-) {
-  await getAuthorizationContext({
-    enforceWritablePeriod: true,
-    periodContext: eventMutationPeriodContext(formData.get("writable_period")),
-  });
-  const validationResult = eventRecordInputSchema.safeParse({
-    event_id: formData.get("event_id") ?? "",
-  });
-  if (!validationResult.success)
-    return { error: validationResult.error.issues[0].message, success: "" };
-  const supabase = await createClient();
-  const lifecycle = recurringLifecycleFields(formData);
-  const result = lifecycle
-    ? await supabase.rpc("mutate_recurring_event_lifecycle", {
-        p_selected_id: validationResult.data.event_id,
-        p_scope: lifecycle.scope,
-        p_operation: "delete",
-        p_request_key: lifecycle.requestKey,
-        p_series_id: lifecycle.seriesId,
-        p_revision: lifecycle.revision,
-      })
-    : await supabase.rpc("delete_event", {
-        p_event_id: validationResult.data.event_id,
-      });
-  const { data, error } = result;
-  if (error) return { error: mutationError(error.message), success: "" };
-  revalidateEventPaths(validationResult.data.event_id);
-  if (
-    !(await syncGoogleCalendarEvents(
-      (data as number[] | boolean | null) instanceof Array
-        ? (data as number[])
-        : [validationResult.data.event_id],
-      supabase,
-    ))
-  )
-    return { error: calendarSyncWarning, success: "" };
-  return {
-    error: "",
-    success: lifecycle || data ? "Event deleted" : "Event was already deleted",
-  };
+export async function previewEventDeletion(form: FormData) {
+  const result = await checkEventDeletion(form, false);
+  return "impact" in result
+    ? { impact: result.impact }
+    : { error: result.error };
 }
 
-function recurringLifecycleFields(formData: FormData) {
-  const seriesId = Number(formData.get("recurrence_series_id"));
-  const revision = Number(formData.get("recurrence_revision"));
-  const requestKey = String(formData.get("mutation_request_key") ?? "");
-  const scope = String(formData.get("scope") ?? "occurrence");
-  if (
-    !Number.isSafeInteger(seriesId) ||
-    seriesId < 1 ||
-    !Number.isInteger(revision) ||
-    revision < 0 ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      requestKey,
-    ) ||
-    !["occurrence", "following", "series"].includes(scope)
-  )
-    return null;
-  return { seriesId, revision, requestKey, scope };
+export async function deleteEvent(_previous: FormActionState, form: FormData) {
+  const result = await checkEventDeletion(form, true);
+  if ("error" in result) return { error: result.error, success: "" };
+  const synced = await removeDeletedCalendarEvents(result.ids, result.supabase);
+  for (const id of result.ids) revalidateEventPaths(id);
+  redirect(
+    withSuccessNotice(
+      deletionDestination("events", form),
+      synced ? "event-deleted" : "event-deleted-calendar-warning",
+    ),
+  );
 }
 
 export async function restoreEvent(
@@ -780,6 +705,20 @@ export async function retryGoogleCalendarSync(
     };
 
   const supabase = await createClient();
+  if (formData.get("calendar_removal") === "true") {
+    const { data, error } = await supabase.rpc("pending_calendar_deletions");
+    const id = validation.data.event_id;
+    if (error || !data?.some((row) => row.event_id === id))
+      return { error: "Event not found", success: "" };
+    const removed = await removeDeletedCalendarEvents([id], supabase);
+    revalidateEventPaths(id);
+    return removed
+      ? { error: "", success: "Calendar entry removed" }
+      : {
+          error: "Calendar removal could not be confirmed. Try again.",
+          success: "",
+        };
+  }
   const { data: event, error: eventError } = await supabase
     .from("events")
     .select("id,status,deleted_at,event_branches(branch_id)")

@@ -21,7 +21,10 @@ import {
   changeApplicationRole,
   saveOfficer,
 } from "@/app/(protected)/officers/actions";
-import { changeCatalog } from "@/app/(protected)/officers/catalogs/actions";
+import {
+  changeCatalog,
+  previewCatalogDelete,
+} from "@/app/(protected)/officers/catalogs/actions";
 
 const rpc = vi.fn().mockResolvedValue({ error: null });
 const previous = { error: "", success: "" };
@@ -216,10 +219,21 @@ it("routes approved Event Type deletion through the trusted RPC", async () => {
     id: 601,
     applicationRole: "admin",
   } as never);
-  expect((await changeCatalog(previous, catalogForm("delete"))).success).toBe(
+  const form = catalogForm("delete");
+  expect((await changeCatalog(previous, form)).error).toContain("DELETE");
+  expect(rpc).not.toHaveBeenCalled();
+  rpc.mockResolvedValueOnce({ data: "1 event type", error: null });
+  expect(await previewCatalogDelete(form)).toEqual({ impact: "1 event type" });
+  form.set("deleteToken", "DELETE");
+  form.set("deleteImpact", "1 event type");
+  expect((await changeCatalog(previous, form)).success).toBe(
     "Event type removed",
   );
-  expect(rpc).toHaveBeenCalledWith("delete_event_type", { p_id: 7 });
+  expect(rpc).toHaveBeenCalledWith("delete_catalog_value", {
+    p_catalog: "event_type",
+    p_impact: "1 event type",
+    p_id: 7,
+  });
 });
 
 it("routes Task Type CRUD through its own trusted RPCs", async () => {
@@ -249,8 +263,15 @@ it("routes Task Type CRUD through its own trusted RPCs", async () => {
     p_id: 17,
     p_name: "Renamed Task Type",
   });
-  await changeCatalog(previous, form("delete"));
-  expect(rpc).toHaveBeenLastCalledWith("delete_task_type", { p_id: 17 });
+  const deletion = form("delete");
+  deletion.set("deleteToken", "DELETE");
+  deletion.set("deleteImpact", "1 task type");
+  await changeCatalog(previous, deletion);
+  expect(rpc).toHaveBeenLastCalledWith("delete_catalog_value", {
+    p_catalog: "task_type",
+    p_impact: "1 task type",
+    p_id: 17,
+  });
 });
 
 it("creates a colored Branch through its trusted catalog RPC", async () => {
@@ -346,8 +367,13 @@ it("validates and routes Event location catalog mutations", async () => {
     p_id: 17,
     p_name: "CCSB 1.033",
   });
-  await changeCatalog(previous, locationForm("delete"));
-  expect(rpc).toHaveBeenLastCalledWith("delete_event_location", {
+  const deletion = locationForm("delete");
+  deletion.set("deleteToken", "DELETE");
+  deletion.set("deleteImpact", "1 location");
+  await changeCatalog(previous, deletion);
+  expect(rpc).toHaveBeenLastCalledWith("delete_catalog_value", {
+    p_catalog: "event_location",
+    p_impact: "1 location",
     p_id: 17,
   });
 });
@@ -442,7 +468,7 @@ it("denies an assigned Lead direct access to Officer mutation", async () => {
 });
 
 it.each(["position", "branch", "event_type", "event_location", "task_type"])(
-  "restores %s through its specific trusted RPC",
+  "rejects legacy %s Restore requests",
   async (catalog) => {
     vi.mocked(getAuthorizationContext).mockResolvedValue({
       id: 601,
@@ -452,7 +478,7 @@ it.each(["position", "branch", "event_type", "event_location", "task_type"])(
     form.set("catalog", catalog);
     form.set("operation", "restore");
     form.set("id", "14");
-    expect((await changeCatalog(previous, form)).error).toBe("");
-    expect(rpc).toHaveBeenCalledWith(`restore_${catalog}`, { p_id: 14 });
+    expect((await changeCatalog(previous, form)).error).toContain("Invalid");
+    expect(rpc).not.toHaveBeenCalled();
   },
 );

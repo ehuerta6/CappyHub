@@ -1,4 +1,9 @@
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.delete_event(bigint),private.delete_event(bigint) to authenticated;
+grant execute on function public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer),private.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer) to authenticated;
+grant execute on function public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer),private.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
@@ -110,10 +115,14 @@ update tasks set branch_id=(select id from branches where name='icpc') where id=
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033302',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033303',true);
 select throws_ok($$select mutate_recurring_event_lifecycle(-33301,'series','delete',gen_random_uuid(),-33301,2)$$,
- 'P0001','Event outside branch scope','Lead scope is checked across every Event in the requested series');
+ 'P0001','Event outside branch scope','Officer cannot delete an Event series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033302',true);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033303',true);
 select throws_ok($$select mutate_recurring_task_lifecycle(-33340,'series','delete',gen_random_uuid(),-33302,0)$$,
- 'P0001','Task outside branch scope','Lead cannot mutate an out-of-branch Task series');
+ 'P0001','Task outside branch scope','Officer cannot delete a Task series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033302',true);
 reset role;
 select is((select count(*) from tasks where id between -33343 and -33340 and removed_at is null),4::bigint,
  'out-of-scope Task scope rejection leaves every occurrence unchanged');

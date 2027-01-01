@@ -14,7 +14,7 @@ import {
   submittedValue,
   submittedValues,
 } from "@/lib/form-feedback";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { PermanentDeleteDialog } from "@/components/ui/permanent-delete-dialog";
 import { useActionState, useEffect, useState } from "react";
 import type { Tables } from "@/lib/database.types";
 import {
@@ -22,7 +22,7 @@ import {
   changeSignup,
   selfSignup,
   restoreEvent,
-  restoreDeletedEvent,
+  previewEventDeletion,
   deleteEvent,
   retryGoogleCalendarSync,
 } from "./actions";
@@ -31,10 +31,12 @@ import { BulkAssignOfficersToSlotsForm } from "./time-slot-controls";
 export function RetryGoogleCalendarSyncForm({
   eventId,
   compact = false,
+  removal = false,
   detailReturnTo,
 }: {
   eventId: number;
   compact?: boolean;
+  removal?: boolean;
   detailReturnTo?: string;
 }) {
   const [state, action, pending] = useActionState(retryGoogleCalendarSync, {
@@ -47,6 +49,7 @@ export function RetryGoogleCalendarSyncForm({
     <form action={action} className="flex flex-wrap items-center gap-2">
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="event_id" value={eventId} />
+      {removal && <input type="hidden" name="calendar_removal" value="true" />}
       {detailReturnTo && (
         <input type="hidden" name="detail_return_to" value={detailReturnTo} />
       )}
@@ -487,18 +490,6 @@ export function BulkAddOfficersForm({
     </form>
   );
 }
-const lifecycleScopeContext = {
-  label: "Scope",
-  fieldName: "scope",
-  values: {
-    occurrence: "This occurrence only. Other deleted occurrences stay deleted.",
-    following:
-      "This occurrence and following occurrences from the same Delete action only.",
-    series: "All occurrences from the same Delete action only.",
-  },
-  defaultValue: "occurrence",
-} as const;
-
 function RecurrenceLifecycleScope() {
   return (
     <fieldset className="space-y-2 text-sm">
@@ -525,68 +516,16 @@ function RecurrenceLifecycleScope() {
 function lifecycleInputs({
   seriesId,
   revision,
-  requestKey,
 }: {
   seriesId?: number;
   revision?: number;
-  requestKey?: string;
 }) {
   if (seriesId === undefined || revision === undefined) return null;
   return (
     <>
       <input type="hidden" name="recurrence_series_id" value={seriesId} />
       <input type="hidden" name="recurrence_revision" value={revision} />
-      <input type="hidden" name="mutation_request_key" value={requestKey} />
     </>
-  );
-}
-
-export function RestoreDeletedEventForm({
-  eventId,
-  seriesId,
-  revision,
-  requestKey,
-}: {
-  eventId: number;
-  seriesId?: number;
-  revision?: number;
-  requestKey?: string;
-}) {
-  const [state, action, pending] = useActionState(restoreDeletedEvent, {
-    ...initialFormActionState,
-  });
-  useEffect(() => {
-    if (state.success) emitToast(state.success, "success");
-  }, [state.success]);
-  return (
-    <form action={action}>
-      <AcademicPeriodWriteContextField />
-      <input type="hidden" name="event_id" value={eventId} />
-      {lifecycleInputs({ seriesId, revision, requestKey })}
-      <ActionFeedback state={state} />
-      {seriesId !== undefined ? (
-        <ConfirmationDialog
-          title="Restore recurring Event?"
-          description="Only occurrences deleted by the same Delete action are eligible. Independently deleted occurrences remain deleted, and signups, Volunteer Time Slots, Points, and occurrence history are preserved."
-          triggerLabel={pending ? "Restoring…" : "Restore Event"}
-          triggerIcon={<RotateCcw aria-hidden="true" size={14} />}
-          confirmLabel="Restore selected scope"
-          context={lifecycleScopeContext}
-          pending={pending}
-        >
-          <RecurrenceLifecycleScope />
-        </ConfirmationDialog>
-      ) : (
-        <button
-          type="submit"
-          disabled={pending}
-          className={buttonClassName({ variant: "secondary" })}
-        >
-          <RotateCcw aria-hidden="true" size={14} />
-          <span>{pending ? "Restoring…" : "Restore Event"}</span>
-        </button>
-      )}
-    </form>
   );
 }
 
@@ -618,12 +557,12 @@ export function DeleteEventForm({
   eventId,
   seriesId,
   revision,
-  requestKey,
+  targetName,
 }: {
+  targetName: string;
   eventId: number;
   seriesId?: number;
   revision?: number;
-  requestKey?: string;
 }) {
   const [state, action, pending] = useActionState(deleteEvent, {
     ...initialFormActionState,
@@ -635,21 +574,17 @@ export function DeleteEventForm({
     <form action={action}>
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="event_id" value={eventId} />
-      {lifecycleInputs({ seriesId, revision, requestKey })}
+      {lifecycleInputs({ seriesId, revision })}
       <ActionFeedback state={state} />
-      <ConfirmationDialog
-        title={
-          seriesId === undefined ? "Delete Event?" : "Delete recurring Events?"
-        }
-        description="The selected scope leaves active lists and operations. Signups, Volunteer Time Slots, recurrence identity, and history are preserved. Event linked Points stop counting in active totals until eligible occurrences are restored."
+      <PermanentDeleteDialog
+        title={`Delete Event “${targetName}”?`}
+        description="Officers and linked Tasks remain. Linked automatic Warnings may change."
         triggerLabel={pending ? "Deleting…" : "Delete Event"}
-        confirmLabel="Delete Event"
-        destructive
-        context={seriesId !== undefined ? lifecycleScopeContext : undefined}
+        preview={previewEventDeletion}
         pending={pending}
       >
         {seriesId !== undefined && <RecurrenceLifecycleScope />}
-      </ConfirmationDialog>
+      </PermanentDeleteDialog>
     </form>
   );
 }

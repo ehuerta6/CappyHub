@@ -89,20 +89,24 @@ select lives_ok($$select save_event_with_links('Lead global takeover','Test even
  'Lead may edit a global Event');
 select lives_ok($$select save_event_with_links('Lead makes global','Test event',(select id from event_types where name='Meeting'),'TBA','2099-09-20'::date,'2099-09-20 09:00-06','2099-09-20 10:00-06',null,-302,null,null)$$,
  'Lead may make an Event global');
-select throws_ok($$select save_task('Lead task restriction','Description','Flyer',(select id from branches where name='icpc'),'2099-09-23',3,false)$$,
- 'P0001','Task outside branch scope','Lead Event scope does not expand Task management beyond their Branches');
+select lives_ok($$select save_task('Lead task restriction','Description','Flyer',(select id from branches where name='icpc'),'2099-09-23',3,false)$$,
+ 'Lead creates Task across Branches');
 select lives_ok($$select change_event_signup(-302,-301,false)$$,'Lead can assign another officer on managed event');
 select lives_ok($$select change_event_signup(-302,-301,true)$$,'Lead can remove another officer on managed event');
 select lives_ok($$select change_event_signup(-306,-301,false)$$,'Lead can manage participation on multi-branch Event with overlap');
 select lives_ok($$select change_event_signup(-303,-301,false)$$,
  'Lead can manage signups for an Event outside their Branches');
 select lives_ok($$select change_event_signup(-305,-302,false)$$,'Lead can self-signup to global event');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000303',true);
 select throws_ok($$select cancel_event(-305)$$,'P0001','Event outside branch scope',
- 'Lead Event editing scope does not grant cancellation');
+ 'Officer cannot cancel global Events');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000302',true);
 select lives_ok($$select change_event_signup(-305,-302,false)$$,
  'Lead can manage a current signup on a global Event');
-select throws_ok($$select change_event_signup(-304,-302,false)$$,'P0001','Signups are closed for this event',
- 'signup remains closed after scheduled end');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000303',true);
+select throws_ok($$select change_event_signup(-304,-303,false)$$,'P0001','Signups are closed for this event',
+ 'Officer signup stays closed after end');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000302',true);
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000307',true);
 select lives_ok($$select save_event_with_links('Unassigned Lead create','Test event',(select id from event_types where name='Meeting'),'TBA','2099-09-23'::date,'2099-09-23 09:00-06','2099-09-23 10:00-06',array[(select id from branches where name='icpc')],null,null,null)$$,

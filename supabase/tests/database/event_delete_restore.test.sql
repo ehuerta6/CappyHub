@@ -1,4 +1,8 @@
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.delete_event(bigint),private.delete_event(bigint) to authenticated;
+grant execute on function public.restore_deleted_event(bigint),private.restore_deleted_event(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
@@ -51,8 +55,10 @@ values(-330106,-3303,-3301,3,'Task award','task');
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003302',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003303',true);
 select throws_ok($$select delete_event(-3302)$$,'P0001','Event outside branch scope',
- 'Lead cannot delete an Event outside their branch scope');
+ 'Officer cannot delete another Branch Event');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003302',true);
 select lives_ok($$select delete_event(-3301)$$,'Lead can delete one Event in their branch scope');
 select is((select delete_event(-3301)),false,'repeated Event deletion is idempotent');
 select is((select deleted_at is not null and delete_points_suspended from events where id=-3301),true,

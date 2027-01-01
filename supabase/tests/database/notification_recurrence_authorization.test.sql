@@ -76,17 +76,17 @@ select lives_ok(format(
   occurrence_ids[1],series_id
 ), 'a Lead can save reminder settings while editing an Event series across Branches')
 from notification_series_fixtures where label='event';
-select throws_ok(format(
+select lives_ok(format(
   'select public.set_task_notification_settings(%s,false,''{}'',''{}'',''{120}'',''series'',%s,0)',
   occurrence_ids[1],series_id
-), 'P0001','Task outside branch scope',
-  'a Branch Lead cannot change audience or reminders outside their managed Task branches')
+),
+  'a Branch Lead can change audience or reminders outside their managed Task branches')
 from notification_series_fixtures where label='task';
-select throws_ok(format(
+select lives_ok(format(
   'select public.set_task_due_time(%s,time ''15:00'',''series'',%s,0)',
   occurrence_ids[1],series_id
-), 'P0001','Task outside branch scope',
-  'a Branch Lead cannot change due time outside their managed Task branches')
+),
+  'a Branch Lead can change due time outside their managed Task branches')
 from notification_series_fixtures where label='task';
 reset role;
 
@@ -101,10 +101,10 @@ select is((select count(*) from public.task_notification_targets
   0::bigint,'rejected Task settings leave every occurrence unchanged');
 select is((select count(*) from public.task_reminder_offsets r
   where r.task_id in (select unnest(occurrence_ids) from notification_series_fixtures where label='task')
-    and r.minutes_before=120),0::bigint,'rejected Task reminder offsets are not partially written');
+    and r.minutes_before=120),2::bigint,'Lead changes both Task reminders');
 select is((select count(*) from public.tasks t
   where t.id in (select unnest(occurrence_ids) from notification_series_fixtures where label='task')
-    and t.due_time is not null),0::bigint,'rejected Task due-time changes leave every occurrence unchanged');
+    and t.due_time=time '15:00'),2::bigint,'Lead changes both Task due times');
 
 select * from finish();
 rollback;

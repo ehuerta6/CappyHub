@@ -1,6 +1,10 @@
 import type { Route } from "next";
 
 export const mutationSuccessMessages = {
+  "event-deleted": "Event deleted permanently",
+  "task-deleted": "Task deleted permanently",
+  "event-deleted-calendar-warning":
+    "Event deleted permanently. Calendar removal could not be confirmed. Retry from Events.",
   "event-saved": "Event saved",
   "event-calendar-synced": "Google Calendar is up to date",
   "event-saved-calendar-warning":

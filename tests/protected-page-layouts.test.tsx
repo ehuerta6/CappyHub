@@ -1080,7 +1080,7 @@ it("keeps Point History values, source and admin context in table columns", () =
     "Oct 2, 2026",
     "Club Administrator",
     "Edit",
-    "Remove",
+    "Delete",
   ])
     expect(html).toContain(value);
 });

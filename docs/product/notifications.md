@@ -6,6 +6,8 @@ The in-app notification and shared-reminder behavior below was approved by [Issu
 
 Notifications are personal history. The signed-in Officer can see only their own inbox, including read and unread entries. The header bell shows recent entries and links to the full inbox. Opening an entry marks it read and opens the related Event, Task, Points transaction, or Warning when that record is available. Important updates stay on the Dashboard action list until the Officer opens the related record; the notification remains in inbox history. Low-priority signup and departure confirmations stay in the inbox and do not become action items.
 
+Permanent Event and Task deletion keeps existing notices and their inbox read state. Their destinations change to the corresponding list and they leave the Dashboard review queue.
+
 Each inbox entry can be marked read or unread without opening its destination. This changes only inbox read status; it does not change whether an important update has been reviewed for the Dashboard action list. The full inbox also offers a **Needs attention only** filter toggle to focus on actionable entries without modifying read or review state.
 
 When any unread notices exist, the full inbox and header preview offer **Mark all as read**. This applies to all unread notices for the signed-in Officer, including notices outside the header's recent preview, and changes only `read_at`; it preserves `reviewed_at` and notification history. Opening the full inbox alone does not mark notices read. If the update fails, the prior visible read state remains and an error is shown.
@@ -20,7 +22,7 @@ Creating an Event notifies its selected audience. Changes to its date, time, or 
 
 Task creators can choose the same audience dimensions. By default, a Task targets its assignees. Assignment and Task updates notify the selected audience and always notify current direct assignees, with overlapping recipients deduplicated. A Lead or Admin who assigns or removes an Officer sends that Officer one personal in-app notice regardless of the selected audience; no-op changes send no notice. A removed assignment no longer makes that Officer a direct recipient of later updates; they still receive updates if they match the Task's selected audience. A self-reported Task completion notifies the Lead for the Task's Branch. When a manager rejects a pending completion, the assigned Officer receives an in-app notice that the report was not approved and can be submitted again.
 
-Officers receive personal notices when their Points or Warnings are assigned, changed, or removed. Point notices show the signed change to the Officer's active Point balance: awards and edits show the resulting delta, removing a positive Point shows a negative delta, and removing a negative Point shows a positive delta. Reaching three active Warnings notifies all Leads, Vice Presidents, and the President. Threshold leadership notices are separate from the Officer's personal Warning notice.
+Officers receive personal notices when their Points or Warnings are assigned, changed, or removed. Point notices show the signed change to the Officer's active Point balance: awards and edits show the resulting delta, removing a positive Point shows a negative delta, and removing a negative Point shows a positive delta. Reaching three active Warnings within the same Academic Period notifies all Leads, Vice Presidents, and the President. Threshold leadership notices are separate from the Officer's personal Warning notice.
 
 ## Reminders
 

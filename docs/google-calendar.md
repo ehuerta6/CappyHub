@@ -16,8 +16,10 @@ withdrawal, roster, Task, and Point operations do not call Google Calendar.
 
 Cancellation keeps the Google event visible with a `Cancelled:` title and free
 availability. Restoring cancellation returns the normal representation.
-Archiving deletes the Google event; restoring an eligible Event publishes it
-again with the same stable ID. Past and archived Events are not published.
+Past and archived Events are not published. Permanent deletion records the
+occurrence ID, Event date and Branch IDs in the same transaction. Once it
+commits, the server removes each affected Google event by its stable ID.
+No roster, title or restorable Event snapshot is needed for this operation.
 
 The mirror includes Event name, Denver date and time, location, a plain-text
 general description trimmed to 800 characters, and the protected Cappy Hub
@@ -26,18 +28,20 @@ notes, Signup sheet links, rosters, Points, or audit data. Google-side changes
 never update Cappy Hub and may be overwritten by the next normal Event
 operation.
 
-If Google Calendar fails, the Cappy Hub mutation remains saved and the Officer
+For an existing Event, if Google Calendar fails, the Cappy Hub mutation remains saved and the Officer
 sees: “Cappy Hub saved this Event, but Google Calendar could not be updated.”
 The failed occurrence appears in the Events list and on its detail page for
 Officers authorized to recover its Calendar mirror. Leads can recover
 non-deleted Events they can edit, including global and other-Branch Events.
-Archived and deleted Event recovery uses the existing Event manager scope.
+Legacy archive recovery uses the existing Event manager scope.
 Choose **Retry Calendar sync** to send the selected occurrence's latest
 canonical state. Cappy Hub checks that the Event belongs to a writable period
 or has no assigned period. A successful retry clears the failure marker once
 Cappy Hub confirms the synchronized snapshot still matches the Event.
 
-Recovery is manual: there is no queued retry or periodic job. A later normal
+For a permanently deleted Event, the Events list shows **Google Calendar needs attention** when removal is still pending and synchronization is enabled. An authorized manager, including any active Lead, can retry one removal in a writable period or outside configured periods. Successful cleanup clears the pending entry. Failure leaves the Event deleted in Cappy Hub.
+
+Recovery is manual. There is no periodic retry job. A later normal
 Event operation also attempts to send its then-current state. Google Calendar
 may differ from Cappy Hub until one of those attempts succeeds.
 
@@ -122,6 +126,7 @@ Configure these values server-side for the Production Vercel environment only:
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | `GOOGLE_CALENDAR_ID`                     | Existing CIC Calendar ID.                                                    |
 | `CAPPYHUB_APP_URL`                       | Canonical production HTTPS origin used for protected Event links.            |
+| `SUPABASE_SERVICE_ROLE_KEY`              | Server-only credential used to record successful Google deletion receipts.   |
 | `GCP_PROJECT_NUMBER`                     | Project number for the existing Google Cloud project.                        |
 | `GCP_WORKLOAD_IDENTITY_POOL_ID`          | Workload Identity Pool trusted for Vercel OIDC.                              |
 | `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | OIDC provider ID in that pool.                                               |

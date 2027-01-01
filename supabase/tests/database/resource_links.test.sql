@@ -1,4 +1,8 @@
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.delete_event(bigint),private.delete_event(bigint) to authenticated;
+grant execute on function public.remove_task(bigint),private.remove_task(bigint) to authenticated;
+
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();

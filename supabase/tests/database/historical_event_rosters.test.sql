@@ -77,11 +77,15 @@ reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032902',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032903',true);
 select throws_ok($$select public.change_event_signup(-32903,-32906,false)$$,
  'P0001','Cannot manage another officer signup for this event',
- 'Lead cannot correct a roster outside managed branches');
+ 'Officer cannot correct another roster');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032902',true);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032903',true);
 select throws_ok($$select public.bulk_add_event_officers(-32903,array[-32906]::bigint[])$$,
- 'P0001','Event outside branch scope','Lead cannot add a signup outside managed branches');
+ 'P0001','Event outside branch scope','Officer cannot bulk add signups');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032902',true);
 select lives_ok($$select public.change_event_signup(-32901,-32904,true)$$,
  'scoped Lead can remove an inactive Officer from a historical roster');
 reset role;

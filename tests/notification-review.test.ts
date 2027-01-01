@@ -21,6 +21,7 @@ it("invalidates shared navigation only after a review changes notifications", as
   expect(rpc).toHaveBeenCalledWith("review_page_notifications", {
     p_entity_type: "point",
     p_entity_id: 0,
+    p_period_key: "",
   });
   expect(invalidate).not.toHaveBeenCalled();
   await reviewNotificationsForCurrentPage("event", 7);

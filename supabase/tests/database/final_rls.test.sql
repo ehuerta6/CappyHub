@@ -61,7 +61,8 @@ select ok(not has_function_privilege('authenticated','private.process_finished_e
   and has_function_privilege('authenticated','public.save_event_with_signup_sheet(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,bigint,text,text)','EXECUTE')
   and has_function_privilege('authenticated','public.create_event_location(text)','EXECUTE')
   and has_function_privilege('authenticated','public.rename_event_location(bigint,text)','EXECUTE')
-  and has_function_privilege('authenticated','public.delete_event_location(bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.preview_catalog_delete(text,bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.delete_catalog_value(text,bigint,text)','EXECUTE')
   and has_function_privilege('authenticated','public.confirm_premature_participation(bigint,text)','EXECUTE')
   and has_function_privilege('authenticated','public.change_event_signup(bigint,bigint,boolean)','EXECUTE')
   and has_function_privilege('authenticated','public.bulk_add_event_officers(bigint,bigint[])','EXECUTE')
@@ -97,12 +98,11 @@ select ok(to_regprocedure('public.assign_task(bigint,bigint)') is null
   and to_regprocedure('private.approve_task(bigint)') is null
   and to_regprocedure('private.award_task(bigint)') is null,
   'retired compatibility RPCs and unused private helpers are absent');
-select ok(to_regprocedure('public.delete_warning(bigint)') is not null
-  and to_regprocedure('public.restore_warning(bigint)') is not null
-  and to_regprocedure('private.delete_warning(bigint)') is not null
-  and has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
-  and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE'),
-  'trusted Warning Delete/Restore RPCs remain callable');
+select ok(has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
+ and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE')
+ and has_function_privilege('authenticated','public.remove_point_transaction(bigint)','EXECUTE')
+ and not has_function_privilege('authenticated','public.void_warning(bigint)','EXECUTE'),
+ 'legacy Delete and Restore RPCs stay available for the previous app until its replacement deploys');
 select ok(to_regprocedure('public.correct_historical_event_time_slots(bigint,bigint,bigint[])') is not null
   and has_function_privilege('authenticated',
     'public.correct_historical_event_time_slots(bigint,bigint,bigint[])','EXECUTE')
@@ -133,26 +133,19 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.add_manual_transaction(bigint,numeric,text,text,bigint)'::regprocedure,
       'public.create_position(text)'::regprocedure,
       'public.rename_position(bigint,text)'::regprocedure,
-      'public.delete_position(bigint)'::regprocedure,
+      'public.preview_catalog_delete(text,bigint)'::regprocedure,
+      'public.delete_catalog_value(text,bigint,text)'::regprocedure,
       'public.create_branch(text)'::regprocedure,
       'public.rename_branch(bigint,text)'::regprocedure,
-      'public.delete_branch(bigint)'::regprocedure,
       'public.create_event_type(text)'::regprocedure,
       'public.create_colored_catalog_value(text,text,text)'::regprocedure,
       'public.set_catalog_color(text,bigint,text)'::regprocedure,
       'public.rename_event_type(bigint,text)'::regprocedure,
-      'public.delete_event_type(bigint)'::regprocedure,
-      'public.restore_event_type(bigint)'::regprocedure,
-      'public.restore_branch(bigint)'::regprocedure,
-      'public.restore_position(bigint)'::regprocedure,
-      'public.restore_event_location(bigint)'::regprocedure,
       'public.set_participation_rate(numeric)'::regprocedure,
-      'public.remove_participation_award(bigint)'::regprocedure,
+      'public.delete_point_or_warning(text,bigint,boolean,text,text)'::regprocedure,
       'public.create_warning(bigint,text)'::regprocedure,
       'public.update_warning(bigint,text)'::regprocedure,
       'public.decide_warning(bigint,text)'::regprocedure,
-      'public.delete_warning(bigint)'::regprocedure,
-      'public.restore_warning(bigint)'::regprocedure,
       'public.set_event_notification_settings(bigint,boolean,bigint[],bigint[],integer[],text,bigint,integer)'::regprocedure,
       'public.set_task_notification_settings(bigint,boolean,bigint[],bigint[],integer[],text,bigint,integer)'::regprocedure,
       'public.set_task_due_time(bigint,time,text,bigint,integer)'::regprocedure,
@@ -163,12 +156,7 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.review_page_notifications(text,bigint)'::regprocedure,
       'public.officer_activity_counts(bigint[],date,date,date)'::regprocedure,
       'public.mark_all_notifications_read()'::regprocedure,
-      'public.void_warning(bigint)'::regprocedure,
-      'public.remove_event(bigint)'::regprocedure,
-      'public.delete_event(bigint)'::regprocedure,
-      'public.restore_deleted_event(bigint)'::regprocedure,
       'public.update_point_transaction(bigint,numeric)'::regprocedure,
-      'public.remove_point_transaction(bigint)'::regprocedure,
       'public.save_event_with_links(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)'::regprocedure,
       'public.save_event_with_signup_sheet(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,bigint,text,text)'::regprocedure,
       'public.save_event_with_capacity_and_time_slots(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,integer,bigint,text,text,jsonb)'::regprocedure,
@@ -177,9 +165,6 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.create_recurring_event(text,text,bigint,text,bigint[],text,text,text,uuid,text,date[],timestamptz[],timestamptz[])'::regprocedure
       ,'public.create_recurring_event_with_capacity_and_time_slots(text,text,bigint,text,bigint[],text,text,text,integer,uuid,text,date[],timestamptz[],timestamptz[],jsonb)'::regprocedure
       ,'public.create_recurring_task(text,text,text,bigint,numeric,boolean,uuid,text,date[])'::regprocedure
-      ,'public.remove_task(bigint)'::regprocedure
-      ,'public.restore_event_archive(bigint)'::regprocedure
-      ,'public.restore_task(bigint)'::regprocedure
       ,'public.mutate_recurring_event(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure
       ,'public.mutate_recurring_event_with_capacity_and_time_slots(bigint,text,text,uuid,bigint,integer,jsonb,text,date[],boolean,integer)'::regprocedure
       ,'public.mutate_recurring_task(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure
@@ -201,11 +186,8 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.update_task_details(bigint,text,text,text,bigint,date,numeric)'::regprocedure
       ,'public.create_event_location(text)'::regprocedure
       ,'public.rename_event_location(bigint,text)'::regprocedure
-      ,'public.delete_event_location(bigint)'::regprocedure
       ,'public.create_task_type(text)'::regprocedure
       ,'public.rename_task_type(bigint,text)'::regprocedure
-      ,'public.delete_task_type(bigint)'::regprocedure
-      ,'public.restore_task_type(bigint)'::regprocedure
       ,'public.confirm_premature_participation(bigint,text)'::regprocedure
       ,'public.set_branch_active(bigint,boolean)'::regprocedure
       ,'public.set_position_active(bigint,boolean)'::regprocedure
@@ -213,8 +195,6 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.save_event_with_capacity(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],text,integer,bigint,text,text)'::regprocedure
       ,'public.create_recurring_event_with_capacity(text,text,bigint,text,bigint[],text,text,text,integer,uuid,text,date[],timestamptz[],timestamptz[])'::regprocedure
       ,'public.mutate_recurring_event_with_capacity(bigint,text,text,uuid,bigint,integer,jsonb,text,date[],boolean,integer)'::regprocedure
-      ,'public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
-      ,'public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
       ,'public.record_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.apply_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.get_google_calendar_sync_event(bigint)'::regprocedure
@@ -228,7 +208,12 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.get_event_members(bigint)'::regprocedure
       ,'public.get_event_member_count(bigint)'::regprocedure
       ,'public.save_event_member(bigint,text,text,bigint)'::regprocedure
-      ,'public.delete_event_member(bigint,bigint)'::regprocedure
+      ,'public.delete_event_member(bigint,bigint,text,text,boolean)'::regprocedure
+      ,'public.permanent_occurrence_delete(text,bigint,text,bigint,integer,text,text,boolean)'::regprocedure
+      ,'public.pending_calendar_deletions()'::regprocedure
+      ,'public.review_page_notifications(text,bigint,text)'::regprocedure
+      ,'public.retry_deleted_calendar_event(bigint)'::regprocedure
+      ,'public.move_academic_period_boundary(bigint,bigint,date,date)'::regprocedure
       ,'public.save_academic_period(text,date,date,bigint)'::regprocedure
       ,'public.academic_period_context()'::regprocedure
       ,'public.assert_academic_period_writable(bigint)'::regprocedure
@@ -255,6 +240,29 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.create_recurring_task_with_resources_atomic(jsonb,text,text,text,bigint,numeric,boolean,uuid,text,date[],bigint[],jsonb,bigint[],text)'::regprocedure
       ,'public.update_task_details_with_resources_atomic(jsonb,bigint,text,text,text,bigint,date,numeric,bigint[],jsonb)'::regprocedure
       ,'public.mutate_recurring_task_with_resources_atomic(jsonb,bigint,text,text,uuid,bigint,integer,jsonb,text,date[],bigint[],jsonb)'::regprocedure
+      ,'public.delete_event(bigint)'::regprocedure
+      ,'public.remove_event(bigint)'::regprocedure
+      ,'public.restore_deleted_event(bigint)'::regprocedure
+      ,'public.restore_event_archive(bigint)'::regprocedure
+      ,'public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
+      ,'public.remove_task(bigint)'::regprocedure
+      ,'public.restore_task(bigint)'::regprocedure
+      ,'public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
+      ,'public.delete_branch(bigint)'::regprocedure
+      ,'public.restore_branch(bigint)'::regprocedure
+      ,'public.delete_position(bigint)'::regprocedure
+      ,'public.restore_position(bigint)'::regprocedure
+      ,'public.delete_event_type(bigint)'::regprocedure
+      ,'public.restore_event_type(bigint)'::regprocedure
+      ,'public.delete_event_location(bigint)'::regprocedure
+      ,'public.restore_event_location(bigint)'::regprocedure
+      ,'public.delete_task_type(bigint)'::regprocedure
+      ,'public.restore_task_type(bigint)'::regprocedure
+      ,'public.remove_point_transaction(bigint)'::regprocedure
+      ,'public.remove_participation_award(bigint)'::regprocedure
+      ,'public.delete_warning(bigint)'::regprocedure
+      ,'public.restore_warning(bigint)'::regprocedure
+      ,'public.delete_event_member(bigint,bigint)'::regprocedure
     )), 'authenticated has no unreviewed public RPC entry point');
 
 -- Fixtures are inserted as database owner. Every probe below changes to the
@@ -380,20 +388,13 @@ select throws_ok($$delete from audit_logs where id=-401$$,
   '42501',null,'admin cannot delete audit history directly');
 select throws_ok($$delete from officer_warnings where id=-401$$,
   '42501',null,'admin cannot physically delete warning history');
-select lives_ok($$select delete_warning(-401)$$,
-  'Admin can reversibly delete a Warning through the trusted RPC');
-select is((select count(*) from officer_warnings where id=-401),1::bigint,
-  'Warning row remains after reversible deletion');
-select isnt((select deleted_at from officer_warnings where id=-401),null::timestamptz,
-  'Admin Delete records its lifecycle marker');
+select lives_ok($$select delete_point_or_warning('warning',-401,true,
+ delete_point_or_warning('warning',-401,false,'',''),'DELETE')$$,'Admin deletes with current preview');
+select ok(not exists(select from officer_warnings where id=-401),'Warning physically deleted');
 select is((select count(*) from audit_logs where action='warning.deleted' and entity_id='-401' and actor_officer_id=-401),1::bigint,
   'Admin Delete records an attributed audit entry');
-select lives_ok($$select restore_warning(-401)$$,
-  'Admin can restore a Warning through the trusted RPC');
-select is((select deleted_at from officer_warnings where id=-401),null::timestamptz,
-  'Admin Restore clears the deletion marker');
-select is((select count(*) from audit_logs where action='warning.restored' and entity_id='-401' and actor_officer_id=-401),1::bigint,
-  'Admin Restore records an attributed audit entry');
+select throws_ok($$select restore_warning(-401)$$,'P0001','Warning not found',
+  'legacy Restore RPC remains callable while the previous app may still be serving');
 select lives_ok($$select save_officer('RLS created',17,'active',null,null,'rls-created@example.org')$$,
   'admin officer-save RPC still works after raw writes are revoked');
 select lives_ok($$select save_event_with_links('RLS admin event','Test event',(select id from event_types where name='Meeting'),'TBA','2099-09-22'::date,'2099-09-22 09:00-06','2099-09-22 10:00-06',null)$$,

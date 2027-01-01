@@ -288,7 +288,7 @@ export default async function PointsPage({
       : status === "active"
         ? "No active point transactions yet."
         : status === "removed"
-          ? "No removed point transactions."
+          ? "No excluded transactions or legacy removals."
           : "No point transactions yet.";
 
     return {
@@ -550,7 +550,7 @@ export default async function PointsPage({
                     {historyData!.truncated
                       ? `Showing latest ${HISTORY_ROW_LIMIT}`
                       : removedCount > 0
-                        ? `${removedCount} removed`
+                        ? `${removedCount} excluded`
                         : "Matching current filters"}
                   </p>
                 </div>

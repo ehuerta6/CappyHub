@@ -109,12 +109,12 @@ reset role;
 
 update events set deleted_at=pg_catalog.now(), deleted_by='00000000-0000-4000-8000-000000003341' where id=-3342;
 set local role authenticated;
-select is((select count(*) from event_calendar_sync_failures where event_id=-3342),0::bigint,
- 'Lead Calendar visibility does not extend to a deleted other-Branch Event');
-select is((select count(*) from get_google_calendar_sync_event(-3342)),0::bigint,
- 'a Lead cannot load a deleted other-Branch Event for retry');
-select throws_ok($$select apply_google_calendar_sync_results(array[-3342]::bigint[],array[]::bigint[],jsonb_build_object('-3342',pg_temp.calendar_event_state(-3342)))$$,
- 'P0001','Event outside branch scope or writable period','a Lead cannot clear a deleted other-Branch failure');
+select is((select count(*) from event_calendar_sync_failures where event_id=-3342),1::bigint,
+ 'Lead Calendar visibility extends to a deleted other-Branch Event');
+select is((select count(*) from get_google_calendar_sync_event(-3342)),1::bigint,
+ 'a Lead can load a deleted other-Branch Event for retry');
+select lives_ok($$select apply_google_calendar_sync_results(array[-3342]::bigint[],array[]::bigint[],jsonb_build_object('-3342',pg_temp.calendar_event_state(-3342)))$$,
+ 'a Lead can clear a deleted other-Branch failure');
 reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000003341',true);

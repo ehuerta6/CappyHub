@@ -5,10 +5,9 @@ import {
 } from "@/lib/search-params";
 
 const eventListStatusSchema = searchParamStringSchema.transform((value) => {
-  const normalized = value === "archived" ? "deleted" : value;
-  return (
-    ["upcoming", "happening", "past", "cancelled", "deleted"] as const
-  ).find((status) => status === normalized);
+  return (["upcoming", "happening", "past", "cancelled"] as const).find(
+    (status) => status === value,
+  );
 });
 
 export const eventListFiltersSchema = zod.object({

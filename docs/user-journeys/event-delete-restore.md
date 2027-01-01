@@ -1,12 +1,11 @@
-# Event Delete/Restore and Points
+# Permanently deleting Events and linked Points
 
-**Actor:** an authorized Event manager under the existing Event-management scope (Admin, Event executive, or a Lead whose Branch intersects the Event). **Entry:** the Event detail or manager Events view.
+1. An authorized Event manager opens an Event in a writable period or outside the configured periods and chooses **Delete**. For a recurring Event, the manager selects one occurrence, this and following occurrences, or the entire series.
+2. The manager reviews the named occurrences, signups, shifts, Member check-ins, linked Points and Task links. Cancel or Escape closes the dialog. Typing `DELETE` enables the final button without submitting the form.
+3. On confirmation, the database checks authority and period eligibility for every occurrence and recomputes the impact under lock. If the impact changed, the manager must review again. A failed check leaves all records unchanged.
+4. A successful transaction removes the occurrences and owned records. Officers, independent Tasks and their awards remain. The audit entry records the affected IDs. There is no Restore action.
+5. When the Google Calendar mirror is enabled, the server removes the affected external entries after commit. If cleanup fails, an authorized manager can retry the removal from **Google Calendar needs attention** in Events.
 
-1. The manager deletes one Event occurrence. The trusted mutation checks scope and records the lifecycle change.
-2. The Event leaves routine lists and Calendar views. Its row, signups, Time Slots, recurrence identity, and audit history remain. Event-linked Point transactions are suspended from active totals according to the lifecycle contract.
-3. If Google Calendar synchronization fails after the Cappy Hub change, the failure is visible to an authorized manager and can be retried from current Cappy Hub state.
-4. A manager restores the deleted Event from the Deleted view. Only transactions suspended by that deletion are reactivated; eligible source-derived participation is reconciled. Independently removed awards are not restored.
+Cancellation is a separate reversible action. The migration leaves legacy archived and logically deleted rows intact.
 
-**Important boundaries:** historical Cancelled and archived Event states retain their own behavior; restoring one occurrence does not restore unrelated series occurrences. Calendar sync is one-way and post-commit.
-
-**Sources:** [Event contract](../product/events.md), [authorization](../product/authorization.md), [lifecycle and recurrence](../product/recurrence-lifecycles.md), [Google Calendar operations](../google-calendar.md), `app/(protected)/events/actions.ts` (`deleteEvent`, `restoreEvent`, `retryGoogleCalendarSync`), migrations `20261031120000_recurrence_delete_restore.sql` and `20261031150000_google_calendar_recovery.sql`.
+See [Events](../product/events.md), [authorization](../product/authorization.md), [recurrence](../product/recurrence-lifecycles.md) and [Google Calendar recovery](../google-calendar.md).

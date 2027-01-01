@@ -5,7 +5,7 @@ import type { Database } from "@/lib/database.types";
 export type TaskWorkflowStatus =
   "open" | "in_progress" | "needs_approval" | "overdue" | "complete";
 export type TaskListSort = "urgency" | "newest";
-export type TaskListView = "current" | "past" | "all" | "deleted";
+export type TaskListView = "current" | "past" | "all";
 
 type TaskListQueryOptions = {
   view: TaskListView;
@@ -26,8 +26,6 @@ export function taskListDateFilters({
   today,
   dateRange,
 }: Pick<TaskListQueryOptions, "view" | "today" | "dateRange">) {
-  if (view === "deleted") return {};
-
   const from = dateRange?.from;
   const through = dateRange?.through;
   if (view === "past") return { from, through, before: today };
@@ -82,8 +80,7 @@ export function buildTaskListQuery(
     .from("tasks")
     .select(taskSelection, { count: "exact" });
 
-  if (view === "deleted") tasksQuery = tasksQuery.not("removed_at", "is", null);
-  else {
+  {
     tasksQuery = tasksQuery.is("removed_at", null);
     if (view === "current" || view === "past")
       tasksQuery = tasksQuery.is("no_longer_needed_at", null);
@@ -176,8 +173,8 @@ export function buildTaskListQuery(
   else
     tasksQuery = tasksQuery
       .order("due_date", {
-        ascending: view !== "deleted",
+        ascending: true,
       })
-      .order("id", { ascending: view !== "deleted" });
+      .order("id", { ascending: true });
   return tasksQuery;
 }

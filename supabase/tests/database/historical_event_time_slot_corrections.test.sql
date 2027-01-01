@@ -1,4 +1,8 @@
 begin;
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.delete_event(bigint),private.delete_event(bigint) to authenticated;
+grant execute on function public.restore_deleted_event(bigint),private.restore_deleted_event(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
@@ -71,8 +75,10 @@ values
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035804',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035802',true);
 select throws_ok($$select public.correct_historical_event_time_slots(-35801,-35802,array[-358103]::bigint[])$$,
-  'P0001','Event outside branch scope','a Lead cannot correct an Event outside managed branches');
+  'P0001','Event outside branch scope','Officer cannot correct historical slots');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035804',true);
 reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035802',true);
 set local role authenticated;
@@ -157,8 +163,10 @@ select is((select count(*) from public.event_time_slot_officers where event_id=-
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035801',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035802',true);
 select throws_ok($$select public.correct_historical_event_time_slots(-35803,-35802,array[-358301]::bigint[])$$,
-  'P0001','Event outside branch scope','the trusted RPC rejects an out-of-scope manager');
+  'P0001','Event outside branch scope','Officer cannot correct another Event');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000035801',true);
 select throws_ok($$select public.correct_historical_event_time_slots(-35804,-35802,array[-358401]::bigint[])$$,
   'P0001','Cancelled Events cannot be corrected','historical slot correction does not change legacy cancellation state');
 reset role;

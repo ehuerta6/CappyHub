@@ -23,13 +23,7 @@ const pageSchema = searchParamStringSchema.transform((value) => {
 export const taskListFiltersSchema = zod.object({
   q: searchParamStringSchema.transform((value) => value.trim().slice(0, 100)),
   view: searchParamStringSchema.transform((value) =>
-    value === "past"
-      ? value
-      : value === "all"
-        ? value
-        : value === "deleted" || value === "archived"
-          ? "deleted"
-          : undefined,
+    value === "past" ? value : value === "all" ? value : undefined,
   ),
   scope: searchParamStringSchema.transform((value) =>
     value === "mine" ? "mine" : value === "branch" ? "branch" : "all",

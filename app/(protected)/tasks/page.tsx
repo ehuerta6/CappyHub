@@ -104,16 +104,10 @@ export default async function TasksPage({
     rawScopeParam === "all" ||
     rawScopeParam === "mine" ||
     rawScopeParam === "branch";
-  const mayBrowseDeleted =
-    canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
-  const view =
-    filters.view === "deleted" && !mayBrowseDeleted
-      ? "current"
-      : (filters.view ?? "current");
+  const view = filters.view ?? "current";
   const defaultBoardScope =
     isBoardLayout &&
     !hasExplicitScope &&
-    view !== "deleted" &&
     status !== "overdue" &&
     status !== "needs_approval"
       ? "mine"
@@ -123,10 +117,7 @@ export default async function TasksPage({
       ? "all"
       : defaultBoardScope;
   const isPersonalBoard =
-    isBoardLayout &&
-    effectiveScope === "mine" &&
-    view !== "deleted" &&
-    status !== "needs_approval";
+    isBoardLayout && effectiveScope === "mine" && status !== "needs_approval";
   const { today, sunday } = currentDenverWeek(new Date());
   const returnTo = listReturnUrl("/tasks", {
     q: search,
@@ -144,10 +135,9 @@ export default async function TasksPage({
     period: params.period,
   });
   const supabase = await createClient();
-  const dateRange =
-    selectedPeriod && view !== "deleted"
-      ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
-      : undefined;
+  const dateRange = selectedPeriod
+    ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
+    : undefined;
   const dateFilters = taskListDateFilters({
     view,
     today,
@@ -163,11 +153,7 @@ export default async function TasksPage({
       branchId,
       assigneeId,
       assignedToOfficerId: effectiveScope === "mine" ? actor.id : undefined,
-      branchScope:
-        (view === "deleted" && isLead(actor) && !canSeeAllBranches(actor)) ||
-        effectiveScope === "branch"
-          ? actor.branchIds
-          : undefined,
+      branchScope: effectiveScope === "branch" ? actor.branchIds : undefined,
       dateRange,
       includeStartedAt,
     });
@@ -206,9 +192,7 @@ export default async function TasksPage({
     taskCountQuery = taskCountQuery
       .eq("assigned_to_me.officer_id", actor.id)
       .is("assigned_to_me.removed_at", null);
-  if (view === "deleted")
-    taskCountQuery = taskCountQuery.not("removed_at", "is", null);
-  else {
+  {
     taskCountQuery = taskCountQuery.is("removed_at", null);
     if ("from" in dateFilters && dateFilters.from)
       taskCountQuery = taskCountQuery.gte("due_date", dateFilters.from);
@@ -217,36 +201,30 @@ export default async function TasksPage({
     if ("before" in dateFilters && dateFilters.before)
       taskCountQuery = taskCountQuery.lt("due_date", dateFilters.before);
   }
-  if (view === "deleted" && isLead(actor) && !canSeeAllBranches(actor))
-    taskCountQuery = taskCountQuery.in("branch_id", actor.branchIds);
-
-  const mayReviewApprovals = mayBrowseDeleted;
+  const mayReviewApprovals =
+    canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
   const periodDateRange = selectedPeriod
     ? { from: selectedPeriod.starts_on, through: selectedPeriod.ends_on }
     : undefined;
-  const overdueCountQuery =
-    view === "deleted"
-      ? Promise.resolve({ count: 0, error: null })
-      : buildTaskListQuery(supabase, {
-          view: "current",
-          sort: "urgency",
-          today,
-          status: "overdue",
-          dateRange: periodDateRange,
-          includeStartedAt: false,
-        }).limit(1);
-  const needsApprovalCountQuery =
-    mayReviewApprovals && view !== "deleted"
-      ? buildTaskListQuery(supabase, {
-          view: "current",
-          sort: "urgency",
-          today,
-          status: "needs_approval",
-          branchScope: !canSeeAllBranches(actor) ? actor.branchIds : undefined,
-          dateRange: periodDateRange,
-          includeStartedAt: false,
-        }).limit(1)
-      : Promise.resolve({ count: 0, error: null });
+  const overdueCountQuery = buildTaskListQuery(supabase, {
+    view: "current",
+    sort: "urgency",
+    today,
+    status: "overdue",
+    dateRange: periodDateRange,
+    includeStartedAt: false,
+  }).limit(1);
+  const needsApprovalCountQuery = mayReviewApprovals
+    ? buildTaskListQuery(supabase, {
+        view: "current",
+        sort: "urgency",
+        today,
+        status: "needs_approval",
+        branchScope: !canSeeAllBranches(actor) ? actor.branchIds : undefined,
+        dateRange: periodDateRange,
+        includeStartedAt: false,
+      }).limit(1)
+    : Promise.resolve({ count: 0, error: null });
 
   const [
     initialTasksResult,
@@ -340,7 +318,7 @@ export default async function TasksPage({
     return merged;
   })();
   const visibleTaskCount = isBoardLayout ? boardTasks.length : tasks.length;
-  const deletedTasks = view === "deleted" ? tasks : [];
+
   const organizedTasks = organizeTaskList(tasks, view, today, sunday, sort);
   const isNonDefaultScope = isBoardLayout
     ? effectiveScope !== "mine"
@@ -807,7 +785,6 @@ export default async function TasksPage({
             <option value="current">Current</option>
             <option value="past">Past</option>
             <option value="all">All</option>
-            {mayBrowseDeleted && <option value="deleted">Deleted</option>}
           </select>
         </label>
         <label className="min-w-40">
@@ -865,7 +842,7 @@ export default async function TasksPage({
         </div>
       </ListFilterBar>
 
-      {view !== "deleted" && visibleTaskCount > 0 && (
+      {visibleTaskCount > 0 && (
         <SectionHeading
           title={selectedPeriod?.name ?? "Tasks"}
           description={`${visibleTaskCount} task${visibleTaskCount === 1 ? "" : "s"}`}
@@ -885,13 +862,7 @@ export default async function TasksPage({
           your filters to see more.
         </p>
       )}
-      {view === "deleted" ? (
-        deletedTasks.length ? (
-          renderGroup("Deleted tasks", deletedTasks, false, false)
-        ) : (
-          <CappyEmptyState scene="detective" title="No deleted Tasks." />
-        )
-      ) : filteredToNothing ? (
+      {filteredToNothing ? (
         <CappyEmptyState
           scene="detective"
           title="No tasks match these filters."

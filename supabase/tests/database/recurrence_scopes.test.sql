@@ -43,9 +43,19 @@ declare row_id bigint:=pg_temp.id(p_label,n); series_id bigint; revision integer
 begin
  if (select domain from pg_temp.fixtures where label=p_label)='event' then
   select e.recurrence_series_id,s.revision into series_id,revision from public.events e join public.event_series s on s.id=e.recurrence_series_id where e.id=row_id;
+  if p_operation='remove' then
+    perform public.permanent_occurrence_delete('event',row_id,p_scope,series_id,revision,
+      (select impact from public.permanent_occurrence_delete('event',row_id,p_scope,series_id,revision,'','',false)),'DELETE',true);
+    return row_id;
+  end if;
   return public.mutate_recurring_event(row_id,p_scope,p_operation,gen_random_uuid(),series_id,revision,p_patch,p_rule,p_dates);
  else
   select t.recurrence_series_id,s.revision into series_id,revision from public.tasks t join public.task_series s on s.id=t.recurrence_series_id where t.id=row_id;
+  if p_operation='remove' then
+    perform public.permanent_occurrence_delete('task',row_id,p_scope,series_id,revision,
+      (select impact from public.permanent_occurrence_delete('task',row_id,p_scope,series_id,revision,'','',false)),'DELETE',true);
+    return row_id;
+  end if;
   return public.mutate_recurring_task(row_id,p_scope,p_operation,gen_random_uuid(),series_id,revision,p_patch,p_rule,p_dates);
  end if;
 end $$;
@@ -67,8 +77,8 @@ select is((select name from events where id=pg_temp.id('event-fields',2)),'Only 
 select is((select count(*) from event_officers where event_id in (select unnest(ids) from pg_temp.fixtures where label='event-fields')),2::bigint,'all Event signups preserved');
 select lives_ok($$select pg_temp.mutate('event-fields',2,'occurrence','remove')$$,'individual Event removal');
 select ok((select deleted_at is null from events where id=pg_temp.id('event-fields',1)),'individual removal leaves sibling active');
-select lives_ok($$select pg_temp.mutate('event-fields',1,'series','remove')$$,'whole-series Event logical removal');
-select is((select count(*) from events where id in (select unnest(ids) from pg_temp.fixtures where label='event-fields') and deleted_at is not null),3::bigint,'all Event rows retained with removal markers');
+select lives_ok($$select pg_temp.mutate('event-fields',1,'series','remove')$$,'whole-series Event permanent removal');
+select is((select count(*) from events where id in (select unnest(ids) from pg_temp.fixtures where label='event-fields')),0::bigint,'all selected rows physically removed');
 select ok((select retired from event_series where id=(select series_id from pg_temp.fixtures where label='event-fields')),'removed Event series retired');
 reset role;
 select pg_temp.fixture('event-50','event',50,'2099-09-21',7);
@@ -78,7 +88,7 @@ select is((select count(*) from events where id in (select unnest(ids) from pg_t
 select is((select recurrence_rule from event_series where id=(select series_id from pg_temp.fixtures where label='event-50')),'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO;UNTIL=20991019','event canonical rule stops at occurrence five');
 select is(public.mutate_recurring_event(pg_temp.id('event-50',1),'occurrence','edit','00000000-0000-4000-8000-000000000685',(select series_id from pg_temp.fixtures where label='event-50'),1,'{"name":"Retry title"}'),pg_temp.id('event-50',1),'event initial request succeeds');
 select is(public.mutate_recurring_event(pg_temp.id('event-50',1),'occurrence','edit','00000000-0000-4000-8000-000000000685',(select series_id from pg_temp.fixtures where label='event-50'),1,'{"name":"Retry title"}'),pg_temp.id('event-50',1),'event exact retry succeeds after revision change');
-select throws_ok($$select public.mutate_recurring_event(pg_temp.id('event-50',1),'series','remove',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='event-50'),1)$$,'P0001','Series changed; reload and try again','event stale mutation rejected');
+select throws_ok($$select public.mutate_recurring_event(pg_temp.id('event-50',1),'series','edit',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='event-50'),1)$$,'P0001','Series changed; reload and try again','event stale mutation rejected');
 reset role;
 select pg_temp.fixture('task-50','task',50,'2099-09-21',7);
 set local role authenticated;
@@ -87,7 +97,7 @@ select is((select count(*) from tasks where id in (select unnest(ids) from pg_te
 select is((select recurrence_rule from task_series where id=(select series_id from pg_temp.fixtures where label='task-50')),'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO;UNTIL=20991019','task canonical rule stops at occurrence five');
 select is(public.mutate_recurring_task(pg_temp.id('task-50',1),'occurrence','edit','00000000-0000-4000-8000-000000000686',(select series_id from pg_temp.fixtures where label='task-50'),1,'{"title":"Retry title"}'),pg_temp.id('task-50',1),'task initial request succeeds');
 select is(public.mutate_recurring_task(pg_temp.id('task-50',1),'occurrence','edit','00000000-0000-4000-8000-000000000686',(select series_id from pg_temp.fixtures where label='task-50'),1,'{"title":"Retry title"}'),pg_temp.id('task-50',1),'task exact retry succeeds after revision change');
-select throws_ok($$select public.mutate_recurring_task(pg_temp.id('task-50',1),'series','remove',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-50'),1)$$,'P0001','Series changed; reload and try again','task stale mutation rejected');
+select throws_ok($$select public.mutate_recurring_task(pg_temp.id('task-50',1),'series','edit',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-50'),1)$$,'P0001','Series changed; reload and try again','task stale mutation rejected');
 reset role;
 select pg_temp.fixture('event-schedule','event',5);
 insert into event_officers values(pg_temp.id('event-schedule',2),-683);
@@ -133,11 +143,11 @@ set local role authenticated;
 select lives_ok($$select pg_temp.mutate('event-history',1,'series','edit','{"name":"Historical title"}')$$,'processed Event series metadata editable');
 select throws_ok($$select pg_temp.mutate('event-history',1,'series','cancel')$$,'P0001','This event cannot be cancelled','processed Event cannot be bulk cancelled');
 select lives_ok($$select pg_temp.mutate('event-history',1,'series','edit','{}','RRULE:FREQ=DAILY;INTERVAL=1;COUNT=3',array['2020-10-01'::date,'2020-10-02','2020-10-03'])$$,'processed Event schedule edit preserves awards and processing snapshots');
-select lives_ok($$select pg_temp.mutate('event-history',1,'series','remove')$$,'processed Event logical removal follows existing domain behavior');
+select lives_ok($$select pg_temp.mutate('event-history',1,'series','remove')$$,'processed Event permanent removal follows existing domain behavior');
 reset role;
-select is((select jsonb_agg(to_jsonb(p) order by id) from point_transactions p where event_id=pg_temp.id('event-history',1)),
- (select jsonb_agg(to_jsonb(p) order by id) from preserved_event_points p),'processed participation transactions unchanged');
-select is((select count(*) from event_officers where event_id=pg_temp.id('event-history',1)),1::bigint,'removed historical Event signup retained');
+select is((select count(*) from point_transactions where event_id=pg_temp.id('event-history',1)),0::bigint,'processed participation removed');
+
+select is((select count(*) from event_officers where event_id=pg_temp.id('event-history',1)),0::bigint,'signup removed');
 select pg_temp.fixture('event-cancel','event');
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('event-cancel',2,'occurrence','cancel')$$,'cancel this occurrence');
@@ -176,9 +186,9 @@ select pg_temp.fixture('task-remove','task');
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('task-remove',2,'occurrence','remove')$$,'remove this Task occurrence');
 select lives_ok($$select pg_temp.mutate('task-remove',1,'series','edit','{}','RRULE:FREQ=DAILY;INTERVAL=1;COUNT=3',array['2099-04-01'::date,'2099-04-02','2099-04-03'])$$,'schedule edit keeps removed slot as exception');
-select ok((select removed_at is not null from tasks where id=pg_temp.id('task-remove',2)),'removed Task is not silently restored');
+select ok(not exists(select from tasks where id=pg_temp.id('task-remove',2)),'deleted Task is not silently restored');
 select lives_ok($$select pg_temp.mutate('task-remove',1,'series','remove')$$,'whole Task series removal');
-select ok((select retired from task_series where id=(select recurrence_series_id from tasks where id=pg_temp.id('task-remove',1))),'entire removed Task series retired');
+select ok((select retired from task_series where id=(select series_id from pg_temp.fixtures where label='task-remove')),'entire removed Task series retired');
 reset role;
 select pg_temp.fixture('event-auth','event');
 insert into event_branches select unnest((select ids from pg_temp.fixtures where label='event-auth')),id from branches where name in ('intro','icpc');
@@ -188,9 +198,11 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682'
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('event-auth',1,'series','edit','{"location":"Lead room"}')$$,'Lead manages multi-branch Event series');
 select lives_ok($$select pg_temp.mutate('global-auth',1,'series','edit','{"location":"Global room"}')$$,'Lead may edit a global Event recurrence');
-select throws_ok($$select pg_temp.mutate('global-auth',1,'series','remove')$$,'P0001','Event outside branch scope','Lead recurrence edit scope does not grant series removal');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
+select throws_ok($$select pg_temp.mutate('global-auth',1,'series','remove')$$,'P0001','Event outside branch scope','Officer cannot remove global series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682',true);
 select lives_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"description":"Lead details"}')$$,'Lead manages Task own branch');
-select throws_ok($$select pg_temp.mutate('task-auth',1,'series','edit',jsonb_build_object('branch_id',(select id from branches where name='icpc')))$$,'P0001','Task outside branch scope','Task destination branch authorization unchanged');
+select lives_ok($$select pg_temp.mutate('task-auth',1,'series','edit',jsonb_build_object('branch_id',(select id from branches where name='icpc')))$$,'Lead changes Task destination Branch');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
 select throws_ok($$select pg_temp.mutate('event-auth',1,'series','remove')$$,'P0001','Event outside branch scope','ordinary Officer cannot remove Event series');
 select throws_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"title":"Forbidden"}')$$,'P0001','Task outside branch scope','ordinary Officer cannot edit recurring Tasks');
@@ -198,10 +210,10 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000684'
 select lives_ok($$select pg_temp.mutate('global-auth',1,'series','edit','{"name":"Executive global"}')$$,'Event executive manages global series');
 select lives_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"title":"Executive Task"}')$$,'Event executive manages Task series');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000681',true);
-select throws_ok($$select pg_temp.mutate('task-auth',1,'invalid','remove')$$,'P0001','Invalid recurrence scope or operation','trusted scope enum enforced');
+select throws_ok($$select pg_temp.mutate('task-auth',1,'invalid','remove')$$,'P0001','Invalid recurrence scope','trusted scope enum enforced');
 select throws_ok($$select pg_temp.mutate('event-auth',1,'series','edit','{"status":"upcoming"}')$$,'P0001','Invalid recurrence edit fields','workflow fields cannot enter edit patch');
 select throws_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"due_date":"2099-05-01"}')$$,'P0001','Invalid recurrence edit fields','bulk date patch requires validated canonical schedule');
-select throws_ok($$select public.mutate_recurring_task(pg_temp.id('task-auth',1),'series','remove',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-remove'),0)$$,'P0001','Series changed; reload and try again','forged retired series identity rejected');
+select throws_ok($$select public.mutate_recurring_task(pg_temp.id('task-auth',1),'series','edit',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-remove'),0)$$,'P0001','Series changed; reload and try again','forged retired series identity rejected');
 reset role;
 select throws_ok($$set local role anon; select public.mutate_recurring_task(1,'series','remove',gen_random_uuid(),1,0)$$,'42501',null,'anonymous users cannot execute mutation RPC');
 select ok(exists(select 1 from audit_logs where action='event.series_edit' and details ?& array['scope','boundary','before','after','affected_occurrence_ids','operation','request_key','selected_occurrence_id'] and actor_id='00000000-0000-4000-8000-000000000681'),'series audit records actor boundary scope definitions affected rows and operation');
@@ -221,17 +233,21 @@ insert into task_officer_assignments(task_id,officer_id,assigned_by,completed_at
 insert into point_transactions(officer_id,task_id,points,reason,award_type,created_by)
 values(-683,pg_temp.id('task-completed-only',2),3,'Recurring award','task','00000000-0000-4000-8000-000000000681');
 set local role authenticated;
-select throws_ok($$select pg_temp.mutate('task-completed-only',2,'following','remove')$$,'P0001','Completed or awarded Tasks must be deleted individually',
-  'awarded or completed Task blocks following removal');
-select is((select count(*) from tasks where id in (pg_temp.id('task-completed-only',2),pg_temp.id('task-completed-only',3)) and removed_at is null),2::bigint,
-  'failed following removal rolls back every Task delete');
-select is((select revision from task_series where id=(select series_id from pg_temp.fixtures where label='task-completed-only')),0,
-  'failed following removal leaves the series revision unchanged');
-select throws_ok($$select pg_temp.mutate('task-completed-only',1,'series','remove')$$,'P0001','Completed or awarded Tasks must be deleted individually',
-  'awarded or completed Task also blocks whole-series removal');
-select is((select count(*) from tasks where id in (select unnest(ids) from pg_temp.fixtures where label='task-completed-only') and removed_at is null),3::bigint,
-  'failed whole-series removal preserves every occurrence');
-select throws_ok($$select mutate_recurring_task(pg_temp.id('task-auth',1),'series','remove',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-completed-only'),0)$$,'P0001','Occurrence does not belong to this series','trusted boundary verifies occurrence belongs to claimed series');
+select throws_ok($$select mutate_recurring_task(pg_temp.id('task-auth',1),'series','edit',gen_random_uuid(),(select series_id from pg_temp.fixtures where label='task-completed-only'),0)$$,'P0001','Occurrence does not belong to this series','trusted boundary verifies occurrence belongs to claimed series');
+select lives_ok($$select pg_temp.mutate('task-completed-only',2,'following','remove')$$,'authorized following scope removes completed Tasks');
+select is((select count(*) from tasks where id in (select unnest(ids) from pg_temp.fixtures where label='task-completed-only')),1::bigint,'only earlier occurrence survives');
+select is((select count(*) from point_transactions where task_id=pg_temp.id('task-completed-only',2)),0::bigint,'Task award removed');
+select is((select count(*) from task_officer_assignments where task_id=pg_temp.id('task-completed-only',3)),0::bigint,'Task completion removed');
+
+
+
+
+
+
+
+
+
+
 reset role;
 select pg_temp.fixture('task-shortened-protected','task',3,'2099-05-01');
 insert into point_transactions(officer_id,task_id,points,reason,award_type,created_by)
@@ -286,7 +302,9 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682'
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('mixed-event-auth',1,'series','edit','{"name":"Cross-Branch edit"}')$$,'Lead manages every Event in a recurrence across Branches');
 select is((select name from events where id=pg_temp.id('mixed-event-auth',1)),'Cross-Branch edit','authorized Event series edit is saved');
-select throws_ok($$select pg_temp.mutate('mixed-task-auth',1,'series','remove')$$,'P0001','Task outside branch scope','Lead must be authorized for every affected Task branch');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
+select throws_ok($$select pg_temp.mutate('mixed-task-auth',1,'series','remove')$$,'P0001','Task outside branch scope','Officer cannot remove mixed Task series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682',true);
 select ok((select removed_at is null from tasks where id=pg_temp.id('mixed-task-auth',1)),'unauthorized Task sibling rolls back earlier removal');
 reset role;
 select ok(not has_function_privilege('authenticated','private.save_event_fields(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)','EXECUTE'),'internal cancelled-sibling field saver is unavailable to direct clients');

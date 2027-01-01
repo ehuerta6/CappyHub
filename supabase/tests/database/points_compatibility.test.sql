@@ -2,6 +2,15 @@
 -- and corrected eligibility, without guessing the intent of legacy removals.
 -- No production IDs/data; all rows, snapshots and test constraints roll back.
 begin;
+-- Build pre-migration logical removal fixtures only. These grants roll back with this test.
+grant execute on function public.void_warning(bigint), private.void_warning(bigint) to authenticated;
+grant execute on function public.remove_participation_award(bigint), private.remove_participation_award(bigint) to authenticated;
+
+-- Exercise historical archive fixtures only. These grants roll back with this test.
+grant execute on function public.remove_event(bigint),private.remove_event(bigint) to authenticated;
+grant execute on function private.restore_deleted_event(bigint),public.restore_deleted_event(bigint) to authenticated;
+grant execute on function public.restore_event_archive(bigint),private.restore_event_archive(bigint) to authenticated;
+
 alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
@@ -56,10 +65,12 @@ select throws_ok($$select remove_participation_award(0)$$,'P0001','Admin require
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032603',true);
 select throws_ok($$select remove_participation_award(0)$$,'P0001','Admin required','ordinary Officer cannot remove awards');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032602',true);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032603',true);
 select throws_ok($$select save_event_with_links('Synthetic premature processing','Issue 326 regression',
  (select id from event_types where name='Meeting'),'TBA','2099-09-20',
  '2099-09-20 09:00-06','2099-09-20 11:00-06',array[(select id from branches where name='icpc')],-32601)$$,
- 'P0001','Event outside branch scope','out-of-scope Lead cannot correct the Event');
+ 'P0001','Event outside branch scope','Officer cannot correct Event schedule');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032602',true);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000032601',true);
 select results_eq($$select remove_participation_award(id) from point_transactions where event_id=-32601 order by id$$,
  $$values (true),(true),(true),(true),(true)$$,'Admin removes the five premature awards');

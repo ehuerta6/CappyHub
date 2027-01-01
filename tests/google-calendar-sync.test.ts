@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/service", () => ({
+  createServiceClient: () => ({ rpc: mocks.recordResults }),
+}));
 vi.mock("@/lib/google-calendar-auth", () => ({
   googleCalendarSyncEnabled: mocks.enabled,
   googleCalendarAccessToken: mocks.accessToken,
@@ -147,6 +150,36 @@ describe("direct Google Calendar Event synchronization", () => {
     expect(mocks.remove).toHaveBeenCalledWith(googleCalendarEventId(42));
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    "reopens cleanup when a delayed publish races permanent deletion (lost response %s)",
+    async (lostResponse) => {
+      const canonical = [event];
+      mocks.upsert.mockImplementationOnce(async () => {
+        canonical.pop();
+        if (lostResponse) throw new Error("Lost Google response");
+      });
+      mocks.recordResults
+        .mockResolvedValueOnce({ data: true, error: null })
+        .mockResolvedValueOnce({
+          data: [{ event_id: 42, revision: 2 }],
+          error: null,
+        })
+        .mockResolvedValueOnce({ data: true, error: null });
+      await expect(
+        syncGoogleCalendarEvents([42], setEvents(canonical)),
+      ).resolves.toBe(false);
+      expect(mocks.recordResults).toHaveBeenCalledWith(
+        "retry_deleted_calendar_event",
+        { p_event_id: 42 },
+      );
+      expect(mocks.remove).toHaveBeenCalledWith(googleCalendarEventId(42));
+      expect(mocks.recordResults).toHaveBeenCalledWith(
+        "complete_calendar_deletion",
+        { p_event_id: 42, p_revision: 2 },
+      );
+    },
+  );
 
   it("follows an in-flight upsert with a removal when the Event is now deleted", async () => {
     const canonical = [event];

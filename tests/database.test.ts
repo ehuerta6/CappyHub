@@ -455,10 +455,10 @@ it("restricts self-reported Task completion, reviews it, and awards only approve
       select set_config('request.jwt.claim.sub','${otherOfficerAuth}',true);
       select public.self_complete_task_assignment(${otherBranchTaskId},'none'); commit;
       begin; set local role authenticated;
-      select set_config('request.jwt.claim.sub','${leadAuth}',true);
+      select set_config('request.jwt.claim.sub','${officerAuth}',true);
       do $$ begin
         perform public.approve_task_assignment_completion(${otherBranchTaskId},${otherOfficerId},'none');
-        raise exception 'cross-Branch approval should fail';
+        raise exception 'ordinary Officer approval should fail';
       exception when others then
         if sqlerrm not like '%Task outside branch scope%' then raise; end if;
       end $$; commit;
@@ -1156,7 +1156,7 @@ it("serializes historical Task corrections with processor retries without duplic
   }
 }, 30_000);
 
-it("serializes concurrent Task delete and restore without duplicate awards or audits", async () => {
+it("serializes concurrent Task deletion attempts without duplicate audits", async () => {
   const id = -332900;
   const admin = "00000000-0000-4000-8000-000000332900";
   runSql(`
@@ -1181,7 +1181,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
       select pg_catalog.pg_sleep(1.5);
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${admin}',true);
-      select public.remove_task(${id});
+      select public.permanent_occurrence_delete('task',${id},'occurrence',0,0,(select impact from public.permanent_occurrence_delete('task',${id},'occurrence',0,0,'','',false)),'DELETE',true);
       commit;
     `);
     await deletion.waitFor("TASK_DELETE_LOCKED");
@@ -1190,7 +1190,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
       begin;
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${admin}',true);
-      select public.restore_task(${id});
+      select public.permanent_occurrence_delete('task',${id},'occurrence',0,0,(select impact from public.permanent_occurrence_delete('task',${id},'occurrence',0,0,'','',false)),'DELETE',true);
       commit;
     `);
     const [deleteResult, restoreResult] = await Promise.all([
@@ -1199,17 +1199,18 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
     ]);
 
     expect(deleteResult.code, deleteResult.errors).toBe(0);
-    expect(restoreResult.code, restoreResult.errors).toBe(0);
+    expect(restoreResult.code).not.toBe(0);
+    expect(restoreResult.errors).toContain("Task not found");
     expect(Date.now() - restoreStartedAt).toBeGreaterThan(500);
     expect(
       runSql(
-        `select removed_at is null from public.tasks where id=${id};`,
+        `select not exists(select from public.tasks where id=${id});`,
       ).trim(),
     ).toBe("t");
     expect(
-      runSql(`select count(*)||':'||sum(points) from public.point_transactions
+      runSql(`select count(*) from public.point_transactions
         where task_id=${id} and award_type='task' and removed_at is null;`).trim(),
-    ).toBe("1:5");
+    ).toBe("0");
     expect(
       runSql(`select count(*) from public.audit_logs where action='task.deleted'
         and entity_id='${id}';`).trim(),
@@ -1217,7 +1218,7 @@ it("serializes concurrent Task delete and restore without duplicate awards or au
     expect(
       runSql(`select count(*) from public.audit_logs where action='task.restored'
         and entity_id='${id}';`).trim(),
-    ).toBe("1");
+    ).toBe("0");
   } finally {
     runSql(`
       delete from public.audit_logs where actor_officer_id=${id} or entity_id='${id}'
@@ -1261,7 +1262,7 @@ it("serializes concurrent recurring lifecycle requests using the series revision
       select pg_catalog.pg_sleep(1.5);
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${actor}',true);
-      select public.mutate_recurring_event_lifecycle(${id},'following','delete','${firstRequest}',${id},0);
+      select public.permanent_occurrence_delete('event',${id},'following',${id},0,(select impact from public.permanent_occurrence_delete('event',${id},'following',${id},0,'','',false)),'DELETE',true);
       commit;
     `);
     await firstMutation.waitFor("RECURRING_LIFECYCLE_LOCKED");
@@ -1269,7 +1270,7 @@ it("serializes concurrent recurring lifecycle requests using the series revision
       begin;
       set local role authenticated;
       select set_config('request.jwt.claim.sub','${actor}',true);
-      select public.mutate_recurring_event_lifecycle(${id},'series','delete','${secondRequest}',${id},0);
+      select public.permanent_occurrence_delete('event',${id},'series',${id},0,(select impact from public.permanent_occurrence_delete('event',${id},'series',${id},0,'','',false)),'DELETE',true);
       commit;
     `);
     const [firstResult, staleResult] = await Promise.all([
@@ -1283,23 +1284,16 @@ it("serializes concurrent recurring lifecycle requests using the series revision
     );
     expect(
       runSql(
-        `select count(*) from public.events where recurrence_series_id=${id} and deleted_at is not null;`,
+        `select count(*) from public.events where recurrence_series_id=${id};`,
       ).trim(),
-    ).toBe("2");
+    ).toBe("0");
     expect(
       runSql(`select revision from public.event_series where id=${id};`).trim(),
     ).toBe("1");
-    expect(
-      runSql(`set role authenticated; select set_config('request.jwt.claim.sub','${actor}',false);
-        select public.mutate_recurring_event_lifecycle(${id},'series','restore','${restoreRequest}',${id},1);`),
-    ).toContain("{-333290,-333291}");
-    expect(
-      runSql(
-        `select count(*) from public.events where recurrence_series_id=${id} and deleted_at is null;`,
-      ).trim(),
-    ).toBe("2");
   } finally {
     runSql(`
+      delete from private.calendar_deletions where event_id in (${id},${id - 1});
+      delete from private.deleted_schedule_keys where series_id=${id};
       delete from private.recurrence_lifecycle_occurrences
         where delete_request_key in ('${firstRequest}','${restoreRequest}');
       delete from private.recurrence_lifecycle_mutations
@@ -1461,15 +1455,95 @@ it("serializes concurrent Warning creation at the three-warning threshold", asyn
     expect(
       runSql(`select count(*) from public.notifications
         where kind='warning.threshold' and recipient_officer_id=${leadId}
-          and href='/officers/${officerId}';`).trim(),
+          and href='/officers/${officerId}?period=none';`).trim(),
     ).toBe("1");
   } finally {
     runSql(`
       delete from public.officer_warnings where officer_id=${officerId};
-      delete from public.notifications where href='/officers/${officerId}';
+      delete from public.notifications where href like '/officers/${officerId}%';
       delete from public.audit_logs where details->>'officer_id'='${officerId}';
       delete from public.officers where id in (${officerId},${leadId},${firstAdminId},${secondAdminId});
       delete from auth.users where id in ('${firstActor}','${secondActor}');
+    `);
+  }
+}, 30_000);
+
+it("acquires period locks before Warning rows during concurrent boundary edits", async () => {
+  const warningId = -333410;
+  const officerId = -333411;
+  const adminId = -333412;
+  const actor = "00000000-0000-4000-8000-000000333412";
+  const applicationName = "cappy-warning-period-lock-order";
+  const localToday = runSql(
+    "select (statement_timestamp() at time zone 'America/Denver')::date;",
+  ).trim();
+  runSql(`
+    insert into auth.users(id,email) values
+      ('${actor}','warning-period-lock-admin@example.test');
+    insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
+      values (${officerId},'Warning period lock target','warning-period-lock-target@example.test',
+        (select id from public.positions where name='Officer'),'active','officer',null),
+        (${adminId},'Warning period lock admin','warning-period-lock-admin@example.test',
+        (select id from public.positions where name='Officer'),'active','admin','${actor}');
+    insert into public.academic_periods(id,name,starts_on,ends_on) values
+      (${warningId},'Lock period first',date '${localToday}'-30,date '${localToday}'),
+      (${warningId - 1},'Lock period second',date '${localToday}'+1,date '${localToday}'+30);
+    insert into public.officer_warnings(id,officer_id,reason,status,created_at)
+      values (${warningId},${officerId},'Concurrent period warning','approved',now());
+  `);
+  try {
+    const boundaryEdit = startSql(`
+      begin;
+      select set_config('application_name','${applicationName}-boundary',true);
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','${actor}',true);
+      select pg_catalog.pg_advisory_xact_lock(421,1);
+      \\echo PERIOD_LOCKED
+      select pg_catalog.pg_sleep(1.5);
+      select public.move_academic_period_boundary(${warningId},${warningId - 1},
+        date '${localToday}',date '${localToday}'+1);
+      commit;
+    `);
+    await boundaryEdit.waitFor("PERIOD_LOCKED");
+    const warningEdit = startSql(`
+      begin;
+      select set_config('application_name','${applicationName}-warning',true);
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','${actor}',true);
+      select public.update_warning(${warningId},'Edited after period boundary');
+      commit;
+    `);
+    const waitDeadline = Date.now() + 10_000;
+    let waitingForPeriodLock = false;
+    while (!waitingForPeriodLock && Date.now() < waitDeadline) {
+      waitingForPeriodLock =
+        runSql(`select count(*) from pg_catalog.pg_stat_activity
+          where application_name='${applicationName}-warning' and wait_event_type='Lock';`).trim() ===
+        "1";
+      if (!waitingForPeriodLock)
+        await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    expect(waitingForPeriodLock).toBe(true);
+    const [boundaryResult, warningResult] = await Promise.all([
+      boundaryEdit.closed,
+      warningEdit.closed,
+    ]);
+    expect(boundaryResult.code, boundaryResult.errors).toBe(0);
+    expect(warningResult.code, warningResult.errors).toBe(0);
+    expect(
+      runSql(
+        `select reason from public.officer_warnings where id=${warningId};`,
+      ).trim(),
+    ).toBe("Edited after period boundary");
+  } finally {
+    runSql(`
+      delete from public.officer_warnings where id=${warningId};
+      delete from public.notifications where recipient_officer_id in (${officerId},${adminId})
+        and (entity_id=${warningId} or href like '/officers/${officerId}%');
+      delete from public.audit_logs where entity_id in ('${warningId}','${warningId}','${warningId - 1}');
+      delete from public.academic_periods where id in (${warningId},${warningId - 1});
+      delete from public.officers where id in (${officerId},${adminId});
+      delete from auth.users where id='${actor}';
     `);
   }
 }, 30_000);

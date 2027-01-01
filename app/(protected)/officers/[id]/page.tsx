@@ -1,3 +1,4 @@
+import { warningPeriodKey } from "@/lib/warning-period";
 import ContextualBackLink from "@/components/ui/contextual-back-link";
 import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { CappyPeek } from "@/components/mascot/cappy-peek";
@@ -61,7 +62,6 @@ import {
   CreateWarningForm,
   DeleteWarningForm,
   EditWarningForm,
-  RestoreWarningForm,
 } from "../warning-forms";
 import TransactionForm from "../../points/transaction-form";
 import type { Tables } from "@/lib/database.types";
@@ -105,13 +105,12 @@ export default async function OfficerDetailPage({
     ]);
   const periodSelection = resolveAcademicPeriod(context.period, periodData);
   const selectedPeriod = periodSelection.period;
+  const warningKey = warningPeriodKey(selectedPeriod, periodData);
   const { returnTo } = context;
   const safeReturnDestination =
     safeReturnTo(returnTo) ?? listReturnUrl("/officers", context);
   const warningView =
-    context.warningStatus === "deleted" || context.warningStatus === "all"
-      ? context.warningStatus
-      : "active";
+    context.warningStatus === "all" ? context.warningStatus : "active";
   if (!/^-?[1-9]\d*$/.test(officerIdParam)) notFound();
   const officerId = Number(officerIdParam);
   const { data: officer, error } = await supabase
@@ -135,19 +134,10 @@ export default async function OfficerDetailPage({
       .from("officer_warnings")
       .select("*")
       .eq("officer_id", officer.id);
-    if (!isAdmin(actor)) {
-      query = query
-        .eq("status", "approved")
-        .is("voided_at", null)
-        .is("deleted_at", null);
-    } else if (warningView === "deleted") {
-      query = query.not("deleted_at", "is", null);
-    } else if (warningView !== "all") {
-      query = query
-        .eq("status", "approved")
-        .is("voided_at", null)
-        .is("deleted_at", null);
-    }
+    if (selectedPeriod) query = query.eq("period_key", warningKey);
+    query = query.is("deleted_at", null);
+    if (!isAdmin(actor) || warningView !== "all")
+      query = query.eq("status", "approved").is("voided_at", null);
     return query
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
@@ -257,6 +247,7 @@ export default async function OfficerDetailPage({
           .from("officer_warnings")
           .select("id", { count: "exact", head: true })
           .eq("officer_id", officer.id)
+          .eq("period_key", warningKey)
           .eq("status", "approved")
           .is("voided_at", null)
           .is("deleted_at", null)
@@ -680,7 +671,9 @@ export default async function OfficerDetailPage({
                 size={14}
                 className={approvedCount >= 3 ? "text-warning" : "text-subtle"}
               />
-              <span>Approved warnings</span>
+              <span>
+                Approved warnings · {selectedPeriod?.name ?? "Current window"}
+              </span>
             </p>
             <p className="m-0 mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {approvedCount}
@@ -905,6 +898,8 @@ export default async function OfficerDetailPage({
                 action={
                   isAdmin(actor) &&
                   !periodSelection.isHistorical &&
+                  (selectedPeriod === null ||
+                    selectedPeriod.id === periodData.currentPeriodId) &&
                   !warnings.error ? (
                     <CreateWarningForm
                       officerId={officer.id}
@@ -920,7 +915,7 @@ export default async function OfficerDetailPage({
                 >
                   {[
                     ["Active", "active"],
-                    ["Deleted", "deleted"],
+
                     ["All history", "all"],
                   ].map(([label, status]) => {
                     const active = warningView === status;
@@ -951,11 +946,9 @@ export default async function OfficerDetailPage({
               {!warnings.error && visibleWarnings.length === 0 && (
                 <InlineEmpty>
                   {isAdmin(actor)
-                    ? warningView === "deleted"
-                      ? "No deleted warnings."
-                      : warningView === "all"
-                        ? "No warnings in history."
-                        : "No active warnings."
+                    ? warningView === "all"
+                      ? "No warnings in history."
+                      : "No active warnings."
                     : "No approved warnings."}
                 </InlineEmpty>
               )}
@@ -972,9 +965,7 @@ export default async function OfficerDetailPage({
                           ? "Automatic"
                           : "Manual"}
                       </span>
-                      {warning.deleted_at !== null && (
-                        <span className="font-medium text-muted">Deleted</span>
-                      )}
+
                       {warning.voided_at !== null && (
                         <span className="font-medium text-muted">Voided</span>
                       )}
@@ -988,14 +979,19 @@ export default async function OfficerDetailPage({
                     <p className="whitespace-pre-wrap break-words text-sm text-foreground">
                       {warning.reason}
                     </p>
-                    {isAdmin(actor) && !periodSelection.isHistorical && (
-                      <div className="flex flex-wrap items-start gap-2 pt-1">
-                        <EditWarningForm
-                          warningId={warning.id}
-                          officerId={officer.id}
-                          reason={warning.reason}
-                        />
-                        {warning.deleted_at === null ? (
+                    {isAdmin(actor) &&
+                      !periodSelection.isHistorical &&
+                      !periodData.periods.some(
+                        (period) =>
+                          String(period.id) === warning.period_key &&
+                          period.ends_on < periodData.currentDate,
+                      ) && (
+                        <div className="flex flex-wrap items-start gap-2 pt-1">
+                          <EditWarningForm
+                            warningId={warning.id}
+                            officerId={officer.id}
+                            reason={warning.reason}
+                          />
                           <DeleteWarningForm
                             warningId={warning.id}
                             officerId={officer.id}
@@ -1005,19 +1001,8 @@ export default async function OfficerDetailPage({
                                 : "manual"
                             }
                           />
-                        ) : (
-                          <RestoreWarningForm
-                            warningId={warning.id}
-                            officerId={officer.id}
-                            origin={
-                              warning.origin === "automatic"
-                                ? "automatic"
-                                : "manual"
-                            }
-                          />
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      )}
                   </article>
                 ))}
             </section>

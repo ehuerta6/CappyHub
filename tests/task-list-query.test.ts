@@ -170,8 +170,8 @@ it("sorts Newest by creation time and uses IDs to keep pagination stable", () =>
 it.each([
   ["all", "in_progress"],
   ["all", "complete"],
-  ["deleted", "in_progress"],
-  ["deleted", "complete"],
+  ["past", "in_progress"],
+  ["past", "complete"],
 ] as const)(
   "limits %s %s status checks to active assignment rows",
   (view, status) => {

@@ -3,6 +3,12 @@ alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
+create function pg_temp.confirm_deletion(kind text, record_id bigint)
+returns text language sql security invoker as $$
+  select public.delete_point_or_warning(kind,record_id,true,
+    public.delete_point_or_warning(kind,record_id,false,'',''),'DELETE')
+$$;
+
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000040201','negative-admin@example.test'),
@@ -79,13 +85,17 @@ select set_config('test.auto_warning',(select id::text from officer_warnings whe
 select set_config('test.third_point',(select id::text from point_transactions where officer_id=-40202 and reason='Missed Event commitment'),true);
 
 set local role authenticated;
-select lives_ok(format('select remove_point_transaction(%s)',current_setting('test.third_point')),
+select throws_ok($$select delete_point_or_warning('point',current_setting('test.third_point')::bigint,true,'stale','DELETE')$$,
+ 'P0001','Deletion impact changed; review again','a stale Point preview cannot be applied');
+select lives_ok($$select pg_temp.confirm_deletion('point',current_setting('test.third_point')::bigint)$$,
  'removing one linked deduction removes its automatic Warning');
 reset role;
-select is((select count(*) from officer_warnings where id=current_setting('test.auto_warning')::bigint and deleted_at is not null),1::bigint,
+select is((select count(*) from officer_warnings where id=current_setting('test.auto_warning')::bigint),0::bigint,
  'automatic Warning is deleted when any linked deduction is removed');
 select is((select count(*) from point_transactions where id in (-402101,-402102) and removed_at is null),2::bigint,
  'the other two linked negative Points remain active');
+select ok(not exists(select from point_transactions where id=current_setting('test.third_point')::bigint),
+ 'the selected negative Point is physically gone');
 
 set local role authenticated;
 select lives_ok($$select add_negative_point(-40202,-40201,null,'Replacement third Point')$$,
@@ -93,7 +103,7 @@ select lives_ok($$select add_negative_point(-40202,-40201,null,'Replacement thir
 reset role;
 select is((select count(*) from officer_warnings where officer_id=-40202 and origin='automatic' and deleted_at is null),1::bigint,
  'replacement negative Point reconstitutes an active automatic Warning group');
-select is((select count(*) from officer_warnings where id=current_setting('test.auto_warning')::bigint and deleted_at is not null),1::bigint,
+select is((select count(*) from officer_warnings where id=current_setting('test.auto_warning')::bigint),0::bigint,
  'reconstituted group has a new Warning identity');
 
 select throws_ok($$select update_point_transaction((select id from point_transactions where officer_id=-40202 and reason='Third negative Point'),-2)$$,
@@ -118,6 +128,15 @@ select is((select points from point_transactions where event_id=-40201 and offic
 select is((select points from point_transactions where event_id=-40201 and officer_id=-40203 and award_type='participation'),4::numeric,
  'two-hour Volunteer receives two Points per hour');
 select is(private.process_finished_events(),0,'Event participation processing is idempotent');
+set local role authenticated;
+select pg_temp.confirm_deletion('point',(select id from point_transactions
+ where officer_id=-40202 and event_id=-40201 and award_type='participation'));
+reset role;
+select private.reconcile_event_participation(-40201,true);
+select ok(not exists(select from point_transactions where officer_id=-40202 and event_id=-40201 and award_type='participation'),
+ 'a processor retry cannot recreate an explicitly deleted Event award');
+select is((select count(*) from point_transactions where officer_id=-40203 and event_id=-40201 and award_type='participation'),1::bigint,
+ 'suppression applies only to the selected recipient');
 
 set local role authenticated;
 select lives_ok($$select create_warning(-40203,'Manual warning one')$$,'Admin can create a manual Warning');
@@ -135,12 +154,29 @@ select is((select count(*) from point_transactions where officer_id=-40203 and a
  'all negative Points are preserved while the Warning cap is full');
 select is((select count(*) from officer_warnings where officer_id=-40203 and status='approved' and deleted_at is null and voided_at is null),3::bigint,
  'negative Points do not create a fourth active Warning');
-select delete_warning((select id from officer_warnings where officer_id=-40203 and reason='Manual warning one'));
+select pg_temp.confirm_deletion('warning',(select id from officer_warnings where officer_id=-40203 and reason='Manual warning one'));
+select is((select count(*) from point_transactions where officer_id=-40203 and award_type='negative'),3::bigint,
+ 'manual Warning deletion keeps every negative Point');
+select is((select count(*) from officer_warnings where officer_id=-40203 and origin='automatic'),1::bigint,
+ 'deleting a manual Warning immediately reconsiders waiting negatives');
 select lives_ok($$select add_negative_point(-40203,null,null,'Warning slot is free')$$,
  'a later negative Point can form a group after a Warning slot is freed');
 reset role;
 select is((select count(*) from officer_warnings where officer_id=-40203 and origin='automatic' and deleted_at is null),1::bigint,
  'freed Warning capacity allows an automatic three-point group');
+create temp table linked_before_delete as
+ select point_transaction_id as id from automatic_warning_point_links l
+ join officer_warnings w on w.id=l.warning_id where w.officer_id=-40203 and l.released_at is null;
+select is((select count(*) from linked_before_delete),3::bigint,'fixture has exactly three linked negatives');
+set local role authenticated;
+select pg_temp.confirm_deletion('warning',(select id from officer_warnings where officer_id=-40203 and origin='automatic'));
+reset role;
+select ok(not exists(select from point_transactions where id in (select id from linked_before_delete)),
+ 'explicit Automatic Warning deletion removes its three linked Points');
+select is((select count(*) from point_transactions where officer_id=-40203 and award_type='negative'),1::bigint,
+ 'unrelated fourth negative survives');
+select ok(not exists(select from automatic_warning_point_links where point_transaction_id in (select id from linked_before_delete)),
+ 'no dangling associations after explicit Warning deletion');
 
 set local role authenticated;
 select lives_ok($$select create_warning(-40204,'Transition warning one')$$,'transition fixture creates first active Warning');
@@ -180,13 +216,29 @@ select is((select status from officer_warnings where id=current_setting('test.ov
 select is((select decision from warning_approvals where warning_id=current_setting('test.over_limit_pending_warning')::bigint),'pending',
  'a rejected over-limit approval does not consume the approver decision');
 set local role authenticated;
-select delete_warning(current_setting('test.transition_warning')::bigint);
-select restore_warning(current_setting('test.transition_warning')::bigint);
+select pg_temp.confirm_deletion('warning',current_setting('test.transition_warning')::bigint);
+select create_warning(-40204,'Replacement third Warning');
 select is((select count(*) from notifications where kind='warning.threshold'
-  and entity_id=current_setting('test.transition_warning')::bigint)>0,true,
- 'restoring an approved Warning that reaches three sends the leadership notice');
+  and entity_id=(select id from officer_warnings where reason='Replacement third Warning'))>0,true,
+ 'a replacement third Warning sends the leadership notice');
 select throws_ok($$select create_warning(-40204,'Transition warning four')$$,'P0001',
- 'Officer already has 3 active Warnings','restored Warning still counts toward the cap');
+ 'Officer already has 3 active Warnings','replacement Warning counts toward the cap');
+reset role;
+
+insert into academic_periods(id,name,starts_on,ends_on)
+ values(426,'Current',current_date-5,current_date+5);
+set local role authenticated;
+select pg_temp.confirm_deletion('warning',(select id from officer_warnings
+  where officer_id=-40204 and reason='Replacement third Warning'));
+select create_warning(-40204,'Period third Warning');
+select set_config('test.period_third',(select id::text from officer_warnings
+  where officer_id=-40204 and reason='Period third Warning'),true);
+select pg_temp.confirm_deletion('warning',current_setting('test.period_third')::bigint);
+select review_page_notifications('warning',-40204,'426');
+select ok(exists(select from notifications where kind='warning.threshold'
+  and entity_id=current_setting('test.period_third')::bigint
+  and href='/officers/-40204?period=426' and reviewed_at is not null),
+  'leadership can review a period-qualified threshold notice after permanent deletion');
 reset role;
 
 select * from finish();
