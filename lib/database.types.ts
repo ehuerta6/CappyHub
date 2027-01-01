@@ -2666,10 +2666,19 @@ export type Database = {
         Args: { p_event_id: number };
         Returns: boolean;
       };
-      review_page_notifications: {
-        Args: { p_entity_id: number; p_entity_type: string };
-        Returns: number;
-      };
+      review_page_notifications:
+        | {
+            Args: { p_entity_id: number; p_entity_type: string };
+            Returns: number;
+          }
+        | {
+            Args: {
+              p_entity_id: number;
+              p_entity_type: string;
+              p_period_key: string;
+            };
+            Returns: number;
+          };
       save_academic_period: {
         Args: {
           p_ends_on: string;

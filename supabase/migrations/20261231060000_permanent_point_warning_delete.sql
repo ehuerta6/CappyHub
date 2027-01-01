@@ -173,7 +173,8 @@ begin
 end;
 $function$;
 
-create or replace function public.review_page_notifications(p_entity_type text,p_entity_id bigint)
+revoke all on function public.review_page_notifications(text,bigint) from public,anon,authenticated;
+create function public.review_page_notifications(p_entity_type text,p_entity_id bigint,p_period_key text)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   changed bigint;
@@ -182,6 +183,9 @@ begin
   if p_entity_type not in ('event','task','point','warning') then
     raise exception 'Invalid notification target';
   end if;
+  if p_entity_type='warning' and p_period_key is null then
+    raise exception 'Warning period is required';
+  end if;
   update public.notifications set reviewed_at=coalesce(reviewed_at,pg_catalog.now()),
     read_at=coalesce(read_at,pg_catalog.now())
   where recipient_officer_id=recipient and entity_type=p_entity_type
@@ -189,10 +193,11 @@ begin
     and priority='important' and case
       when p_entity_type in ('event','task') then entity_id=p_entity_id
       when p_entity_type='point' then p_entity_id=0 or entity_id=p_entity_id
-      when p_entity_type='warning' then pg_catalog.split_part(href,'?',1)='/officers/'||p_entity_id or exists(select 1 from public.officer_warnings w
-        where w.id=notifications.entity_id and w.officer_id=p_entity_id)
+      when p_entity_type='warning' then href='/officers/'||p_entity_id||'?period='||p_period_key
       else false end;
   get diagnostics changed = row_count;
   return changed;
 end;
 $$;
+revoke all on function public.review_page_notifications(text,bigint,text) from public,anon,authenticated;
+grant execute on function public.review_page_notifications(text,bigint,text) to authenticated;

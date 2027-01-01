@@ -234,7 +234,7 @@ select create_warning(-40204,'Period third Warning');
 select set_config('test.period_third',(select id::text from officer_warnings
   where officer_id=-40204 and reason='Period third Warning'),true);
 select pg_temp.confirm_deletion('warning',current_setting('test.period_third')::bigint);
-select review_page_notifications('warning',-40204);
+select review_page_notifications('warning',-40204,'426');
 select ok(exists(select from notifications where kind='warning.threshold'
   and entity_id=current_setting('test.period_third')::bigint
   and href='/officers/-40204?period=426' and reviewed_at is not null),

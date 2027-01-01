@@ -155,7 +155,7 @@ select is((select details->>'approver_officer_id' from audit_logs where action='
 select is((select details->>'approver_id' from audit_logs where action='warning.rejected_by_approver' and entity_id='-33516' order by created_at desc limit 1),'00000000-0000-4000-8000-000000033507','decision audit records the current Auth identity');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033502',true);
 set local role authenticated;
-select review_page_notifications('warning',-33502);
+select review_page_notifications('warning',-33502,'none');
 select ok(exists(select from notifications where entity_type='warning' and entity_id=current_setting('test.third_warning_id')::bigint and reviewed_at is not null),
  'recipient can review notices after the Warning is deleted');
 select is((select count(*) from officer_warnings),2::bigint,'recipient sees only own nonvoided effective Warnings');
