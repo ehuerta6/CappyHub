@@ -1,33 +1,7 @@
--- Keep prior archives, batch receipts and suspended awards intact. Disable old
--- public actions, including aliases. Schedule shortening remains an edit.
-revoke execute on function private.delete_event(bigint), public.delete_event(bigint),
-  private.remove_event(bigint), public.remove_event(bigint),
-  private.restore_deleted_event(bigint), public.restore_deleted_event(bigint),
-  private.restore_event_archive(bigint), public.restore_event_archive(bigint),
-  private.remove_task(bigint), public.remove_task(bigint),
-  private.restore_task(bigint), public.restore_task(bigint),
-  private.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer),
-  public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer),
-  private.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer),
-  public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer)
-  from public, anon, authenticated;
-
--- Close the old remove operation in every wrapper of the two edit engines.
-do $$
-declare routine regprocedure; definition text;
-begin
-  foreach routine in array array[
-    'private.mutate_recurring_event(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure,
-    'private.mutate_recurring_task(bigint,text,text,uuid,bigint,integer,jsonb,text,date[])'::regprocedure
-  ] loop
-    definition := pg_get_functiondef(routine);
-    if position('p_operation not in (''edit'',''remove''' in definition)=0 then
-      raise exception 'Expected recurrence operation guard in %',routine;
-    end if;
-    execute replace(definition,'p_operation not in (''edit'',''remove''','p_operation not in (''edit''');
-  end loop;
-end;
-$$;
+-- Keep the legacy RPCs executable during this migration-first rollout. The
+-- previous Production app still calls them until the Vercel deployment
+-- succeeds; revoke them in a later contract migration after that release is
+-- confirmed. The new app uses permanent_occurrence_delete.
 
 -- Only schedule identity survives. Edits can create descendant series, so
 -- check their ancestors when an occurrence is inserted or remapped.
@@ -275,7 +249,6 @@ grant execute on function public.pending_calendar_deletions() to service_role;
 
 -- Keep the old signature through rollout. A stale client cannot supply impact
 -- confirmation, so it must refresh before another destructive operation.
-revoke execute on function public.delete_event_member(bigint,bigint) from public,anon,authenticated;
 create function public.delete_event_member(
   p_event_id bigint,p_member_id bigint,p_expected text,p_token text,p_apply boolean
 ) returns text language plpgsql security definer set search_path='' as $$

@@ -95,8 +95,9 @@ select is((select count(*) from officer_warnings where officer_id=-33502 and sta
  'deleting the third Warning leaves two');
 select throws_ok($$select pg_temp.confirm_deletion('warning',current_setting('test.third_warning_id')::bigint)$$,
  'P0001','Record no longer available','repeat deletion cannot duplicate effects');
-select throws_ok($$select delete_warning(-33513)$$,'42501',null,'old Delete is unavailable');
-select throws_ok($$select restore_warning(-33513)$$,'42501',null,'old Restore is unavailable');
+select ok(has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
+  and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE'),
+  'legacy Warning RPCs remain callable for the previous app during rollout');
 select throws_ok($$select void_warning(-33513)$$,'42501',null,'old Void is unavailable');
 select lives_ok($$select pg_temp.confirm_deletion('warning',-33512)$$,
  'explicit deletion of a rejected legacy Warning is allowed');

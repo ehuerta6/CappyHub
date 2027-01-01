@@ -1,10 +1,7 @@
--- Preserve old rows for historical reads and source corrections. No legacy
--- removal/restore RPC may be invoked from an authenticated session.
-revoke execute on function public.remove_point_transaction(bigint), private.remove_point_transaction(bigint),
-  public.remove_participation_award(bigint), private.remove_participation_award(bigint),
-  public.delete_warning(bigint), private.delete_warning(bigint),
-  public.restore_warning(bigint), private.restore_warning(bigint)
-  from public,anon,authenticated;
+-- Preserve old rows for historical reads and source corrections. Keep legacy
+-- removal/restore RPCs executable through the migration-first Production
+-- rollout because the previous app still calls them. Revoke them in a later
+-- contract migration after the new deployment is confirmed.
 
 -- Only the award's eligibility key survives. There is no amount, reason,
 -- transaction ID or restorable snapshot. Parent deletion retires the key.
@@ -73,10 +70,11 @@ begin
   perform from public.officers where id=actor and status='active' and application_role='admin' for share;
   if not found then raise exception 'Admin required'; end if;
   if p_kind='point' then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     select * into pt from public.point_transactions where id=p_id and officer_id=target
       and removed_at is null for update;
     if not found then raise exception 'Record no longer available'; end if;
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     perform private.assert_event_period_writable(private.point_activity_date(pt));
     select array_agg(warning_id order by warning_id) into linked from public.automatic_warning_point_links
       where point_transaction_id=p_id and released_at is null;
@@ -86,10 +84,11 @@ begin
       impact:=impact||' This automatic award will not be issued again.';
     end if;
   else
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     select * into w from public.officer_warnings where id=p_id and officer_id=target
       and deleted_at is null for update;
     if not found then raise exception 'Record no longer available'; end if;
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('warning.threshold:'||target::text,91));
     perform private.assert_event_period_writable(w.activity_date);
     select array_agg(point_transaction_id order by point_transaction_id) into linked
       from public.automatic_warning_point_links where warning_id=p_id and released_at is null;

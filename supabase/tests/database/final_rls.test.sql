@@ -98,11 +98,11 @@ select ok(to_regprocedure('public.assign_task(bigint,bigint)') is null
   and to_regprocedure('private.approve_task(bigint)') is null
   and to_regprocedure('private.award_task(bigint)') is null,
   'retired compatibility RPCs and unused private helpers are absent');
-select ok(not has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
- and not has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE')
- and not has_function_privilege('authenticated','private.remove_point_transaction(bigint)','EXECUTE')
+select ok(has_function_privilege('authenticated','public.delete_warning(bigint)','EXECUTE')
+ and has_function_privilege('authenticated','public.restore_warning(bigint)','EXECUTE')
+ and has_function_privilege('authenticated','public.remove_point_transaction(bigint)','EXECUTE')
  and not has_function_privilege('authenticated','public.void_warning(bigint)','EXECUTE'),
- 'legacy Warning and Point mutations are closed');
+ 'legacy Delete and Restore RPCs stay available for the previous app until its replacement deploys');
 select ok(to_regprocedure('public.correct_historical_event_time_slots(bigint,bigint,bigint[])') is not null
   and has_function_privilege('authenticated',
     'public.correct_historical_event_time_slots(bigint,bigint,bigint[])','EXECUTE')
@@ -240,6 +240,29 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.create_recurring_task_with_resources_atomic(jsonb,text,text,text,bigint,numeric,boolean,uuid,text,date[],bigint[],jsonb,bigint[],text)'::regprocedure
       ,'public.update_task_details_with_resources_atomic(jsonb,bigint,text,text,text,bigint,date,numeric,bigint[],jsonb)'::regprocedure
       ,'public.mutate_recurring_task_with_resources_atomic(jsonb,bigint,text,text,uuid,bigint,integer,jsonb,text,date[],bigint[],jsonb)'::regprocedure
+      ,'public.delete_event(bigint)'::regprocedure
+      ,'public.remove_event(bigint)'::regprocedure
+      ,'public.restore_deleted_event(bigint)'::regprocedure
+      ,'public.restore_event_archive(bigint)'::regprocedure
+      ,'public.mutate_recurring_event_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
+      ,'public.remove_task(bigint)'::regprocedure
+      ,'public.restore_task(bigint)'::regprocedure
+      ,'public.mutate_recurring_task_lifecycle(bigint,text,text,uuid,bigint,integer)'::regprocedure
+      ,'public.delete_branch(bigint)'::regprocedure
+      ,'public.restore_branch(bigint)'::regprocedure
+      ,'public.delete_position(bigint)'::regprocedure
+      ,'public.restore_position(bigint)'::regprocedure
+      ,'public.delete_event_type(bigint)'::regprocedure
+      ,'public.restore_event_type(bigint)'::regprocedure
+      ,'public.delete_event_location(bigint)'::regprocedure
+      ,'public.restore_event_location(bigint)'::regprocedure
+      ,'public.delete_task_type(bigint)'::regprocedure
+      ,'public.restore_task_type(bigint)'::regprocedure
+      ,'public.remove_point_transaction(bigint)'::regprocedure
+      ,'public.remove_participation_award(bigint)'::regprocedure
+      ,'public.delete_warning(bigint)'::regprocedure
+      ,'public.restore_warning(bigint)'::regprocedure
+      ,'public.delete_event_member(bigint,bigint)'::regprocedure
     )), 'authenticated has no unreviewed public RPC entry point');
 
 -- Fixtures are inserted as database owner. Every probe below changes to the
@@ -370,7 +393,8 @@ select lives_ok($$select delete_point_or_warning('warning',-401,true,
 select ok(not exists(select from officer_warnings where id=-401),'Warning physically deleted');
 select is((select count(*) from audit_logs where action='warning.deleted' and entity_id='-401' and actor_officer_id=-401),1::bigint,
   'Admin Delete records an attributed audit entry');
-select throws_ok($$select restore_warning(-401)$$,'42501',null,'Restore unavailable');
+select throws_ok($$select restore_warning(-401)$$,'P0001','Warning not found',
+  'legacy Restore RPC remains callable while the previous app may still be serving');
 select lives_ok($$select save_officer('RLS created',17,'active',null,null,'rls-created@example.org')$$,
   'admin officer-save RPC still works after raw writes are revoked');
 select lives_ok($$select save_event_with_links('RLS admin event','Test event',(select id from event_types where name='Meeting'),'TBA','2099-09-22'::date,'2099-09-22 09:00-06','2099-09-22 10:00-06',null)$$,

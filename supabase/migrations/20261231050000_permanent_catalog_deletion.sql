@@ -1,17 +1,8 @@
 -- Inactive catalog records retain their historical IDs and availability.
 -- Retirement of a Branch or a custom Position remains a separate operation.
--- Keep legacy signatures for a later contract release. Stale clients must
--- refresh instead of silently switching a reversible action to a hard delete.
-revoke execute on function public.delete_branch(bigint), public.restore_branch(bigint),
-  public.delete_position(bigint), public.restore_position(bigint),
-  public.delete_event_type(bigint), public.restore_event_type(bigint),
-  public.delete_event_location(bigint), public.restore_event_location(bigint),
-  public.delete_task_type(bigint), public.restore_task_type(bigint) from public,anon,authenticated;
-revoke execute on function private.delete_branch(bigint), private.restore_branch(bigint),
-  private.delete_position(bigint), private.restore_position(bigint),
-  private.delete_event_type(bigint), private.restore_event_type(bigint),
-  private.delete_event_location(bigint), private.restore_event_location(bigint),
-  private.delete_task_type(bigint), private.restore_task_type(bigint) from public,anon,authenticated;
+-- Keep legacy catalog RPCs executable while the migration-first Production
+-- rollout can still serve the previous app. Revoke them in a later contract
+-- migration after the new deployment is confirmed.
 
 alter table public.events drop constraint events_location_id_fkey,
   add constraint events_location_id_fkey foreign key (location_id)

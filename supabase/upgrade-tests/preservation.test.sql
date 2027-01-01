@@ -396,7 +396,8 @@ select ok(not exists(select from task_officer_assignments where task_id=90801),
   'upgraded deletion removes assignments');
 select isnt((select removed_at from point_transactions where task_id=90802 and award_type='task'),
   null::timestamptz,'unrelated historical removal remains intact');
-select throws_ok($$select restore_task(90801)$$,'42501',null,'no legacy restore after upgrade');
+select throws_ok($$select restore_task(90801)$$,'P0001','Task not found',
+  'legacy Restore RPC remains callable while the previous app may still be serving');
 select is((select actor_officer_id from audit_logs where action='task.deleted' and entity_id='90801'),
   -90010::bigint,'upgraded Task lifecycle audit uses the authenticated Admin identity');
 select throws_ok($$select save_event_with_links('Rejected General','Description',
