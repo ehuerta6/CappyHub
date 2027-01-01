@@ -373,7 +373,10 @@ begin
       then 'Warning removed' else 'Warning updated' end,
     case when tg_op='DELETE' or new.voided_at is not null or new.deleted_at is not null
       then 'A Warning was removed from your record.' else 'A Warning on your record changed.' end,
-    'warning',warning_id,'/officers/'||target_id,'important',key||':'||target_id);
+    'warning',warning_id,'/officers/'||target_id||'?period='||
+      case when (case when tg_op='DELETE' then old.period_key else new.period_key end) ~ '^[0-9]+$'
+        then (case when tg_op='DELETE' then old.period_key else new.period_key end) else 'none' end,
+    'important',key||':'||target_id);
   end if;
   if (tg_op='INSERT' or tg_op='UPDATE') and new.status='approved'
     and new.voided_at is null and new.deleted_at is null
