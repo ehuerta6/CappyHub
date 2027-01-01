@@ -1455,15 +1455,95 @@ it("serializes concurrent Warning creation at the three-warning threshold", asyn
     expect(
       runSql(`select count(*) from public.notifications
         where kind='warning.threshold' and recipient_officer_id=${leadId}
-          and href='/officers/${officerId}';`).trim(),
+          and href='/officers/${officerId}?period=none';`).trim(),
     ).toBe("1");
   } finally {
     runSql(`
       delete from public.officer_warnings where officer_id=${officerId};
-      delete from public.notifications where href='/officers/${officerId}';
+      delete from public.notifications where href like '/officers/${officerId}%';
       delete from public.audit_logs where details->>'officer_id'='${officerId}';
       delete from public.officers where id in (${officerId},${leadId},${firstAdminId},${secondAdminId});
       delete from auth.users where id in ('${firstActor}','${secondActor}');
+    `);
+  }
+}, 30_000);
+
+it("acquires period locks before Warning rows during concurrent boundary edits", async () => {
+  const warningId = -333410;
+  const officerId = -333411;
+  const adminId = -333412;
+  const actor = "00000000-0000-4000-8000-000000333412";
+  const applicationName = "cappy-warning-period-lock-order";
+  const localToday = runSql(
+    "select (statement_timestamp() at time zone 'America/Denver')::date;",
+  ).trim();
+  runSql(`
+    insert into auth.users(id,email) values
+      ('${actor}','warning-period-lock-admin@example.test');
+    insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
+      values (${officerId},'Warning period lock target','warning-period-lock-target@example.test',
+        (select id from public.positions where name='Officer'),'active','officer',null),
+        (${adminId},'Warning period lock admin','warning-period-lock-admin@example.test',
+        (select id from public.positions where name='Officer'),'active','admin','${actor}');
+    insert into public.academic_periods(id,name,starts_on,ends_on) values
+      (${warningId},'Lock period first',date '${localToday}'-30,date '${localToday}'),
+      (${warningId - 1},'Lock period second',date '${localToday}'+1,date '${localToday}'+30);
+    insert into public.officer_warnings(id,officer_id,reason,status,created_at)
+      values (${warningId},${officerId},'Concurrent period warning','approved',now());
+  `);
+  try {
+    const boundaryEdit = startSql(`
+      begin;
+      select set_config('application_name','${applicationName}-boundary',true);
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','${actor}',true);
+      select pg_catalog.pg_advisory_xact_lock(421,1);
+      \\echo PERIOD_LOCKED
+      select pg_catalog.pg_sleep(1.5);
+      select public.move_academic_period_boundary(${warningId},${warningId - 1},
+        date '${localToday}',date '${localToday}'+1);
+      commit;
+    `);
+    await boundaryEdit.waitFor("PERIOD_LOCKED");
+    const warningEdit = startSql(`
+      begin;
+      select set_config('application_name','${applicationName}-warning',true);
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','${actor}',true);
+      select public.update_warning(${warningId},'Edited after period boundary');
+      commit;
+    `);
+    const waitDeadline = Date.now() + 10_000;
+    let waitingForPeriodLock = false;
+    while (!waitingForPeriodLock && Date.now() < waitDeadline) {
+      waitingForPeriodLock =
+        runSql(`select count(*) from pg_catalog.pg_stat_activity
+          where application_name='${applicationName}-warning' and wait_event_type='Lock';`).trim() ===
+        "1";
+      if (!waitingForPeriodLock)
+        await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    expect(waitingForPeriodLock).toBe(true);
+    const [boundaryResult, warningResult] = await Promise.all([
+      boundaryEdit.closed,
+      warningEdit.closed,
+    ]);
+    expect(boundaryResult.code, boundaryResult.errors).toBe(0);
+    expect(warningResult.code, warningResult.errors).toBe(0);
+    expect(
+      runSql(
+        `select reason from public.officer_warnings where id=${warningId};`,
+      ).trim(),
+    ).toBe("Edited after period boundary");
+  } finally {
+    runSql(`
+      delete from public.officer_warnings where id=${warningId};
+      delete from public.notifications where recipient_officer_id in (${officerId},${adminId})
+        and (entity_id=${warningId} or href like '/officers/${officerId}%');
+      delete from public.audit_logs where entity_id in ('${warningId}','${warningId}','${warningId - 1}');
+      delete from public.academic_periods where id in (${warningId},${warningId - 1});
+      delete from public.officers where id in (${officerId},${adminId});
+      delete from auth.users where id='${actor}';
     `);
   }
 }, 30_000);

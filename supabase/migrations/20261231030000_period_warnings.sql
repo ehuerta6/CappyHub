@@ -292,6 +292,9 @@ begin
   if p_decision is null or p_decision not in ('approved','rejected') then
     raise exception 'Invalid warning decision';
   end if;
+  -- Acquire the period lock before any row locks so boundary reclassification
+  -- cannot hold the period lock while waiting for this Warning.
+  perform pg_catalog.pg_advisory_xact_lock_shared(421,1);
   select officer_id into target_officer_id from public.officer_warnings where id=p_warning_id;
   if not found then raise exception 'Warning not found'; end if;
   perform pg_catalog.pg_advisory_xact_lock(
@@ -334,12 +337,21 @@ create or replace function private.update_warning(p_warning_id bigint,p_reason t
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare
   warning public.officer_warnings;
+  target_officer_id bigint;
 begin
   if not private.current_is_admin() then raise exception 'Admin required'; end if;
   if p_reason is null or p_reason !~ '[^[:space:]]' then
     raise exception 'Warning reason is required';
   end if;
-  select * into warning from public.officer_warnings where id=p_warning_id for update;
+  -- set_warning_period() also takes this lock. Take it before locking the row
+  -- so an Academic Period edit can never wait on a row held by a lock waiter.
+  perform pg_catalog.pg_advisory_xact_lock_shared(421,1);
+  select officer_id into target_officer_id from public.officer_warnings where id=p_warning_id;
+  if not found then raise exception 'Warning not found'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('warning.threshold:'||target_officer_id::text,91));
+  select * into warning from public.officer_warnings
+    where id=p_warning_id and officer_id=target_officer_id for update;
   if not found then raise exception 'Warning not found'; end if;
   perform private.assert_event_period_writable(warning.activity_date);
   if warning.reason is distinct from pg_catalog.btrim(p_reason) then
@@ -399,7 +411,7 @@ begin
       loop
         perform private.create_notification(leader.id,'warning.threshold','Officer reached 3 active Warnings',
           'Review the Officer record.','warning',warning_id,'/officers/'||target_id||
-          case when new.period_key ~ '^[0-9]+$' then '?period='||new.period_key else '' end,'important',
+          case when new.period_key ~ '^[0-9]+$' then '?period='||new.period_key else '?period=none' end,'important',
           'warning.threshold:'||group_ids::text||':'||leader.id);
       end loop;
     end if;

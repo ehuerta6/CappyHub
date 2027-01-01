@@ -7,7 +7,8 @@ insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000041701','period-warning-admin@example.test');
 insert into officers(id,name,utep_email,position_id,application_role,auth_user_id) values
  (-41701,'Period Admin','period-warning-admin@example.test',(select id from positions where code='officer'),'admin','00000000-0000-4000-8000-000000041701'),
- (-41702,'Period Target','period-warning-target@example.test',(select id from positions where code='officer'),'officer',null);
+ (-41702,'Period Target','period-warning-target@example.test',(select id from positions where code='officer'),'officer',null),
+ (-41703,'Future Period Target','future-period-target@example.test',(select id from positions where code='officer'),'officer',null);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000041701',true);
 
 insert into officer_warnings(officer_id,reason,status,created_at)
@@ -62,6 +63,13 @@ select is((select count(*) from officer_warnings where period_key='41701'),3::bi
  'more negatives cannot generate a fourth Warning');
 select is((select count(*) from officer_warnings where period_key='41702'),1::bigint,
  'Spring count stays independent');
+insert into officer_warnings(officer_id,reason,status,created_at) values
+ (-41703,'Future warning one','approved','2099-01-08 20:00Z'),
+ (-41703,'Future warning two','approved','2099-01-09 20:00Z'),
+ (-41703,'Future warning three','approved','2099-01-10 20:00Z');
+select is((select count(*) from notifications where kind='warning.threshold'
+ and recipient_officer_id=-41701 and href='/officers/-41703?period=none'),1::bigint,
+ 'future Warning threshold link preserves the out-of-range period filter');
 select throws_ok($$select update_warning((select id from officer_warnings where reason='Spring manual'),'changed')$$,
  'P0001','Historical period is read-only','historical reason edit rejected');
 set local role authenticated;
