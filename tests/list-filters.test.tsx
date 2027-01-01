@@ -638,7 +638,7 @@ it("shows a Lead Calendar recovery for editable Events and managed deletions", a
   expect(html).toContain("Retry Calendar sync");
   expect(html).toContain("Other branch failed Event");
   expect(html).toContain("Global failed Event");
-  expect(html).not.toContain("Other branch deleted Event");
+  expect(html).toContain("Other branch deleted Event");
   expect(html).toContain(
     'href="/events/-9104?returnTo=%2Fevents%3Fperiod%3D1&amp;period=2"',
   );

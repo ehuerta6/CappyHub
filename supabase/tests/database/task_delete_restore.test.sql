@@ -180,10 +180,10 @@ reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033202',true);
 set local role authenticated;
-select throws_ok($$select remove_task(-33205)$$,'P0001','Task outside branch scope',
-  'Lead cannot delete a Task outside assigned Branches');
-select throws_ok($$select restore_task(-33205)$$,'P0001','Task outside branch scope',
-  'Lead cannot restore a Task outside assigned Branches');
+select lives_ok($$select remove_task(-33205)$$,
+  'Lead can delete a Task outside assigned Branches');
+select lives_ok($$select restore_task(-33205)$$,
+  'Lead can restore a Task outside assigned Branches');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033204',true);
 select throws_ok($$select remove_task(-33201)$$,'P0001','Unauthorized',
   'inactive linked Officer cannot delete Tasks');

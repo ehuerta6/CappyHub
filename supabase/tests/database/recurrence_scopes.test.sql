@@ -198,9 +198,11 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682'
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('event-auth',1,'series','edit','{"location":"Lead room"}')$$,'Lead manages multi-branch Event series');
 select lives_ok($$select pg_temp.mutate('global-auth',1,'series','edit','{"location":"Global room"}')$$,'Lead may edit a global Event recurrence');
-select throws_ok($$select pg_temp.mutate('global-auth',1,'series','remove')$$,'P0001','Event outside branch scope','Lead recurrence edit scope does not grant series removal');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
+select throws_ok($$select pg_temp.mutate('global-auth',1,'series','remove')$$,'P0001','Event outside branch scope','Officer cannot remove global series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682',true);
 select lives_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"description":"Lead details"}')$$,'Lead manages Task own branch');
-select throws_ok($$select pg_temp.mutate('task-auth',1,'series','edit',jsonb_build_object('branch_id',(select id from branches where name='icpc')))$$,'P0001','Task outside branch scope','Task destination branch authorization unchanged');
+select lives_ok($$select pg_temp.mutate('task-auth',1,'series','edit',jsonb_build_object('branch_id',(select id from branches where name='icpc')))$$,'Lead changes Task destination Branch');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
 select throws_ok($$select pg_temp.mutate('event-auth',1,'series','remove')$$,'P0001','Event outside branch scope','ordinary Officer cannot remove Event series');
 select throws_ok($$select pg_temp.mutate('task-auth',1,'series','edit','{"title":"Forbidden"}')$$,'P0001','Task outside branch scope','ordinary Officer cannot edit recurring Tasks');
@@ -300,7 +302,9 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682'
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('mixed-event-auth',1,'series','edit','{"name":"Cross-Branch edit"}')$$,'Lead manages every Event in a recurrence across Branches');
 select is((select name from events where id=pg_temp.id('mixed-event-auth',1)),'Cross-Branch edit','authorized Event series edit is saved');
-select throws_ok($$select pg_temp.mutate('mixed-task-auth',1,'series','remove')$$,'P0001','Task outside branch scope','Lead must be authorized for every affected Task branch');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000683',true);
+select throws_ok($$select pg_temp.mutate('mixed-task-auth',1,'series','remove')$$,'P0001','Task outside branch scope','Officer cannot remove mixed Task series');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000682',true);
 select ok((select removed_at is null from tasks where id=pg_temp.id('mixed-task-auth',1)),'unauthorized Task sibling rolls back earlier removal');
 reset role;
 select ok(not has_function_privilege('authenticated','private.save_event_fields(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)','EXECUTE'),'internal cancelled-sibling field saver is unavailable to direct clients');

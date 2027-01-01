@@ -455,10 +455,10 @@ it("restricts self-reported Task completion, reviews it, and awards only approve
       select set_config('request.jwt.claim.sub','${otherOfficerAuth}',true);
       select public.self_complete_task_assignment(${otherBranchTaskId},'none'); commit;
       begin; set local role authenticated;
-      select set_config('request.jwt.claim.sub','${leadAuth}',true);
+      select set_config('request.jwt.claim.sub','${officerAuth}',true);
       do $$ begin
         perform public.approve_task_assignment_completion(${otherBranchTaskId},${otherOfficerId},'none');
-        raise exception 'cross-Branch approval should fail';
+        raise exception 'ordinary Officer approval should fail';
       exception when others then
         if sqlerrm not like '%Task outside branch scope%' then raise; end if;
       end $$; commit;

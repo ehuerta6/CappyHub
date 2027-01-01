@@ -1,3 +1,9 @@
+-- Branch membership is a filter, not a Lead management restriction.
+create or replace function private.can_manage_branches(p_branches bigint[]) returns boolean
+language sql stable security definer set search_path='' as $$
+  select private.current_is_admin() or private.current_is_event_executive() or private.current_is_lead()
+$$;
+
 -- Keep the legacy RPCs executable during this migration-first rollout. The
 -- previous Production app still calls them until the Vercel deployment
 -- succeeds; revoke them in a later contract migration after that release is

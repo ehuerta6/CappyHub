@@ -39,7 +39,7 @@ canonical state. Cappy Hub checks that the Event belongs to a writable period
 or has no assigned period. A successful retry clears the failure marker once
 Cappy Hub confirms the synchronized snapshot still matches the Event.
 
-For a permanently deleted Event, the Events list shows **Google Calendar needs attention** when removal is still pending and synchronization is enabled. An authorized manager in the original Branch scope can retry one removal in a writable period or outside configured periods. Successful cleanup clears the pending entry. Failure leaves the Event deleted in Cappy Hub.
+For a permanently deleted Event, the Events list shows **Google Calendar needs attention** when removal is still pending and synchronization is enabled. An authorized manager, including any active Lead, can retry one removal in a writable period or outside configured periods. Successful cleanup clears the pending entry. Failure leaves the Event deleted in Cappy Hub.
 
 Recovery is manual. There is no periodic retry job. A later normal
 Event operation also attempts to send its then-current state. Google Calendar

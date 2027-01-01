@@ -110,8 +110,10 @@ select throws_ok($$select remove_task_assignment(-33101,-33101)$$,'P0001','Task 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033104',true);
 select throws_ok($$select remove_task_assignment(-33101,-33101)$$,'P0001','Unauthorized','inactive Admin cannot correct assignment');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033102',true);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033103',true);
 select throws_ok($$select update_task_details(-33101,'Out of scope','Synthetic','Flyer',
- (select id from branches where name<>'intro' limit 1),current_date,3)$$,'P0001','Task outside branch scope','Lead cannot move corrected Task outside scope');
+ (select id from branches where name<>'intro' limit 1),current_date,3)$$,'P0001','Task outside branch scope','Officer cannot move Task to another Branch');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033102',true);
 select throws_ok($$update task_officer_assignments set removed_at=null where task_id=-33101$$,'42501',null,'direct assignment writes remain denied');
 reset role;
 -- An intentional Admin removal during suspension takes precedence over recovery.

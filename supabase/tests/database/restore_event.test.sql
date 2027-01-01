@@ -103,10 +103,11 @@ select is((select count(*) from point_transactions
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000004303',true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000004304',true);
 select throws_ok($$select restore_event(-4302)$$,'P0001',
-  'Event outside branch scope','a Lead cannot restore outside their branch scope');
-select throws_ok($$select restore_event(-4305)$$,'P0001',
-  'Event outside branch scope','a Lead cannot restore an unrelated branch Event');
+  'Event outside branch scope','Officer cannot restore outside their Branch');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000004303',true);
+select lives_ok($$select restore_event(-4305)$$,'a Lead can restore an unrelated branch Event');
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000004304',true);
 select throws_ok($$select restore_event(-4303)$$,'P0001',

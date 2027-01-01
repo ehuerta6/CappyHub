@@ -225,7 +225,7 @@ it("allows a Lead to retry a writable global Event by ID", async () => {
   );
 });
 
-it("does not allow a Lead to retry a deleted Event in another Branch", async () => {
+it("allows a Lead to retry a deleted Event in another Branch", async () => {
   vi.mocked(getAuthorizationContext).mockResolvedValue({
     id: 8,
     positionCode: "lead",
@@ -255,8 +255,8 @@ it("does not allow a Lead to retry a deleted Event in another Branch", async () 
     data,
   );
 
-  expect(result.error).toBe("Event outside branch scope");
-  expect(syncGoogleCalendarEvents).not.toHaveBeenCalled();
+  expect(result.error).toBe("");
+  expect(syncGoogleCalendarEvents).toHaveBeenCalled();
 });
 
 it("explains when a requested retry cannot run because sync is disabled", async () => {
